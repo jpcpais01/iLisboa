@@ -1,0 +1,32 @@
+[
+ {
+  "name": "C_alfamaC_med_s2",
+  "ok": true,
+  "ms": 17712
+ },
+ {
+  "name": "C_alfamaC_min_s1",
+  "ok": true,
+  "ms": 17721
+ },
+ {
+  "name": "C_pracaC_med_s2",
+  "ok": true,
+  "ms": 19015
+ },
+ {
+  "name": "C_streetE_min_s1",
+  "ok": true,
+  "ms": 22012
+ },
+ {
+  "name": "C_streetE_med_s3",
+  "ok": true,
+  "ms": 28172
+ },
+ {
+  "name": "C_streetE_med_s2",
+  "ok": true,
+  "ms": 29895
+ }
+]
