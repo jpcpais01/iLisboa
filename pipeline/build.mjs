@@ -65,7 +65,9 @@ async function loadDEM() {
     log('downloading DEM', name);
     const r = await fetch(`https://copernicus-dem-30m.s3.amazonaws.com/${name}/${name}.tif`);
     if (!r.ok) throw new Error(`DEM ${r.status}`);
-    fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
+    // write under a private name, then rename: parallel builds sharing a DEM tile must never read a half-written file
+    const part = `${file}.${process.pid}.part`;
+    fs.writeFileSync(part, Buffer.from(await r.arrayBuffer())); fs.renameSync(part, file);
   }
   const img = await (await fromFile(file)).getImage();
   const [ox, oy] = img.getOrigin(), [rx, ry] = img.getResolution();

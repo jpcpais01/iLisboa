@@ -1,12 +1,4 @@
 # Areas the build-tiles workflow rebuilds when this file changes on main (one per line, or 'all').
-# 2026-11-28 23:48: ring 4 batch C (last 10 east areas, column p)
-p-s1
-p-r0
-p-r1
-p-r2
-p-r3
-p-r4
-p-r5
-p-n1
-p-n2
-p-n3
+# 2026-11-28 23:51: retry m-s8, m-r0 (DEM tile read while a parallel build was still writing it; fixed in build.mjs)
+m-s8
+m-r0
