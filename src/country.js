@@ -35,18 +35,18 @@ export function initCountry({ scene, camera, origin, areas, mobile, invalidate, 
   const a0 = areas[0].bounds, cw = a0.maxX - a0.minX, ch = a0.maxY - a0.minY;
   let i0 = Infinity, j0 = Infinity, i1 = -Infinity, j1 = -Infinity;
   const cells = areas.map((a) => { const i = Math.round((a.bounds.minX - a0.minX) / cw), j = Math.round((a.bounds.minY - a0.minY) / ch); i0 = Math.min(i0, i); j0 = Math.min(j0, j); i1 = Math.max(i1, i); j1 = Math.max(j1, j); return [i, j]; });
-  const CW = i1 - i0 + 1, CH = j1 - j0 + 1, cov = new Uint8Array(CW * CH);
-  for (const [i, j] of cells) cov[(j - j0) * CW + (i - i0)] = 255;
+  // plan: every area in the index; cov: the ones whose far ground has arrived (until then the placeholder stands in for them)
+  const CW = i1 - i0 + 1, CH = j1 - j0 + 1, plan = new Uint8Array(CW * CH), cov = new Uint8Array(CW * CH);
+  for (const [i, j] of cells) plan[(j - j0) * CW + (i - i0)] = 255;
   const covTex = new THREE.DataTexture(cov, CW, CH, THREE.RedFormat, THREE.UnsignedByteType);
   covTex.minFilter = covTex.magFilter = THREE.NearestFilter; covTex.unpackAlignment = 1; covTex.needsUpdate = true;
   const gx0 = a0.minX + i0 * cw, gy0 = a0.minY + j0 * ch, gx1 = gx0 + CW * cw, gy1 = gy0 + CH * ch;
-  const covered = (x, y) => { const i = Math.floor((x - gx0) / cw), j = Math.floor((y - gy0) / ch); return i >= 0 && j >= 0 && i < CW && j < CH && cov[j * CW + i] > 0; };
   // a tile is wholly covered when every cell its rectangle touches is
-  const coverState = (x0, y0, x1, y1) => {   // 0 none, 1 partly, 2 wholly
+  const coverState = (x0, y0, x1, y1, A = plan) => {   // 0 none, 1 partly, 2 wholly
     if (x1 <= gx0 || x0 >= gx1 || y1 <= gy0 || y0 >= gy1) return 0;
     const ia = Math.floor((x0 - gx0) / cw), ib = Math.floor((x1 - gx0 - 1e-6) / cw), ja = Math.floor((y0 - gy0) / ch), jb = Math.floor((y1 - gy0 - 1e-6) / ch);
     let any = false, all = true;
-    for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) { const c = i >= 0 && j >= 0 && i < CW && j < CH && cov[j * CW + i] > 0; any ||= c; all &&= c; }
+    for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) { const c = i >= 0 && j >= 0 && i < CW && j < CH && A[j * CW + i] > 0; any ||= c; all &&= c; }
     return all ? 2 : any ? 1 : 0;
   };
 
@@ -147,7 +147,7 @@ ${cut ? `  { vec2 cu = (vec2(vWPos.x, -vWPos.z) - uCovBox.xy) / uCovBox.zw;
     tex.minFilter = THREE.LinearMipmapLinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
     const demBox = new THREE.Vector4(ou / 256, ov / 256, sp / 256, sp / 256);
     D.tex.users++;
-    const mesh = new THREE.Mesh(g, material(tex, D.tex, demBox, t.cover === 1));
+    const mesh = new THREE.Mesh(g, material(tex, D.tex, demBox, t.cover >= 1));
     mesh.name = `pt_${z}_${x}_${y}`; mesh.matrixAutoUpdate = false; mesh.userData.farMerged = true; mesh.visible = false;
     mesh.frustumCulled = false;   // (culled by the quadtree: the curve moves vertices off the CPU bounds)
     mesh.renderOrder = 2;   // after the city: what it covers is rejected before shading
@@ -188,20 +188,21 @@ ${cut ? `  { vec2 cu = (vec2(vWPos.x, -vWPos.z) - uCovBox.xy) / uCovBox.zw;
     _box.min.set(x0, (t.ready ? t.minY : -500) - c1 - 50, -y1); _box.max.set(x1, (t.ready ? t.maxY : 2600) - c0 + 50, -y0);
     return frustum.intersectsBox(_box);
   }
-  const request = (t, pri) => { if (!t.ready && !t.loading && t.fails < 3 && t.cover !== 2) { t.pri = pri; if (!t.queued) { t.queued = true; queue.push(t); } else t.pri = Math.min(t.pri, pri); } };
+  const request = (t, pri) => { if (!t.ready && !t.loading && t.fails < 3) { t.pri = pri; if (!t.queued) { t.queued = true; queue.push(t); } else t.pri = Math.min(t.pri, pri); } };
   let frame = 0;
   const show = [];
   function visit(t, cam, f) {
     t.used = frame;
-    if (t.cover === 2) return true;   // the city draws itself here
+    if (t.cover === 2 && coverState(...t.r, cov) === 2) return true;   // the city draws itself here
     if (!visible(t)) { if (t.ready) return true; request(t, 1e9 + t.z); return t.ready; }
     const d = distTo(t, cam), texel = t.size / 256;
     const split = t.z < MAX_Z && (texel * f) / Math.max(1, d) > K;
     if (split) {
       const kids = [];
       for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) kids.push(tileOf(t.z + 1, t.x * 2 + i, t.y * 2 + j));
-      for (const c of kids) { c.used = frame; if (c.cover !== 2) request(c, d * (1 + c.z * 0.02)); }
-      if (kids.every((c) => c.ready || c.cover === 2)) { let ok = true; for (const c of kids) ok = visit(c, cam, f) && ok; if (ok) return true; }
+      const gone = (c) => c.cover === 2 && coverState(...c.r, cov) === 2;
+      for (const c of kids) { c.used = frame; if (!gone(c)) request(c, d * (1 + c.z * 0.02)); }
+      if (kids.every((c) => c.ready || gone(c))) { let ok = true; for (const c of kids) ok = visit(c, cam, f) && ok; if (ok) return true; }
     }
     if (t.ready) { show.push(t); return true; }
     request(t, d);
@@ -268,5 +269,11 @@ ${cut ? `  { vec2 cu = (vec2(vWPos.x, -vWPos.z) - uCovBox.xy) / uCovBox.zw;
     m.customProgramCacheKey = () => key + '-curve';
     m.needsUpdate = true;
   }
-  return { update, stats, group, curve, bend };
+  // an area's far ground has arrived: the placeholder steps out from under it
+  function reveal(a) {
+    const i = Math.round((a.bounds.minX - gx0) / cw), j = Math.round((a.bounds.minY - gy0) / ch);
+    if (i < 0 || j < 0 || i >= CW || j >= CH) return;
+    cov[j * CW + i] = 255; covTex.needsUpdate = true; lastKey = ''; invalidate();
+  }
+  return { update, stats, group, curve, bend, reveal };
 }

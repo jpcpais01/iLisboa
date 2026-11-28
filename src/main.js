@@ -274,10 +274,15 @@ function base(a) {
       water.receiveShadow = true;
       scene.add(water);
     }
-    loader.loadAsync(url(a, 'base.glb')).then((g) => { g.scene.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }); }); scene.add(g.scene); }).catch(() => {});
-    if (a.far) {
-      const g = await loader.loadAsync(url(a, 'far.glb'));
-      mergeFar(a, g.scene);
+    const baseP = loader.loadAsync(url(a, 'base.glb')).then((g) => { g.scene.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }); }); return g.scene; }).catch(() => null);
+    try {
+      if (a.far) {
+        const g = await loader.loadAsync(url(a, 'far.glb'));
+        mergeFar(a, g.scene);
+      }
+    } finally {   // the base goes in with the far ground, not before it: until then the country's satellite placeholder stands in
+      const b = await baseP; if (b) scene.add(b);
+      country.reveal(a);
     }
   })());
 }
