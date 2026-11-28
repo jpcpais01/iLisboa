@@ -73,11 +73,16 @@ uniform sampler2D uCov, uDem; uniform vec4 uCovBox, uDemBox; varying vec3 vWPos;
 ${cut ? `  { vec2 cu = (vec2(vWPos.x, -vWPos.z) - uCovBox.xy) / uCovBox.zw;
     if (all(greaterThanEqual(cu, vec2(0.))) && all(lessThan(cu, vec2(1.))) && texture2D(uCov, cu).r > .5) discard; }` : ''}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
+  { // graded towards the city's own far ground (measured side by side at the seam: same mean, but the satellite carries
+    // ~2.5× its contrast and a cooler cast): contrast about the local mean (a coarse mip) at 0.6, the mean a touch warmer
+    vec3 mn = textureLod(map, vMapUv, 4.5).rgb * vec3(.97, 1.02, .86);
+    diffuseColor.rgb = max(mn + (diffuseColor.rgb - mn) * .6, 0.);
+  }
   // the sea: Terrarium below 0 m (its red byte under 128), per pixel off the tile's own DEM image
   float seaK = smoothstep(.505, .495, texture2D(uDem, uDemBox.xy + vMapUv * uDemBox.zw).r);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.012, .045, .065) + diffuseColor.rgb * .25, seaK);`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, .14, seaK);')
-        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(mix(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), seaK));');
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02, .07, .1) + diffuseColor.rgb * .2, seaK);`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, .3, seaK);')
+        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(mix(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), max(seaK, .45)));   // (land: half the relief: the imagery has its own hill shading)');
     };
     m.customProgramCacheKey = () => `country-${cut ? 1 : 0}`;
     return m;
