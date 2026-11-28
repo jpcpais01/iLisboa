@@ -74,9 +74,9 @@ ${cut ? `  { vec2 cu = (vec2(vWPos.x, -vWPos.z) - uCovBox.xy) / uCovBox.zw;
     if (all(greaterThanEqual(cu, vec2(0.))) && all(lessThan(cu, vec2(1.))) && texture2D(uCov, cu).r > .5) discard; }` : ''}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
   { // graded towards the city's own far ground (measured side by side at the seam: same mean, but the satellite carries
-    // ~2.5× its contrast and a cooler cast): contrast about the local mean (a coarse mip) at 0.6, the mean a touch warmer
-    vec3 mn = textureLod(map, vMapUv, 4.5).rgb * vec3(.97, 1.02, .86);
-    diffuseColor.rgb = max(mn + (diffuseColor.rgb - mn) * .6, 0.);
+    // ~2.5× its contrast and a cooler cast): contrast about the local mean (a coarse mip) at 0.6, and a touch darker and warmer
+    vec3 mn = textureLod(map, vMapUv, 4.5).rgb;
+    diffuseColor.rgb = max(mn + (diffuseColor.rgb - mn) * .6, 0.) * vec3(.9, .93, .78);   // (seam, Sintra 13:00: satellite read 1.13/1.10/1.28× the city's ground)
   }
   // the sea: Terrarium below 0 m (its red byte under 128), per pixel off the tile's own DEM image
   float seaK = smoothstep(.505, .495, texture2D(uDem, uDemBox.xy + vMapUv * uDemBox.zw).r);
