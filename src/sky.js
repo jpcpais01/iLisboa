@@ -105,8 +105,12 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 void main() {
   vec3 d = normalize(vDir);
+  // high up, the horizon dips (√(2h/R): 10° from 100 km) and the sky overhead thins towards the black of space
+  float alt = max(cameraPosition.y, 0.), dip = sqrt(2. * alt / 6371000.);
+  vec3 dh = normalize(vec3(d.x, d.y + dip * length(d.xz), d.z));
   // below the horizon (past the edge of the map) the eye meets only haze: the horizon's own colour, a touch deeper
-  vec3 col = d.y >= 0. ? skyRad(d) : skyRad(normalize(vec3(d.x, 0., d.z))) * (1. - .25 * smoothstep(0., -.25, d.y));
+  vec3 col = dh.y >= 0. ? skyRad(dh) : skyRad(normalize(vec3(dh.x, 0., dh.z))) * (1. - .25 * smoothstep(0., -.25, dh.y));
+  col *= mix(1., exp(-max(dh.y, 0.) * 9.) * .85 + .02, smoothstep(12000., 80000., alt));
   float mu = dot(d, uSunW);
   // the sun: a disc with a darkened limb, and a tight glare the eye sees around it
   float r = acos(clamp(mu, -1., 1.)) / .0068;
@@ -119,7 +123,7 @@ void main() {
       col += vec3(.9, .92, 1.) * s * (hh - .985) * 60. * uStars * smoothstep(0., .25, d.y); }
   }
   // clouds: a thin deck at 1.8 km, drifting on a westerly
-  if (uCover > 0. && d.y > .015) {
+  if (uCover > 0. && d.y > .015 && cameraPosition.y < 1800.) {   // (above the deck there is no cloud overhead)
     float t = (1800. - cameraPosition.y) / d.y;
     vec2 p = (cameraPosition.xz + d.xz * t) / 2600. + vec2(uTime * .004, uTime * .0011);
     float n = vn(p) * .5 + vn(p * 2.03 + 1.7) * .25;
@@ -162,8 +166,10 @@ THREE.ShaderChunk.tonemapping_fragment = /* glsl */`
 #ifdef USE_FOG
 {
   float fd = length(vFogRel); vec3 fdir = vFogRel / max(fd, 1e-3);
-  float k = 1. / 1000., ry = fdir.y * fd * k;
-  float od = fogDensity * fd * exp(-max(cameraPosition.y, 0.) * k) * (abs(ry) > 1e-3 ? (1. - exp(-ry)) / ry : 1. - ry * .5);
+  // ∫ exp(−y/H) along the ray, as the difference of the two ends' exp(−y/H) (heights floored at sea level: the far country
+  // dips under 0 m on the Earth's curve, and must not thicken). Stable from the street to 100 km up, where exp(ry) overflowed.
+  float k = 1. / 1000., y0 = max(cameraPosition.y, 0.) * k, y1 = max(cameraPosition.y + vFogRel.y, 0.) * k, ry = y1 - y0;
+  float od = fogDensity * fd * (abs(ry) > 1e-3 ? (exp(-y0) - exp(-y1)) / ry : exp(-y0) * (1. - ry * .5));
   float ff = 1. - exp(-od);
   if (ff > .002) {   // the near city (most pixels) skips the sky lookup
   #ifdef ENVMAP_TYPE_CUBE_UV
