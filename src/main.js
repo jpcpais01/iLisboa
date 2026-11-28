@@ -99,7 +99,7 @@ const ok = (r) => { if (!r.ok) throw new Error(`${r.status} ${r.url}`); return r
 const index = await (await fetch('/tiles/index.json', { cache: 'no-cache' })).json();
 const AREAS = index.areas;
 const manifest = AREAS[0];   // origin, water level and attribution are shared by every area
-addOcean(scene, manifest.waterY);   // the open sea out to the horizon, past the areas (src/water.js)
+const oceanP = addOcean(scene, manifest.waterY);   // the open sea out to the horizon, past the areas (src/water.js)
 let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
 for (const a of AREAS) { minX = Math.min(minX, a.bounds.minX); minY = Math.min(minY, a.bounds.minY); maxX = Math.max(maxX, a.bounds.maxX); maxY = Math.max(maxY, a.bounds.maxY); }
 const center = new THREE.Vector3((minX + maxX) / 2, 0, -(minY + maxY) / 2);
@@ -107,6 +107,7 @@ const size = Math.hypot(maxX - minX, maxY - minY);
 // the rest of Portugal round the city: streamed terrain + satellite placeholder (src/country.js)
 const country = initCountry({ scene, camera, origin: manifest.origin, areas: AREAS, mobile: isMobile, invalidate: () => invalidate(), focal: () => px.f });
 window.__country = country;
+oceanP.then((m) => { country.bend(m); invalidate(); });   // (on the Earth's curve with the country)
 document.getElementById('attrib').textContent = `${manifest.attribution} · ${COUNTRY_ATTRIB}`;
 
 const matBuildings = buildingMaterial();

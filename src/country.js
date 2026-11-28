@@ -247,5 +247,21 @@ ${cut ? `  { vec2 cu = (vec2(vWPos.x, -vWPos.z) - uCovBox.xy) / uCovBox.zw;
     if (frame % 120 === 0) evict();
   }
   const stats = () => ({ tiles: tiles.size, shown: show.length, loading: inflight, queued: queue.length, maxZ: Math.max(0, ...show.map((t) => t.z)) });
-  return { update, stats, group, curve };
+  // the open sea (src/water.js) is one flat plane 160 km across: bent onto the same curve, finely enough for it, or the
+  // country's land (which falls away under it) would sink below the water
+  function bend(mesh) {
+    if (!mesh) return;
+    const p = mesh.geometry.parameters, g = new THREE.PlaneGeometry(p?.width || 160000, p?.height || 160000, 96, 96).rotateX(-Math.PI / 2);
+    mesh.geometry.dispose(); mesh.geometry = g;
+    const m = mesh.material, prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+    m.onBeforeCompile = (s, r) => {
+      prev.call(m, s, r); s.uniforms.uGrid = U.uGrid;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uGrid;').replace('#include <begin_vertex>', `#include <begin_vertex>
+  { vec3 w = (modelMatrix * vec4(transformed, 1.)).xyz; vec2 g = vec2(w.x, -w.z), q = max(max(uGrid.xy - g, g - uGrid.zw), 0.);
+    transformed.y -= dot(q, q) / ${(2 * R_EARTH).toFixed(1)}; }`);
+    };
+    m.customProgramCacheKey = () => key + '-curve';
+    m.needsUpdate = true;
+  }
+  return { update, stats, group, curve, bend };
 }
