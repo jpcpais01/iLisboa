@@ -297,7 +297,7 @@ for (const t of tiles) tileAt.set(`${t.a.area}:${t.t.i}_${t.t.j}`, t);
 lmReady.then(() => { for (const t of tiles) t.obj?.traverse((o) => { if (o.isMesh && o.name.startsWith('buildings')) restyle(o); }); try { invalidate(); } catch { /* not yet: the first frame draws it */ } });
 const areaDist = (a) => rectDist([a.bounds.minX, a.bounds.minY, a.bounds.maxX, a.bounds.maxY], controls.target.x, -controls.target.z);
 let farReady = null;   // started once the camera is placed: nearest area first, the loading screen waits only for the one under the view
-const startFar = () => { const order = [...AREAS].sort((p, q) => areaDist(p) - areaDist(q)); farReady = base(order[0]).catch((e) => console.error(e)); (async () => { for (const a of order.slice(1)) await base(a).catch((e) => console.error(e)); })(); };
+const startFar = () => { const order = [...AREAS].sort((p, q) => areaDist(p) - areaDist(q)); farReady = base(order[0]).catch((e) => console.error(e)); const rest = order.slice(1); for (let w = 0; w < (isMobile ? 2 : 4); w++) (async () => { while (rest.length) await base(rest.shift()).catch((e) => console.error(e)); })(); };   // (a few at a time: from 100 km up all 200-odd areas are in view at once)
 // a tile's far ground hides under its own full ground; its far blocks hide once its real buildings are in
 const showFar = (t) => { const H = t.a.farHide; if (!H) return; const k = t.t.i + t.t.j * H.ni;
   H.t.value[k >> 2].setComponent(k & 3, t.state === 2 && t.mode === 'full' ? 1 : 0); H.b.value[k >> 2].setComponent(k & 3, t.state === 2 ? 1 : 0); };
