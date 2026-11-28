@@ -80,7 +80,7 @@ ${cut ? `  { vec2 cu = (vec2(vWPos.x, -vWPos.z) - uCovBox.xy) / uCovBox.zw;
   }
   // the sea: Terrarium below 0 m (its red byte under 128), per pixel off the tile's own DEM image
   float seaK = smoothstep(.505, .495, texture2D(uDem, uDemBox.xy + vMapUv * uDemBox.zw).r);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02, .07, .1) + diffuseColor.rgb * .2, seaK);`)
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.035, .13, .24) + diffuseColor.rgb * .25, seaK);   // (matched to the open-sea plane beside it, 100 km up at 13:00)`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, .3, seaK);')
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(mix(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), max(seaK, .45)));   // (land: half the relief: the imagery has its own hill shading)');
     };
