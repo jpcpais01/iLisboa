@@ -259,6 +259,11 @@ ${cut ? `  { vec2 cu = (vec2(vWPos.x, -vWPos.z) - uCovBox.xy) / uCovBox.zw;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uGrid;').replace('#include <begin_vertex>', `#include <begin_vertex>
   { vec3 w = (modelMatrix * vec4(transformed, 1.)).xyz; vec2 g = vec2(w.x, -w.z), q = max(max(uGrid.xy - g, g - uGrid.zw), 0.);
     transformed.y -= dot(q, q) / ${(2 * R_EARTH).toFixed(1)}; }`);
+      // past its depth data the mask's edge rows clamp out to the plane's rim, streaking the sea: fade it out (dithered) over the
+      // last few km of the data and let the country's own sea carry on
+      s.fragmentShader = s.fragmentShader.replace('diffuseColor.a *= texture2D(alphaMap, vAlphaMapUv).r;', `diffuseColor.a *= texture2D(alphaMap, vAlphaMapUv).r;
+  { vec2 eu = min(vAlphaMapUv, 1. - vAlphaMapUv); float fe = smoothstep(0., .07, min(eu.x, eu.y));
+    if (fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) >= fe) discard; }`);
     };
     m.customProgramCacheKey = () => key + '-curve';
     m.needsUpdate = true;
