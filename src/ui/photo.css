@@ -110,3 +110,13 @@ body.photo > :not(#c):not(.photo-ui) { visibility: hidden !important; opacity: 0
 .pv-empty { margin: 2px 4px 4px; font-weight: 500; font-size: 12.5px; line-height: 1.45; opacity: 0.7; }
 .pv-toast { margin: 8px 0 0; text-align: center; font-size: 12px; font-weight: 600; opacity: 0.85; word-break: break-all; }
 @media (max-width: 420px) { .pv-go { width: 78px; } }
+
+/* the saved-views list: a slim glass scrollbar instead of the browser's (WebKit/Blink pseudo-elements; Firefox gets the standard pair) */
+.pv-list { margin-right: -6px; padding-right: 6px; }
+.pv-list::-webkit-scrollbar { width: 6px; }
+.pv-list::-webkit-scrollbar-track { background: transparent; margin: 4px 0; }
+.pv-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 3px; transition: background 0.2s; }
+.pv-list:hover::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.3); }
+.pv-list::-webkit-scrollbar-thumb:active { background: rgba(255, 255, 255, 0.5); }
+.pv-list::-webkit-scrollbar-button, .pv-list::-webkit-scrollbar-corner { display: none; }
+@supports not selector(::-webkit-scrollbar) { .pv-list { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent; } }
