@@ -126,7 +126,7 @@ await sharp(px, { raw: { width: W, height: H, channels: 4 } }).png({ compression
     // of survey rectangles that reads as broken geometry, so the map ends there as it does on land
     const lon = bb[0] + ((i + 0.5) / BW) * (bb[2] - bb[0]);
     const lat = bb[3] - ((j + 0.5) / BH) * (bb[3] - bb[1]);
-    sea0[j * BW + i] = dem[j * BW + i] < 0 && (lon < -9.235 || (lat < 38.648 && lon < -9.16)) && !covered(x, y) ? 1 : 0;
+    sea0[j * BW + i] = dem[j * BW + i] < 0 && (lon < -9.235 || (lat < 38.648 && lon < -9.16) || lat < 38.49) && !covered(x, y) ? 1 : 0;
   }
   for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) {
     const k = j * BW + i, e = dem[k];
