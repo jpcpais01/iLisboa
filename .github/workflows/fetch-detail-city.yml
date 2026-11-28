@@ -13,6 +13,7 @@ permissions:
 env:
   GH_TOKEN: ${{ github.token }}
   TAG: detail-city
+  TAG2: detail-city-2   # a release holds at most 1000 assets (~142 areas): new areas go here
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -23,7 +24,8 @@ jobs:
       - id: p
         run: |
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Detail sources (DGT, CC BY 4.0)" --notes "Per-area DGT orthophotos and 50 cm LiDAR heights for the per-building detail pass. Source: Direção-Geral do Território, CC BY 4.0."
-          have=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | tr '\n' ' ')
+          gh release view "$TAG2" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG2" -R "$GITHUB_REPOSITORY" --title "Detail sources 2 (DGT, CC BY 4.0)" --notes "Continuation of detail-city (GitHub caps a release at 1000 assets). Source: Direção-Geral do Território, CC BY 4.0."
+          have=$( (gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name'; gh release view "$TAG2" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name') | tr '\n' ' ')
           todo=$(grep -v '^#' pipeline/detail_areas.txt | awk 'NF{print $1}' | while read a; do
             n=0; for f in ndsm50.tif ortho2025.tif ortho2018.tif; do case " $have " in *" ${a}_$f "*) n=$((n+1));; esac; done
             if [ $n -lt 3 ]; then echo "$a"; fi; done | jq -R . | jq -cs .)
@@ -52,4 +54,4 @@ jobs:
           DETAIL_OUT: /tmp/out
         run: /usr/bin/python3 pipeline/fetch_detail_city.py
       - name: Upload
-        run: ls -la /tmp/out && gh release upload "$TAG" /tmp/out/* --clobber -R "$GITHUB_REPOSITORY"
+        run: ls -la /tmp/out && gh release upload "$TAG2" /tmp/out/* --clobber -R "$GITHUB_REPOSITORY"
