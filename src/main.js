@@ -6,6 +6,7 @@ import { initTouch } from './touch.js';
 import { createChase } from './chase.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addOcean } from './water.js';
+import { initCountry, COUNTRY_ATTRIB } from './country.js';
 import { buildingMaterial, farBuildingMaterial, waterMaterial, terrainMaterial, waterUniformTime, cityUniforms, balconyGeometry, railingMaterial } from './materials.js';
 import { sunDirection } from './sun.js';
 import { createSky, AO } from './sky.js';
@@ -81,7 +82,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.screenSpacePanning = false;
 controls.minDistance = 60;
-controls.maxDistance = 32000;   // far enough to see the whole region, river mouth to Montijo
+controls.maxDistance = 100000;   // up to 100 km: the whole country (src/country.js) rolls away under the view
 controls.maxPolarAngle = 1.32;
 controls.zoomToCursor = true;
 // fingers get their own maps-style navigation (pan / pinch / twist / tilt, fling); MapControls keeps the mouse
@@ -103,7 +104,10 @@ let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
 for (const a of AREAS) { minX = Math.min(minX, a.bounds.minX); minY = Math.min(minY, a.bounds.minY); maxX = Math.max(maxX, a.bounds.maxX); maxY = Math.max(maxY, a.bounds.maxY); }
 const center = new THREE.Vector3((minX + maxX) / 2, 0, -(minY + maxY) / 2);
 const size = Math.hypot(maxX - minX, maxY - minY);
-document.getElementById('attrib').textContent = manifest.attribution;
+// the rest of Portugal round the city: streamed terrain + satellite placeholder (src/country.js)
+const country = initCountry({ scene, camera, origin: manifest.origin, areas: AREAS, mobile: isMobile, invalidate: () => invalidate(), focal: () => px.f });
+window.__country = country;
+document.getElementById('attrib').textContent = `${manifest.attribution} · ${COUNTRY_ATTRIB}`;
 
 const matBuildings = buildingMaterial();
 const matDetail = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
@@ -910,9 +914,16 @@ renderer.setAnimationLoop((now) => {
   const carStep = LEGACY ? (live.cars.count ? 2 : 4) : live.cars.count ? THREE.MathUtils.clamp(Math.floor(60 / (28 * px.f / Math.max(1, camera.position.distanceTo(controls.target)))), 2, 4) : 4;
   if (!active && !resized && curRatio === pixelRatio && idleN % carStep) { if (++nf % 12 === 0) stream(false); last = now; return; }
   // keep the target over the diorama (a followed plane may fly beyond it)
-  if (!chase.busy) controls.target.x = THREE.MathUtils.clamp(controls.target.x, minX, maxX);
-  if (!chase.busy) controls.target.z = THREE.MathUtils.clamp(controls.target.z, -maxY, -minY);
-  { const nr = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.003, 4, 120); if (Math.abs(nr - camera.near) > camera.near * 0.15) { camera.near = nr; camera.updateProjectionMatrix(); } }
+  // (from high up the target may roam over the rest of the country: the margin grows with the height, ~3× past 10 km)
+  const camD = camera.position.distanceTo(controls.target), roam = Math.max(0, camD - 10000) * 3;
+  if (!chase.busy) controls.target.x = THREE.MathUtils.clamp(controls.target.x, minX - roam, maxX + roam);
+  if (!chase.busy) controls.target.z = THREE.MathUtils.clamp(controls.target.z, -maxY - roam, -minY + roam);
+  { // near follows the zoom; far reaches the horizon of a round Earth from the camera's height (≈1,130 km from 100 km up)
+    const nr = THREE.MathUtils.clamp(camD * 0.003, 4, 300), h = Math.max(0, camera.position.y + country.curve(camera.position.x, -camera.position.z));
+    const fr = THREE.MathUtils.clamp(Math.sqrt(2 * 6371000 * h + h * h) * 1.05 + 60000, 150000, 1300000);
+    if (Math.abs(nr - camera.near) > camera.near * 0.15 || Math.abs(fr - camera.far) > camera.far * 0.1) { camera.near = nr; camera.far = fr; camera.updateProjectionMatrix(); }
+  }
+  country.update();
   const skyS = (now / 1000) % 2e5;   // (wrapped every ~2 days so the drift stays precise in float32)
   fitShadow(now); sky.tick(skyS);
   sunFar.color.setRGB(sky.dome.material.uniforms.uCover.value, skyS * 0.004, skyS * 0.0011);   // the deck's drift, as in the dome
