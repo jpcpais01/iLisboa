@@ -1,4 +1,36 @@
 # Areas the build-tiles workflow rebuilds when this file changes on main (one per line, or 'all').
-# 2026-11-28 23:51: retry m-s8, m-r0 (DEM tile read while a parallel build was still writing it; fixed in build.mjs)
-m-s8
-m-r0
+# 2026-11-29 00:52: ring 5 batch 1 (areas whose detail photos have landed)
+mar-n4-a
+n4-b
+n4-c
+n4-d
+n4-e
+n4-f
+n4-g
+n4-h
+n4-i
+n4-j
+n4-k
+n4-l
+n4-m
+n4-n
+n4-o
+n4-p
+mar-n5-a
+n5-b
+n5-c
+n5-d
+n5-e
+n5-f
+n5-g
+n5-h
+n5-i
+n5-j
+n5-k
+n5-l
+n5-m
+n5-n
+n5-o
+n5-p
+mar-n6-a
+n6-b
