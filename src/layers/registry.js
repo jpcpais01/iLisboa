@@ -23,7 +23,7 @@ let known; try { known = new Set(JSON.parse(localStorage.getItem('ilisboa.layers
 const emit = (id) => { for (const f of subs) try { f(id); } catch (e) { console.error(e); } };
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify([...layers.values()].filter((l) => l.on).map((l) => l.id))); } catch { /* private mode */ } };
 
-export const GROUPS = { live: 'Ao vivo', weather: 'Tempo', city: 'Cidade' };
+export const GROUPS = { live: 'Ao vivo', weather: 'Tempo', city: 'Cidade', analysis: 'Análise' };
 
 export function setLayer(id, v) {
   const l = layers.get(id);

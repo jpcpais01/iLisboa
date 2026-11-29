@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: "pipeline/transit\napi\npublic/transit\n.github", sparse-checkout-cone-mode: true }
+        with: { sparse-checkout: "pipeline/transit\napi\npublic/transit\npublic/reach\npublic/live\npublic/water\n.github", sparse-checkout-cone-mode: true }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Download GTFS
@@ -29,12 +29,15 @@ jobs:
         run: node pipeline/transit/probe.mjs
       - name: Build stops + timetables
         run: node --max-old-space-size=6000 pipeline/transit/build.mjs c:/tmp/carris m:/tmp/cm
+      - name: Travel-time timetable (public/reach/pt.*)
+        run: node pipeline/transit/reach.mjs
       - name: Commit
         run: |
           du -sh public/transit; ls public/transit/r | wc -l
           git config user.name "ilisboa-data-bot"
           git config user.email "actions@users.noreply.github.com"
           git add pipeline/transit/probe
+          git add public/reach/pt.json public/reach/pt.bin.gz
           # guard: don't bloat the repo if a feed change blows the size up
           [ $(du -sm public/transit | cut -f1) -lt 40 ] && git add public/transit || echo "public/transit too big, not committed"
           git diff --cached --quiet || (git commit -m "data: refresh transit stops + timetables [skip ci]" && git pull --rebase -q && git push)

@@ -4,13 +4,15 @@
 // is applied before the haze and tone mapping. Materials that share overlayUniforms (buildings, far blocks, terrain,
 // water) take part; others (trees, cars, lamps) keep their colour. Off, it costs one uniform test per fragment.
 //
-// texture: RGBA8, sRGB colour; A is either a scalar (mode 0: drawn as contour lines every 1/uOvLev) or a weight (mode 1).
+// texture: RGBA8, sRGB colour; A is either a scalar (mode 0: drawn as contour lines every 1/uOvLev) or a weight (mode 1),
+// or (mode 2) a scalar that is also a mask: shown where A < uOvCut (A = 1 hides), with contours — the travel-time map
+// (src/reach) reveals itself by raising uOvCut from 0 to 1.
 import * as THREE from 'three';
 import { overlayUniforms as U } from '../materials.js';
 
 THREE.ShaderChunk.fog_pars_fragment += /* glsl */`
 #ifdef USE_FOG
-uniform sampler2D uOv; uniform vec4 uOvBox; uniform float uOvK, uOvLev, uOvMode, uOvLift;
+uniform sampler2D uOv; uniform vec4 uOvBox; uniform float uOvK, uOvLev, uOvMode, uOvLift, uOvCut;
 #endif`;
 THREE.ShaderChunk.tonemapping_fragment = /* glsl */`
 #ifdef USE_FOG
@@ -19,13 +21,13 @@ if (uOvK > 0.) {
   vec2 uv = (vec2(wp.x, -wp.z) - uOvBox.xy) / (uOvBox.zw - uOvBox.xy);
   vec4 o = texture2D(uOv, clamp(uv, 0., 1.));
   float inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
-  float w = (uOvMode > .5 ? o.a : 1.) * inside * uOvK;
+  float w = (uOvMode > 1.5 ? 1. - smoothstep(uOvCut - .006, uOvCut, o.a) : uOvMode > .5 ? o.a : 1.) * inside * uOvK;
   float L = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722));
   // colourise: the overlay's hue and saturation at the city's own brightness, so light and shade survive
   // (a lit wall stays brighter than a shaded one); a floor that rises after dusk keeps the map readable at night
   vec3 tint = o.rgb / max(dot(o.rgb, vec3(.2126, .7152, .0722)), .04) * (L * .92 + .012 + uOvLift);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, tint, w);
-  if (uOvLev > 0. && uOvMode < .5) {   // contour lines (isotherms)
+  if (uOvLev > 0. && abs(uOvMode - 1.) > .5) {   // contour lines (isotherms, isochrones)
     float s = o.a * uOvLev, f = abs(fract(s + .5) - .5) / max(fwidth(s), 1e-4);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(L * 1.6 + .05), (1. - smoothstep(.5, 1.5, f)) * .8 * w);
   }
@@ -50,11 +52,12 @@ export function createOverlay(box, W, H) {
     y: (j) => box[1] + ((j + 0.5) / H) * (box[3] - box[1]),
     // a layer takes the overlay (one at a time; the last one switched on wins)
     show(who, { k = 0.72, lev = 0, mode = 0 } = {}) {
-      owner = who; U.uOv.value = tex; U.uOvK.value = k; U.uOvLev.value = lev; U.uOvMode.value = mode;
+      owner = who; U.uOv.value = tex; U.uOvBox.value.set(...box); U.uOvK.value = k; U.uOvLev.value = lev; U.uOvMode.value = mode;
     },
     hide(who) { if (owner !== who) return; owner = null; U.uOvK.value = 0; },
     owns: (who) => owner === who,
     idle: () => owner === null,
     upload() { tex.needsUpdate = true; },
+    dispose() { if (owner && U.uOv.value === tex) return; tex.dispose(); },
   };
 }
