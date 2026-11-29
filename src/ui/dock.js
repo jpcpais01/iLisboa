@@ -164,8 +164,9 @@ export function initDock() {
     // room under the button, down to whatever sits below in the same column (time slider, compass, coordinates…)
     const r = nav.getBoundingClientRect(), top = r.top;
     let floor = innerHeight - 76;
-    for (const el of document.body.children) {
-      if (el === nav || el.hidden || el.tagName === 'CANVAS') continue;
+    const near = [...document.body.children].flatMap((el) => (el === nav ? [] : [el, ...el.children]));   // (fixed buttons can sit one level down, e.g. the assistant's)
+    for (const el of near) {
+      if (el.hidden || el.tagName === 'CANVAS') continue;
       const b = el.getBoundingClientRect();
       if (!b.width || !b.height || b.top < innerHeight * 0.45 || b.left > r.right || b.right < r.left) continue;
       if (getComputedStyle(el).position !== 'fixed') continue;
