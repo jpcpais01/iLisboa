@@ -1125,8 +1125,51 @@ function fitShadow(now) {
   const fk = `${RF.toFixed(0)}|${ff.ka}|${ff.kb}|${dirKey}`;
   if (fk !== farKey || (farDirty && now - farT > 2000)) { farKey = fk; farDirty = false; farT = now; ff.apply(); }
 }
+// Sliced shadow redraws (?shslice=0: off). A city-wide map is 13–27 ms of GPU on a laptop, all in one frame: while the view
+// orbits that is a hitch every few frames. Instead a redraw goes into a second map, a third of the casters a frame (the map is
+// cleared once, its depth buffer keeps the rest, so the finished map is the same one a single pass draws), while the view keeps
+// using the previous map and its matrix; the new one takes over when complete, two frames later.
+const SH_SLICES = Q.get('shslice') === '0' ? 1 : 3;
+if (SH_SLICES > 1) {
+  const SM = renderer.shadowMap, shRender = SM.render, jobs = new Map(), spare = new Map();
+  const cost = (m) => { const g = m.geometry; if (!g) return 0; const n = g.index ? g.index.count : g.attributes.position?.count || 0; return Math.min(n, g.drawRange.count) * (m.isInstancedMesh ? m.count : 1) + 300; };
+  const start = (l) => {   // the casters as they stand, in N groups of about equal triangles
+    const ms = []; let tot = 0;
+    scene.traverseVisible((o) => { if (o.castShadow && (o.isMesh || o.isLine || o.isPoints)) { const c = cost(o); ms.push([o, c]); tot += c; } });
+    const groups = Array.from({ length: SH_SLICES }, () => []); let acc = 0;
+    for (const [o, c] of ms) { groups[Math.min(SH_SLICES - 1, Math.floor((acc / tot) * SH_SLICES))].push(o); acc += c; }
+    const j = { k: 0, groups, pos: l.position.clone(), tgt: l.target.position.clone() };
+    jobs.set(l, j); return j;
+  };
+  SM.render = function (lights, sc, cam) {
+    if (!(SM.needsUpdate || SM.autoUpdate)) return;
+    const whole = [], sliced = [];
+    for (const l of lights) {
+      const s = l.shadow; if (!s || !(s.needsUpdate || s.autoUpdate)) continue;
+      if (!s.map) { whole.push(l); jobs.delete(l); continue; }   // (a first map is drawn whole)
+      const j = jobs.get(l);
+      if (!j || !l.position.equals(j.pos) || !l.target.position.equals(j.tgt)) start(l);   // a new frame or a moved sun starts over
+      sliced.push(l);
+    }
+    if (whole.length || !sliced.length) { SM.needsUpdate = true; shRender.call(this, whole, sc, cam); }
+    const clear = renderer.clear, off = [];
+    for (const l of sliced) {   // one light at a time, each with its own slice of the casters
+      const s = l.shadow, j = jobs.get(l), sp = spare.get(l) || { fm: new THREE.Matrix4() };
+      if (!sp.back || sp.back.width !== s.map.width || sp.back.height !== s.map.height) { sp.back?.dispose(); sp.back = new THREE.WebGLRenderTarget(s.map.width, s.map.height, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); sp.back.texture.name = s.map.texture.name; }
+      const front = s.map; sp.fm.copy(s.matrix); s.map = sp.back;
+      for (let g = 0; g < SH_SLICES; g++) if (g !== j.k) for (const o of j.groups[g]) if (o.castShadow) { o.castShadow = false; off.push(o); }
+      if (j.k > 0) renderer.clear = () => {};   // only the first slice clears: the depth buffer keeps what the others drew
+      try { SM.needsUpdate = true; s.needsUpdate = true; shRender.call(this, [l], sc, cam); }
+      finally { renderer.clear = clear; for (const o of off) o.castShadow = true; off.length = 0; }
+      if (++j.k < SH_SLICES) { s.map = front; s.matrix.copy(sp.fm); s.needsUpdate = true; }   // not done: the view keeps the old map
+      else { sp.back = front; jobs.delete(l); }   // done: the new map takes over, the old one is the next spare
+      spare.set(l, sp);
+    }
+    SM.needsUpdate = jobs.size > 0;
+  };
+}
 let needRender = 3;
-const invalidate = (shadow = false) => { needRender = Math.max(needRender, 2); if (shadow) shadowDirty = farDirty = aoDirty = true; };
+const invalidate =(shadow = false) => { needRender = Math.max(needRender, 2); if (shadow) shadowDirty = farDirty = aoDirty = true; };
 // the clock: Lisbon's real time and date by default (the HUD keeps it ticking); the slider picks any hour of today. ?t=hour pins it.
 const hud = initHud({ onTime: (h, now, d) => { sunDay = d.doy; sunUtc = d.offset; setTime(h, now); }, onWeather: (fx) => { wxTarget = fx; } }); window.__hud = hud;
 initDock();
