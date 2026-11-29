@@ -8,12 +8,13 @@ import { createChase } from './chase.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addOcean } from './water.js';
 import { initCountry } from './country.js';
-import { buildingMaterial, farBuildingMaterial, waterMaterial, terrainMaterial, waterUniformTime, cityUniforms, balconyGeometry, railingMaterial } from './materials.js';
+import { buildingMaterial, farBuildingMaterial, waterMaterial, terrainMaterial, waterUniformTime, cityUniforms, overlayUniforms, balconyGeometry, railingMaterial } from './materials.js';
 import { sunDirection } from './sun.js';
 import { createSky, AO } from './sky.js';
 import { createRain } from './weatherfx.js';
 import { initLive } from './live/index.js';
 import { initLayers } from './layers/index.js';
+import { initSight } from './layers/sight.js';
 import { carGeometries, carPaint } from './cars.js';
 import { initDrive } from './drive/index.js';
 import { initLandmarks } from './landmarks.js';
@@ -117,6 +118,7 @@ oceanP.then((m) => { country.bend(m); invalidate(); });   // (on the Earth's cur
 
 const matBuildings = buildingMaterial();
 const matDetail = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+matDetail.onBeforeCompile = (s) => { Object.assign(s.uniforms, overlayUniforms); };   // façade relief takes the map overlays too (line of sight, temperature…)
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
 let done = 0, total = 1;
 const tick = () => { progressEl.style.width = `${Math.min(1, ++done / total) * 100}%`; };
@@ -237,6 +239,7 @@ function mergeFar(a, root) {
   const free = (list) => { for (const { o } of list) { o.geometry.dispose(); const map = o.material.map; if (map) { map.image?.close?.(); map.dispose(); } o.material.dispose(); } };
   const add = (geo, mat, name, U) => { const mesh = new THREE.Mesh(geo, mat);
     mesh.customDepthMaterial = hideable(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), U);   // hidden tiles cast no shadow either
+    mesh.userData.hideU = U;   // (src/layers/sight.js draws the far level with the same per-tile flags)
     mesh.name = name; mesh.receiveShadow = true; mesh.castShadow = true; bigCaster(mesh); mesh.matrixAutoUpdate = false; mesh.userData.farMerged = true; scene.add(mesh); return mesh; };
   // ground: lay the tile images out edge to edge (each keeps its own size, so the atlas is simply the area's ground image)
   if (parts.t.length) {
@@ -878,6 +881,8 @@ const marks = initLandmarks({ scene, camera, controls, canvas, ground: live.grou
 // Medir (Análise): tap-to-tap distances, areas, heights and slope profiles on the drawn city (src/measure.js)
 const farHidden = (x, y, kind) => { for (const t of tiles) { const b = t.b; if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]) return t.state === 2 && (kind !== 'ft' || t.mode === 'full'); } return false; };
 measure = initMeasure({ scene, camera, canvas, farHidden, groundAt: (x, y) => live.ground.at(x, y), origin: manifest.origin, waterY: manifest.waterY, mobile: isMobile, blocked: () => chase.active || drive.active, invalidate }); window.__measure = measure;
+// line of sight (Análise): tap to place an observer, everything visible from its eye lights up (src/layers/sight.js)
+window.__sight = initSight({ renderer, scene, camera, controls, canvas, ground: live.ground, mobile: isMobile, invalidate, blocked: () => drive.active || chase.active });
 // Alfacinha, the Lisbon guide: a swallow in the corner that opens a chat (src/ui/assistant.js → /api/assistant)
 window.__alf = initAssistant({ camera, controls, canvas, marks, live, hud, ll, mobile: isMobile });
 // the corner: live lat/lon · altitude · heading · tilt (a tap copies it with a view link), data credits behind ⓘ, compass round the nest

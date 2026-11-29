@@ -191,7 +191,7 @@ export function initReach({ scene, camera, canvas, ground, hud, mobile, invalida
   });
 
   handle = registerLayer({
-    id: 'alcance', label: 'Alcance', group: 'analysis', icon: ICON, legend: ui,
+    id: 'alcance', label: 'Alcance', group: 'analysis', icon: ICON, legend: ui, exclusive: 'tap-tool',   // one tap tool at a time (Medir · Alcance · Linha de vista)
     set(v) {
       on = v; pinA.hidden = pinB.hidden = true;
       if (v) { if (grid && ov) { ov.show(owner, { k: 0.78, lev: grid.maxMin / 15, mode: 3 }); reveal = 1; } else if (!origin) picking = true; sync(); }

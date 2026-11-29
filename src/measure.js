@@ -679,7 +679,7 @@ export function initMeasure({ scene, camera, canvas, farHidden = () => false, gr
   }
 
   layer = registerLayer({
-    id: 'medir', label: 'Medir', group: 'analysis', icon: ICON, set: setOn,
+    id: 'medir', label: 'Medir', group: 'analysis', icon: ICON, set: setOn, exclusive: 'tap-tool',   // one tap tool at a time (Medir · Alcance · Linha de vista)
     about: 'Measuring tool on the 3D city: distances (straight, horizontal, along the ground), rise/fall and slopes with an elevation profile, plan areas and perimeters, building heights. Taps snap to the drawn LiDAR-height buildings and terrain.',
     ask: [{
       name: 'measure_on_map', label: ['a medir no mapa 3D', 'measuring on the 3D map'],

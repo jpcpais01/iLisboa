@@ -2,6 +2,7 @@
 // each costs nothing until switched on. main.js calls update() on every rendered frame and keeps full frame rate
 // while busy (the wind and the rain move).
 import './overlay.js';
+import './sight.js';   // (its chunk rides after the overlay's)
 import { overlayUniforms } from '../materials.js';
 import { registerLayer, getLayer, geo } from './registry.js';
 import { createWeather } from './weather.js';

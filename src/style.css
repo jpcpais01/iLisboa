@@ -818,3 +818,62 @@ body.driving .measure, body.driving .measure-layer { display: none !important; }
   .dock .legend.wx-legend.sat-legend { min-width: 0; max-width: min(284px, calc(100vw - 24px)); }
 }
 @media (max-width: 600px) { .sat-legend .ends span:nth-child(2) { display: none; } }
+
+/* ─── line of sight (src/layers/sight.js): the analysis card ─── */
+.sight-card {
+  position: fixed; z-index: 5; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px);
+  width: min(330px, calc(100vw - 32px)); padding: 12px 14px 10px; border-radius: 18px; display: flex; flex-direction: column; gap: 8px;
+  background: var(--glass); border: 1px solid var(--line); color: var(--ink);
+  backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 12px 40px rgba(40, 30, 20, 0.18);
+  animation: sight-in 0.32s cubic-bezier(.2, .8, .2, 1);
+}
+.sight-card[hidden] { display: none; }
+@keyframes sight-in { from { opacity: 0; transform: translateY(12px); } }
+.sight-card header { display: flex; align-items: center; justify-content: space-between; }
+.sight-card .ti { font: italic 650 20px/1.1 'Lisboa Display', Georgia, serif; color: var(--azul); letter-spacing: -0.01em; }
+.sight-card .x { border: 0; background: none; color: var(--muted); font-size: 21px; line-height: 1; cursor: pointer; padding: 2px 4px; }
+.sight-card .seg { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 11px; background: rgba(60, 45, 30, 0.07); }
+.sight-card .seg button { border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 650; color: var(--muted); padding: 6px 0; border-radius: 8px; cursor: pointer; }
+.sight-card .seg button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(40, 30, 20, 0.12); }
+.sight-card .row { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.sight-card .row.rr { grid-template-columns: 74px 1fr; }
+.sight-card .row.tgt { display: none; }
+.sight-card.p2p .row.tgt { display: grid; }
+.sight-card output { min-width: 46px; text-align: right; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.sight-card input[type=range] { width: 100%; accent-color: var(--azul-deep); margin: 0; height: 22px; }
+.sight-card .chips { display: flex; gap: 4px; }
+.sight-card .chips button { flex: 1; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.45); border-radius: 8px; font: inherit; font-size: 11.5px; font-weight: 650; color: var(--ink); padding: 4px 0; cursor: pointer; }
+.sight-card .chips button[aria-pressed="true"] { background: var(--azul-deep); color: #fff; border-color: transparent; }
+.sight-card .out { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+.sight-card .out p { margin: 0; }
+.sight-card .hint { font-size: 13px; color: var(--ink); }
+.sight-card .sub { font-size: 11px; color: var(--muted); }
+.sight-card .facts { display: flex; gap: 12px; align-items: baseline; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.sight-card .facts b { color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
+.sight-card .facts.big b { font: italic 700 21px/1 'Lisboa Display', Georgia, serif; color: var(--azul); }
+.sight-card .swap { margin-left: auto; border: 0; background: none; color: var(--azul); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; padding: 0; }
+.sight-card .verdict { font-size: 13px; color: var(--muted); }
+.sight-card .verdict b { font: italic 700 19px/1.1 'Lisboa Display', Georgia, serif; }
+.sight-card .verdict.ok b { color: #2f8a4c; } .sight-card .verdict.no b { color: #c23b2c; }
+.sight-card .prof { width: 100%; height: 74px; display: block; border-radius: 8px; background: linear-gradient(#eaf1f8, #f7f3ea); }
+.sight-card .prof .gnd { fill: #b9a88c; } .sight-card .prof .bld { fill: #8f8a86; }
+.sight-card .prof .ok { stroke: #e0a63a; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.sight-card .prof .no { stroke: #d23b2f; stroke-width: 2; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.sight-card .prof .hit { fill: #d23b2f; } .sight-card .prof .pa { fill: #123a7d; } .sight-card .prof .pb { fill: #b45a3a; }
+.sight-card .key { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--muted); }
+.sight-card .key i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; margin-left: 4px; }
+.sight-card .key i:first-child { margin-left: 0; }
+.sight-card .k-vis { background: linear-gradient(135deg, #f4c77a, #e9a85a); } .sight-card .k-hid { background: linear-gradient(135deg, #3c4f8f, #26346a); }
+.sight-card .ms { margin-left: auto; opacity: 0.7; font-variant-numeric: tabular-nums; }
+body.night .sight-card .seg button[aria-selected="true"] { background: rgba(255, 255, 255, 0.16); }
+body.night .sight-card .prof { background: linear-gradient(#1d2640, #2a2f3d); }
+body.driving .sight-card { display: none !important; }
+body.sighting #c { cursor: crosshair; }
+@media (max-width: 600px) {
+  .sight-card { left: 10px; right: 10px; width: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 56px); border-radius: 20px; padding: 10px 12px 8px; gap: 6px; }
+  .sight-card .row { grid-template-columns: 66px 1fr auto; }
+  .sight-card .row.rr { grid-template-columns: 66px 1fr; }
+  .sight-card .key { display: none; }
+  .sight-card .prof { height: 58px; }
+  body.sighting .alf, body.sighting .coords { display: none; }   /* the sheet takes the bottom; Alfacinha returns when it closes */
+}
