@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
     paths: [pipeline/layers/housing.mjs, .github/workflows/fetch-housing.yml]
-concurrency: fetch-housing
+concurrency: { group: fetch-housing, cancel-in-progress: true }
 permissions:
   contents: write
 jobs:
