@@ -9,7 +9,7 @@ on:
   schedule:
     - cron: '17 5 * * 1'   # Mondays: fresh NDVI
   push:
-    paths: [pipeline/vegetation/*.mjs, pipeline/vegetation/*.sh, .github/workflows/fetch-vegetation.yml]
+    paths: [pipeline/vegetation/cml-trees.mjs, pipeline/vegetation/cos.sh, pipeline/vegetation/ndvi.mjs, pipeline/vegetation/grid.mjs, .github/workflows/fetch-vegetation.yml]
 concurrency: fetch-vegetation
 permissions:
   contents: write

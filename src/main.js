@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { initTouch } from './touch.js';
+import { initMeasure } from './measure.js';
 import { createChase } from './chase.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addOcean } from './water.js';
@@ -92,7 +93,8 @@ controls.zoomToCursor = true;
 // fingers get their own maps-style navigation (pan / pinch / twist / tilt, fling); MapControls keeps the mouse
 // third-person chase camera (follow a plane / bus / tram; drive mode): one finger orbits instead of panning while it is on
 const chase = createChase({ camera, controls, ground: (x, y) => (live ? live.ground.at(x, y) : 0), roofs: (x, y) => (live ? live.ground.roofAt(x, y) : -Infinity) });
-const touch = initTouch({ camera, controls, canvas, onStart: () => { introT = 1; }, orbit: () => chase.active, exclude: (e) => chase.exclude(e) });
+const touch = initTouch({ camera, controls, canvas, onStart: () => { introT = 1; }, orbit: () => chase.active, exclude: (e) => chase.exclude(e) || !!measure?.exclude(e), noDoubleTap: () => !!measure?.on });   // (Medir: two quick taps are two points)
+let measure = null;
 window.__chase = chase;
 
 
@@ -873,6 +875,9 @@ const reach = initReach({ scene, camera, canvas, ground: live.ground, hud, mobil
 const cams = initCameras({ scene, camera, canvas, live, mobile: isMobile, invalidate }); window.__cams = cams;
 // landmarks: hover lights a famous building, a tap flies to it and opens its Wikipedia card (src/landmarks.js)
 const marks = initLandmarks({ scene, camera, controls, canvas, ground: live.ground, chase, drive, invalidate, mobile: isMobile }); window.__marks = marks;
+// Medir (Análise): tap-to-tap distances, areas, heights and slope profiles on the drawn city (src/measure.js)
+const farHidden = (x, y, kind) => { for (const t of tiles) { const b = t.b; if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]) return t.state === 2 && (kind !== 'ft' || t.mode === 'full'); } return false; };
+measure = initMeasure({ scene, camera, canvas, farHidden, groundAt: (x, y) => live.ground.at(x, y), origin: manifest.origin, waterY: manifest.waterY, mobile: isMobile, blocked: () => chase.active || drive.active, invalidate }); window.__measure = measure;
 // Alfacinha, the Lisbon guide: a swallow in the corner that opens a chat (src/ui/assistant.js → /api/assistant)
 window.__alf = initAssistant({ camera, controls, canvas, marks, live, hud, ll, mobile: isMobile });
 // the corner: live lat/lon · altitude · heading · tilt (a tap copies it with a view link), data credits behind ⓘ, compass round the nest

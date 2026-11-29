@@ -10,7 +10,7 @@ import { createTransit } from './transit.js';
 import { createPlanes } from './planes.js';
 import { createCars } from './cars.js';
 import { createShips } from './ships.js';
-import { claimTap, probe } from '../pick.js';
+import { claimTap, tapClaimed, probe } from '../pick.js';
 import { registerLayer } from '../layers/registry.js';
 
 const LAYERS = [
@@ -46,6 +46,7 @@ export function initLive({ scene, camera, renderer, canvas, ll, bounds, chase, n
   canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
   canvas.addEventListener('pointerup', (e) => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || performance.now() - down.t > 400) return;
+    if (tapClaimed()) return;   // Medir took it (src/measure.js claims in the capture phase)
     const r = canvas.getBoundingClientRect(), v = new THREE.Vector3();
     let best = null, bd = e.pointerType === 'touch' ? 34 : 26;   // a fingertip is less precise than a cursor
     for (const { key } of [...LAYERS, { key: 'ships' }, { key: 'cars' }]) {

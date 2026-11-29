@@ -53,6 +53,15 @@ function periodsOf(m) {
   }
   return out.sort((a, b) => a.ord - b.ord);
 }
+// ─── 0. what INE answers this runner (it has answered empty bodies to some requests) ───
+for (const u of [`${ROOT}/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT`, `${ROOT}/json_indicador/pindica.jsp?op=2&varcd=0012234&Dim1=T&Dim2=1106&lang=PT`,
+  `${ROOT}/json_indicador/pindicaMeta.jsp?varcd=0011609&lang=PT`, `https://ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT`]) {
+  try {
+    const r = await fetch(u, { headers: { ...UA, accept: 'application/json,*/*' }, signal: AbortSignal.timeout(120000) }), t = await r.text();
+    say('diag', r.status, t.length, r.headers.get('content-type'), u.replace(ROOT, ''), JSON.stringify(t.slice(0, 160)));
+  } catch (e) { say('diag ERR', e.message, u); }
+  await sleep(1500);
+}
 // ─── 1. find the indicators by title ───
 const WANT = {
   sale: /valor mediano das vendas por m.? de alojamentos familiares nos .ltimos 12 meses/i,
