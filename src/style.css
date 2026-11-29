@@ -552,3 +552,44 @@ body.driving .st-card { display: none !important; }
 .cam-full button { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 24px; cursor: pointer; }
 @media (max-width: 600px) { .st-card.cam-card { max-height: 62vh; } .cam-media { margin: 0 10px; } }
 body.driving .cam-peek { display: none !important; }
+/* ─── Nomes: place names over the map (src/layers/places.js) — sizes and fonts mirror its F table ─── */
+.placenames { position: fixed; inset: 0; pointer-events: none; z-index: 2; overflow: hidden;
+  --pn-halo: rgba(251, 248, 241, 0.94); --pn-ink: #2b2824; --pn-soft: #5b544b; --pn-area: #8b5a3a; --pn-mun: #123a7d;
+  --pn-water: #2c64a8; --pn-park: #3c6f36; --pn-land: #7b5c33; --pn-st: #3a3631; }
+body.night .placenames { --pn-halo: rgba(12, 16, 30, 0.88); --pn-ink: #f4efe6; --pn-soft: #cfc7b9; --pn-area: #e7c09f; --pn-mun: #c9d8ff;
+  --pn-water: #9cc3f2; --pn-park: #a9d59d; --pn-land: #e0c79c; --pn-st: #ece6dc; }
+.placenames[hidden], body.driving .placenames { display: none !important; }
+.pn { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity; opacity: 0; transition: opacity 0.38s ease;
+  display: flex; flex-direction: column; align-items: center; line-height: 1.05; color: var(--pn-ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-kerning: normal; text-rendering: optimizeLegibility;
+  text-shadow: 0 0 1px var(--pn-halo), 0 0 2px var(--pn-halo), 0 0 3px var(--pn-halo), 0 0 6px var(--pn-halo); }
+.pn.on { opacity: var(--o, 1); }
+.pn b { font-weight: inherit; }
+.pn i { font: 500 9.5px/1.1 system-ui, sans-serif; font-style: normal; color: var(--pn-soft); letter-spacing: 0.02em; }
+.pn-cap, .pn-city, .pn-city2, .pn-town, .pn-sq, .pn-park, .pn-water, .pn-sea, .pn-beach, .pn-cape, .pn-bay, .pn-isl { font-family: 'Lisboa Display', Georgia, serif; font-style: italic; }
+.pn-cap { font-size: 28px; font-weight: 700; color: var(--azul, #1b4c9c); letter-spacing: -0.01em; }
+.pn-city { font-size: 20px; font-weight: 650; }
+.pn-city2 { font-size: 17px; font-weight: 650; }
+.pn-town { font-size: 15px; font-weight: 600; }
+.pn-vil { font-size: 12.5px; font-weight: 600; }
+.pn-ham, .pn-loc { font-size: 11px; font-weight: 500; color: var(--pn-soft); }
+.pn-sub, .pn-qua, .pn-nbh, .pn-frg, .pn-mun, .pn-reg { text-transform: uppercase; }
+.pn-sub { font-size: 11.5px; font-weight: 650; letter-spacing: 0.16em; }
+.pn-qua { font-size: 10.5px; font-weight: 600; letter-spacing: 0.14em; color: var(--pn-soft); }
+.pn-nbh { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; color: var(--pn-soft); }
+.pn-frg { font-size: 10px; font-weight: 600; letter-spacing: 0.26em; color: var(--pn-area); }
+.pn-mun { font-size: 13px; font-weight: 650; letter-spacing: 0.32em; color: var(--pn-mun); }
+.pn-reg { font-size: 12px; font-weight: 600; letter-spacing: 0.4em; color: var(--pn-land); }
+.pn-sq { font-size: 13px; font-weight: 600; }
+.pn-park { font-size: 13px; font-weight: 500; letter-spacing: 0.02em; color: var(--pn-park); }
+.pn-water, .pn-bay { font-size: 14px; font-weight: 500; letter-spacing: 0.08em; color: var(--pn-water); }
+.pn-sea { font-size: 22px; font-weight: 500; letter-spacing: 0.35em; color: var(--pn-water); }
+.pn-beach { font-size: 12px; font-weight: 500; letter-spacing: 0.02em; color: var(--pn-land); }
+.pn-cape, .pn-isl { font-size: 13px; font-weight: 600; color: var(--pn-land); }
+.pn-peak { font-size: 11px; font-weight: 600; color: var(--pn-land); }
+.pn-st { font-size: 11px; font-weight: 500; letter-spacing: 0.01em; color: var(--pn-st); }
+.pn-st0 { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; color: var(--pn-st); }
+.pn-ref { font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; padding: 2px 6px 1px; border-radius: 4px; text-shadow: none;
+  color: #fff; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9), 0 1px 4px rgba(0, 0, 0, 0.25); }
+.pn-refA { background: #1d58b8; }
+.pn-refN { background: #c0392b; }
