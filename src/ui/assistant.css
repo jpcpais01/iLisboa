@@ -163,7 +163,7 @@ body.night .alf-panel { background: rgba(26, 31, 46, 0.86); }
 body.night .alf-head::before { opacity: 0.55; }
 .alf-perch { position: absolute; left: 50px; top: -16px; width: 1px; height: 1px; }   /* the swallow sits on the panel's top rim */
 .alf-bird.perched { width: 58px; height: 52px; }
-.alf-bird { transition: width 0.3s ease, height 0.3s ease; }
+.alf-bird { transition: width 0.3s ease, height 0.3s ease, opacity 0.25s ease; }
 /* wide screens: docked bottom right, where the swallow lives (the layer dock folds while the chat is open) */
 @media (min-width: 641px) {
   .alf-panel { right: max(12px, env(safe-area-inset-right)); top: auto; bottom: max(16px, env(safe-area-inset-bottom)); height: min(540px, calc(100vh - 140px)); border-radius: 18px; width: min(var(--alf-w), calc(100vw - 24px)); }

@@ -5,6 +5,7 @@
 //   coords.update()   every frame (cheap: touches the DOM only when a shown value changes)
 import * as THREE from 'three';
 import './coords.css';
+import { yieldToPanels } from './yield.js';
 
 const PT = !/^en/i.test(navigator.language || 'pt');
 const L = PT
@@ -78,6 +79,12 @@ export function initCoords({ camera, controls, canvas, origin, waterY = 0, curve
     nest.title = nest.getAttribute('aria-label') || '';
     ring.setAttribute('title', L.north);
   }
+
+  // ─── never on top of a card: the readout and the nest step aside whenever a panel opens under them (src/ui/yield.js) ───
+  yieldToPanels([
+    { el: box },
+    ...(nest ? [{ el: nest, mark: nest.closest('.alf') || nest, pad: 12, round: true }] : []),
+  ], { peers: '.hud, .sun, .dock-toggle, .alf-bird' });
 
   // ─── values ───
   const _d = new THREE.Vector3(), _u = new THREE.Vector3();

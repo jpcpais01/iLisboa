@@ -54,6 +54,10 @@ body.night .co-sheet { background: rgba(26, 31, 46, 0.9); }
 body .coords.sheet { z-index: 12; }
 body:has(.alf.open) .coords, body.driving .coords { opacity: 0; transform: translateY(6px); pointer-events: none; }
 
+/* a card, sheet or menu opened under the corner: the readout and the nest (with its bird) fade out and let taps through */
+.coords.yield, .alf.yield:not(.open) .alf-nest, .alf.yield:not(.open):not(.peeking) .alf-bird { opacity: 0; pointer-events: none; }
+.coords.yield .co-sheet { display: none; }
+
 /* the nest sits higher, clear of the readout (desktop) and the time slider (phones) */
 .alf .alf-nest { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 68px); right: calc(max(16px, env(safe-area-inset-right)) + 8px); }
 
@@ -84,6 +88,5 @@ body.night .alf-compass line.b { stroke: var(--azul); }
   .coords { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 76px); right: calc(max(16px, env(safe-area-inset-right)) + 90px); height: 38px; }
   .co-ll { font-size: 12px; gap: 6px; }
   .co-sheet { right: -90px; }
-  body:has(.live-card:not([hidden])) .coords { opacity: 0; pointer-events: none; }
 }
 @media (max-width: 360px) { .co-sub .co-tl, .co-sub i:last-of-type { display: none; } }
