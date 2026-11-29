@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { createCrowds } from './crowds.js';
 import { createSatellite } from './satellite.js';
 import { initPattern } from '../analysis/pattern.js';
+import { initSeismic } from './seismic/index.js';
 
 const ICON = {
   temp: '<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 11v6"/>',
@@ -81,6 +82,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
     regions.habitacao.onChange(() => { h.habitacao.refresh(); invalidate(); });
   });
   weather.on(() => { for (const k in h) h[k].refresh(); });
+  const seismic = initSeismic({ scene, camera, controls, canvas, ground, mobile, invalidate, registerLayer });
 
   // the sky's clouds follow the real cloud cover: now when the clock is live, the forecast hour when the slider is moved
   const pinned = new URLSearchParams(location.search).has('clouds');
@@ -116,7 +118,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
       if (hum.tick()) h.humidade.refresh();
       if (crowds.tick(now)) h.pessoas.refresh();
       if (air.tick()) { h.ar.refresh(); invalidate(); }
-      wind.update(dt); rain.update(dt); regions.update(); places.update(now); emg.update(); veg.update(); pat.update();
+      wind.update(dt); rain.update(dt); regions.update(); places.update(now); emg.update(); veg.update(); pat.update(); seismic.update();
       for (const l of Object.values(labels)) l.update();
       if (now - st > 3000) { st = now; h.chuva.refresh(); h.vento.refresh(); }
     },

@@ -15,8 +15,11 @@ const DIR8 = [null, 0, 45, 90, 135, 180, 225, 270, 315, 0];
 
 const timed = (url, ms = 9000) => fetch(url, { signal: AbortSignal.timeout(ms), headers: { 'user-agent': 'iLisboa diorama (weather layer)' } });
 
+import quakes from './_lib/quakes.js';
+
 export default async function handler(req, res) {
   if (req.query?.kind === 'air') return airHandler(req, res);   // air quality (src/layers/air.js)
+  if (/^\/api\/quakes\b|[?&]kind=quakes\b/.test(req.url || '')) return quakes(req, res);   // /api/quakes (rewrite in vercel.json)
   res.setHeader('Content-Type', 'application/json');
   const lats = [], lons = [];
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
