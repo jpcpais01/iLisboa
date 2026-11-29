@@ -1,0 +1,10 @@
+https://ogcapi.dgterritorio.gov.pt/collections/cos2023v1/items?f=json&limit=2&bbox=-9.15,38.75,-9.14,38.76
+502 text/html
+<html>
+<head><title>502 Bad Gateway</title></head>
+<body>
+<center><h1>502 Bad Gateway</h1></center>
+<hr><center>nginx</center>
+</body>
+</html>
+
