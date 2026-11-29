@@ -62,11 +62,11 @@ const BIG = /benfica|sporting|porto|braga/i;
 export async function football(get, today, days = 21) {
   const out = [], seen = new Set();
   const jobs = [];
-  let fails = 0;
+  let fails = 0, why = '';
   for (const lg of Object.keys(LEAGUES)) for (let i = 0; i < days; i++) jobs.push([lg, addDays(today, i).replace(/-/g, '')]);
   await Promise.all(jobs.map(async ([lg, d]) => {
-    let r; try { r = await get(`https://site.api.espn.com/apis/site/v2/sports/soccer/${lg}/scoreboard?dates=${d}`); } catch { fails++; return; }
-    if (!r.ok) { fails++; return; }
+    let r; try { r = await get(`https://site.api.espn.com/apis/site/v2/sports/soccer/${lg}/scoreboard?dates=${d}`); } catch (e) { fails++; why = String(e.message || e); return; }
+    if (!r.ok) { fails++; why = `HTTP ${r.status}`; return; }
     for (const e of (await r.json()).events || []) {
       const c = e.competitions?.[0], v = venueOf(c?.venue?.fullName);
       if (!v || seen.has(e.id)) continue;
@@ -84,7 +84,7 @@ export async function football(get, today, days = 21) {
         url: e.links?.find((l) => l.rel?.includes('summary'))?.href });
     }
   }));
-  if (fails === jobs.length) throw new Error('espn: sem resposta');
+  if (fails === jobs.length) throw new Error(`espn: ${why || 'sem resposta'}`);
   return out;
 }
 const pos = (v) => { const [x, y] = xy(v.lat, v.lon); return { x, y }; };
@@ -150,7 +150,8 @@ export async function agendaLx(get, today, horizon = 21) {
   }
   const ev = [];
   for (let p = 1; p <= 20; p++) {
-    const r = await get(`${base}/events?per_page=50&page=${p}`);
+    let r = await get(`${base}/events?per_page=50&page=${p}`);
+    if (r.status === 429) { await new Promise((z) => setTimeout(z, 1500)); r = await get(`${base}/events?per_page=50&page=${p}`); }
     if (!r.ok) { if (p === 1) throw new Error(`agendalx events ${r.status}`); break; }
     const a = await r.json();
     if (!Array.isArray(a) || !a.length) break;
