@@ -230,8 +230,14 @@ export async function ocupacoes(get, today, horizon = 45) {
     const a = lisbonEpoch(A.DATA_INICIO), b = lisbonEpoch(A.DATA_FIM, '23:59');
     // licences cover set-up and take-down: the crowd itself is on the event day(s), we only know the licence window
     const imp = n ? { ...impactOf(n, a, b, { pre: 0, post: 0 }) } : k === 'film' ? { r: 80, lvl: 1, a, b } : null;
-    out.push({ id: `ocp-${key}`, k, t: title(A.NOME_EVENTO) || A.TIPO_EVENTO, s: [...e.fr].join(' · '), a, b, day: true, x: cx, y: cy,
-      path: e.pts.length > 1 ? [e.pts.flat()] : undefined, n: n || undefined, nk: nk || undefined, imp: imp || undefined, src: 'CML · ocupações de espaço público licenciadas', tag: A.TIPO_EVENTO, ref: A.ID_EVENTO });
+    let imp2 = imp;
+    if (/passagem de ano|viva 20/i.test(A.NOME_EVENTO)) {   // the licence runs for two weeks of set-up; the crowd is one night
+      const y = A.DATA_FIM.slice(0, 4), nye = lisbonEpoch(`${+y - (A.DATA_FIM.slice(5) < '12-31' ? 1 : 0)}-12-31`, '21:00');
+      if (nye >= a && nye <= b) imp2 = { ...imp, a: nye, b: nye + 6 * 3600 };
+    }
+    const name = title(A.NOME_EVENTO).replace(/[,\s]+\d{1,2}\/\d{1,2}(\/\d{2,4})?[,\s]+\d{1,2}:\d{2}$/, '').trim();
+    out.push({ id: `ocp-${key}`, k, t: name || A.TIPO_EVENTO, s: [...e.fr].join(' · '), a, b, day: true, x: cx, y: cy,
+      path: e.pts.length > 1 ? [e.pts.flat()] : undefined, n: n || undefined, nk: nk || undefined, imp: imp2 || undefined, lic: true, src: 'CML · ocupações de espaço público licenciadas', tag: A.TIPO_EVENTO, ref: A.ID_EVENTO });
   }
   return out;
 }
@@ -271,7 +277,7 @@ export async function obras(get, today) {
     if (!c) continue;
     const road = /faixa|rodagem|via/i.test(A.PAVTIPO || '');
     const a = Math.round((A.DTINI || Date.now()) / 1000), b = Math.round((A.DTFIM || Date.now()) / 1000);
-    out.push({ id: `urg-${A.OBJECTID}`, k: 'works', t: clean(A.LOCAL) || 'Obra urgente', s: [clean(A.NOME), clean(A.OPERSUB)].filter(Boolean).join(' · '), a, b, day: true, x: c[0], y: c[1], poly: rs,
+    out.push({ id: `urg-${A.OBJECTID}`, k: 'works', t: clean(A.LOCAL) || clean(A.NOME) || 'Obra urgente', s: [clean(A.LOCAL) ? clean(A.NOME) : '', clean(A.OPERSUB)].filter(Boolean).join(' · '), a, b, day: true, x: c[0], y: c[1], poly: rs,
       imp: road ? { r: 90, lvl: 1, a, b } : undefined, src: 'CML · obras no subsolo (operadores)', tag: [clean(A.SITUACAO), clean(A.PAVTIPO)].filter(Boolean).join(' · '), m2: Math.round(area(rs)) });
   }
   return out;
