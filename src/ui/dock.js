@@ -161,7 +161,17 @@ export function initDock() {
 
   // ─── room: the legends keep their height, the panel takes what's left (and scrolls) ───
   function fit() {
-    const top = nav.getBoundingClientRect().top, avail = innerHeight - 76 - top - 46;   // under the button, clear of the time slider
+    // room under the button, down to whatever sits below in the same column (time slider, compass, coordinates…)
+    const r = nav.getBoundingClientRect(), top = r.top;
+    let floor = innerHeight - 76;
+    for (const el of document.body.children) {
+      if (el === nav || el.hidden || el.tagName === 'CANVAS') continue;
+      const b = el.getBoundingClientRect();
+      if (!b.width || !b.height || b.top < innerHeight * 0.45 || b.left > r.right || b.right < r.left) continue;
+      if (getComputedStyle(el).position !== 'fixed') continue;
+      floor = Math.min(floor, b.top - 8);
+    }
+    const avail = floor - top - 46;
     legends.style.maxHeight = ''; panel.style.maxHeight = '';
     if (narrow.matches) { legends.style.maxHeight = `${Math.max(120, avail - 6)}px`; return; }
     const ln = legends.childElementCount ? legends.offsetHeight : 0;
