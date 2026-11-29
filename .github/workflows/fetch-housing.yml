@@ -1,0 +1,31 @@
+name: fetch-housing
+# INE housing prices by freguesia (sale €/m², new-lease rent €/m², counts) → public/layers/housing.json.
+# INE publishes quarterly; a weekly look picks up each release. The sandbox can't reach INE.
+on:
+  workflow_dispatch:
+  schedule: [{ cron: "17 6 * * 1" }]
+  push:
+    branches: [main]
+    paths: [pipeline/layers/housing.mjs, .github/workflows/fetch-housing.yml]
+concurrency: fetch-housing
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "pipeline/layers\npublic/layers\n.github", sparse-checkout-cone-mode: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Fetch
+        run: node pipeline/layers/housing.mjs
+      - name: Commit
+        run: |
+          git config user.name "ilisboa-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/layers pipeline/layers/probe
+          git diff --cached --quiet && exit 0
+          git commit -qm "data: housing prices by freguesia [skip ci]"
+          for i in 1 2 3 4 5; do git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0; sleep $((i*10)); done; exit 1

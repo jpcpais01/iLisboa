@@ -1,0 +1,543 @@
+https://smos.dgterritorio.gov.pt/
+200 text/html; charset=utf-8
+<!DOCTYPE html>
+<html lang="pt-pt" dir="ltr" prefix="content: http://purl.org/rss/1.0/modules/content/  dc: http://purl.org/dc/terms/  foaf: http://xmlns.com/foaf/0.1/  og: http://ogp.me/ns#  rdfs: http://www.w3.org/2000/01/rdf-schema#  schema: http://schema.org/  sioc: http://rdfs.org/sioc/ns#  sioct: http://rdfs.org/sioc/types#  skos: http://www.w3.org/2004/02/skos/core#  xsd: http://www.w3.org/2001/XMLSchema# ">
+<head>
+  <meta charset="utf-8" />
+<script>window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments)};gtag("js", new Date());gtag("set", "developer_id.dMDhkMT", true);gtag("config", "G-L3WXRB4VZR", {"groups":"default","page_placeholder":"PLACEHOLDER_page_location"});</script>
+<meta name="description" content="O SMOS produz e disponibiliza informação cartográfica para a monitorização do uso e ocupação do solo de Portugal Continental com base em tecnologias do espaço e Inteligência Artificial." />
+<meta name="abstract" content="O SMOS produz e disponibiliza informação cartográfica para a monitorização do uso e ocupação do solo de Portugal Continental com base em tecnologias do espaço e Inteligência Artificial." />
+<link rel="canonical" href="https://smos.dgterritorio.gov.pt/" />
+<link rel="shortlink" href="https://smos.dgterritorio.gov.pt/" />
+<meta name="Generator" content="Drupal 11 (https://www.drupal.org)" />
+<meta name="MobileOptimized" content="width" />
+<meta name="HandheldFriendly" content="true" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script>window.addEventListener('load',function(){var s=document.createElement('script');s.src="https:\/\/point.dgterritorio.gov.pt\/umami\/script.js";s.dataset.websiteId="77af53d3-c47e-4c7b-8e95-e4932dc810c5";document.body.appendChild(s);});</script>
+<link rel="icon" href="/themes/custom/website/img/favicon.png" type="image/png" />
+<script src="/sites/default/files/eu_cookie_compliance/eu_cookie_compliance.script.js?0" defer></script>
+
+  <title>Homepage | SMOS</title>
+  <link rel="stylesheet" media="all" href="/themes/contrib/stable/css/system/components/align.module.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/stable/css/system/components/container-inline.module.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/stable/css/system/components/clearfix.module.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/stable/css/system/components/hidden.module.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/stable/css/system/components/js.module.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/libraries/flexslider/flexslider.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/stable/css/views/views.module.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/modules/contrib/eu_cookie_compliance/css/eu_cookie_compliance.bare.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/modules/contrib/flexslider/assets/css/flexslider_img.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/libraries/fontawesome/css/all.min.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/libraries/fontawesome/css/v4-shims.min.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/core/modules/layout_discovery/layouts/onecol/onecol.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/modules/contrib/paragraphs/css/paragraphs.unpublished.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/stable/css/core/assets/vendor/normalize-css/normalize.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/stable/css/core/normalize-fixes.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/custom/website/css/website.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/action-links.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/breadcrumb.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/button.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/collapse-processed.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/container-inline.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/details.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/exposed-filters.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/field.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/form.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/icons.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/inline-form.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/item-list.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/link.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/links.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/menu.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/more-link.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/pager.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/tabledrag.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/tableselect.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/tablesort.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/tabs.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/textarea.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/ui-dialog.css?tnmgoo" />
+<link rel="stylesheet" media="all" href="/themes/contrib/classy/css/components/messages.css?tnmgoo" />
+
+  
+</head>
+<body class="no-sidebars path-frontpage page-node-type-page">
+  
+    <a id="to-main-content" href="#main-content" class="visually-hidden focusable skip-link">
+    Passar para o conteúdo principal
+  </a>
+    
+  
+        <div class="dialog-off-canvas-main-canvas" data-off-canvas-main-canvas>
+    <div role="document" class="page">
+      <header id="site-header">
+      <div class="outer-wrapper">
+          <div class="">
+    
+    <div class="wrap-branding">
+    
+      <h1 class="site-logo"  rel="home">
+      <img src="/themes/custom/website/img/logo_SMOS_header.svg" alt="Página inicial SMOS (Sistema de Monitorização da Ocupação do Solo)" >
+  </h1>
+   
+  
+        </div>
+  
+
+<div id="block-visualizers-button" class="block block-block-content block-block-content6a467d40-7ab5-4e70-aaab-fefebf10355f">
+  
+    
+      
+            <div class="clearfix text-formatted field field--name-body field--type-text-with-summary field--label-hidden field__item"><div class="visualizers" id="system-breadcrumb"><a href="../visualizadores">Visualizadores</a></div>
+</div>
+      
+  </div>
+
+<div id="block-website-botaodomenudoheader" class="block block-block-content block-block-content910c0469-b3ac-4043-826c-67bc0a3f1aa0">
+  
+    
+      
+            <div class="clearfix text-formatted field field--name-body field--type-text-with-summary field--label-hidden field__item"><div class="hamb-menu" tabindex="0" role="button" aria-label="hamburger menu button"> <i class="far fa-bars"></i> </div></div>
+      
+  </div><div id="block-search" role="search" class="block block-search container-inline">
+  
+    
+      <div class="content container-inline">
+      <form class="search-block-form" data-drupal-selector="search-block-form" action="/search/content" method="get" id="search-block-form" accept-charset="UTF-8">
+<p>* - indica campos obrigatórios </p>
+  <div class="js-form-item form-item js-form-type-search form-type-search js-form-item-keys form-item-keys form-no-label">
+      <label for="edit-keys" class="visually-hidden">Pesquisar</label>
+        <input title="Introduza os termos pelos quais pretende pesquisar." data-drupal-selector="edit-keys" type="search" id="edit-keys" name="keys" value="" size="15" maxlength="128" class="form-search">
+
+        </div>
+<div data-drupal-selector="edit-actions" class="form-actions js-form-wrapper form-wrapper" id="edit-actions--KaqXHm9Q2pU"><input data-drupal-selector="edit-submit" type="submit" id="edit-submit" value="Pesquisar" class="button js-form-submit form-submit">
+</div>
+
+</form>
+
+
+    </div>
+  </div>
+<nav aria-labelledby="block-website-menumain-menu" id="block-website-menumain" class="block block-menu navigation menu--main-menu">
+            
+  <span class="visually-hidden" id="block-website-menumain-menu">Menu do header</span>
+  
+
+        
+              <ul class="menu">
+                    <li class="menu-item menu-item--expanded">
+        <button type="button"><i class="fas fa-chevron-down" aria-hidden="true"></i> <span class="link-text">O SMOS</span></button>
+                                <ul class="menu">
+                    <li class="menu-item">
+        <a href="/sobre-o-smos" data-drupal-link-system-path="node/57">Sobre o SMOS</a>
+              </li>
+                <li class="menu-item">
+        <a href="/cronologia" data-drupal-link-system-path="node/99">Cronologia</a>
+              </li>
+                <li class="menu-item">
+        <a href="/governanca" data-drupal-link-system-path="node/98">Governança</a>
+              </li>
+                <li class="menu-item">
+        <a href="/id">I&amp;D</a>
+              </li>
+                <li class="menu-item">
+        <a href="/evolucao" data-drupal-link-system-path="node/119">Evolução</a>
+              </li>
+                <li class="menu-item">
+        <a href="/oportunidades" data-drupal-link-system-path="node/59">Oportunidades</a>
+              </li>
+        </ul>
+  
+              </li>
+                <li class="menu-item menu-item--expanded">
+        <button type="button"><span class="link-text">Vantagens</span> <i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                                <ul class="menu">
+                    <li class="menu-item">
+        <a href="/tecnologias-do-espaco" data-drupal-link-system-path="node/60">Tecnologias do espaço</a>
+              </li>
+                <li class="menu-item">
+        <a href="/inteligencia-artificial" data-drupal-link-system-path="node/61"> Inteligência Artificial</a>
+              </li>
+                <li class="menu-item">
+        <a href="/monitorizacao-continua" data-drupal-link-system-path="node/62">Monitorização contínua</a>
+              </li>
+                <li class="menu-item">
+        <a href="/mais-informacao-maior-rigor" data-drupal-link-system-path="node/63">Mais informação, maior rigor</a>
+              </li>
+                <li class="menu-item">
+        <a href="/dados-abertos" data-drupal-link-system-path="node/64">Dados abertos</a>
+              </li>
+                <li class="menu-item">
+        <a href="/eficiencia" data-drupal-link-system-path="node/65">Eficiência</a>
+              </li>
+                <li class="menu-item">
+        <a href="/colaborativo" data-drupal-link-system-path="node/66">Colaborativo</a>
+              </li>
+                <li class="menu-item">
+        <a href="/evolutivo" data-drupal-link-system-path="node/67">Evolutivo</a>
+              </li>
+        </ul>
+  
+              </li>
+                <li class="menu-item menu-item--expanded">
+        <button type="button"><span class="link-text">Produtos</span> <i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                                <ul class="menu">
+                    <li class="menu-item">
+        <a href="/familias-de-produtos" data-drupal-link-system-path="node/120">Famílias de produtos</a>
+              </li>
+                <li class="menu-item">
+        <a href="/cartografia-de-base" data-drupal-link-system-path="node/68">Cartografia de Base</a>
+              </li>
+                <li class="menu-item">
+        <a href="/cartografia-de-uso-e-ocupacao-do-solo" data-drupal-link-system-path="node/69">Cartografia de Uso e Ocupação do Solo</a>
+              </li>
+                <li class="menu-item">
+        <a href="/produtos-cartograficos-especificos" data-drupal-link-system-path="node/70"> Produtos Cartográficos Específicos</a>
+              </li>
+        </ul>
+  
+              </li>
+                <li class="menu-item">
+        <a href="/visualizadores" data-drupal-link-system-path="node/55">Visualizadores</a>
+              </li>
+                <li class="menu-item menu-item--expanded">
+        <button type="button"><span class="link-text">Academia SMOS</span> <i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                                <ul class="menu">
+                    <li class="menu-item">
+        <a href="/cursos-e-seminarios" data-drupal-link-system-path="node/73">Cursos e seminários</a>
+              </li>
+                <li class="menu-item">
+        <a href="/dados" data-drupal-link-system-path="node/74">Dados</a>
+              </li>
+        </ul>
+  
+              </li>
+                <li class="menu-item menu-item--expanded">
+        <button type="button"><span class="link-text">Biblioteca</span> <i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                                <ul class="menu">
+                    <li class="menu-item">
+        <a href="/relatorios-e-documentos-tecnicos" data-drupal-link-system-path="node/75"> Relatórios e documentos técnicos</a>
+              </li>
+                <li class="menu-item">
+        <a href="/videos-e-apresentacoes" data-drupal-link-system-path="node/76">Vídeos e apresentações</a>
+              </li>
+                <li class="menu-item">
+        <a href="/publicacoes-cientificas" data-drupal-link-system-path="node/77">Publicações científicas</a>
+              </li>
+        </ul>
+  
+              </li>
+                <li class="menu-item menu-item--expanded">
+        <button type="button"><span class="link-text">Contactos e FAQ</span> <i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                                <ul class="menu">
+                    <li class="menu-item">
+        <a href="/formulario-contacto" data-drupal-link-system-path="node/118">Formulário de contacto</a>
+              </li>
+                <li class="menu-item">
+        <a href="/subscricao-da-e-newsletter-dgt" data-drupal-link-system-path="node/79">Subscrição da e-newsletter DGT</a>
+              </li>
+                <li class="menu-item">
+        <a href="/faq" data-drupal-link-system-path="node/80">FAQ</a>
+              </li>
+        </ul>
+  
+              </li>
+        </ul>
+  
+
+
+  </nav>
+
+  </div>
+
+      </div>
+    </header>
+  
+      <div id="featured">
+      <div class="columns">
+
+          <div class="">
+    <div data-drupal-messages-fallback class="hidden"></div>
+
+  </div>
+
+      </div>
+    </div>
+  
+  
+  <main class="outer-wrapper">
+    <a id="main-content" tabindex="-1"></a>
+
+    
+    <section id="content">
+        <div class="">
+    
+
+<div id="block-views-block-homepage-top-carousel-block-1" class="block block-views block-views-blockhomepage-top-carousel-block-1">
+  
+    
+      <div class="views-element-container"><div class="view view-homepage-top-carousel view-id-homepage_top_carousel view-display-id-block_1 js-view-dom-id-9cd482276994fce4d15ec68814a22526e6a14546f9255f930f2c6bcceaeba689">
+  
+    
+      
+      <div class="view-content">
+      
+<div>
+    
+<div id="flexslider-1" class="flexslider optionset-default">
+ 
+<ul class="slides">
+    
+<li>
+    <div class="views-field views-field-nothing"><span class="field-content"><span class="carousel-width-limiter">
+<span class="carousel-container">
+<span>O que é o SMOS</span>
+<span>O sistema inovador concebido para produzir e disponibilizar informação cartográfica para a monitorização do território.</span>
+<a href="https://smos.dgterritorio.gov.pt/sobre-o-smos">Saiba mais</a>
+</span>
+</span></span></div><div class="views-field views-field-field-image"><div class="field-content highlight-background">  <img loading="lazy" src="/sites/default/files/images/Slider_O_SMOS_B_1920x1080.jpeg" width="1920" height="1080" alt="" typeof="foaf:Image" >
+
+</div></div>
+    </li>
+<li>
+    <div class="views-field views-field-nothing"><span class="field-content"><span class="carousel-width-limiter">
+<span class="carousel-container">
+<span>Vantagens</span>
+<span>Descubra o território, com mais informação e mais rigor, utilizando tecnologias espaciais e IA.</span>
+<a href="https://smos.dgterritorio.gov.pt/tecnologias-do-espaco">Saiba mais</a>
+</span>
+</span></span></div><div class="views-field views-field-field-image"><div class="field-content highlight-background">  <img loading="lazy" src="/sites/default/files/images/Slider_Vantagens_A.jpeg" width="1920" height="1080" alt="" typeof="foaf:Image" >
+
+</div></div>
+    </li>
+<li>
+    <div class="views-field views-field-nothing"><span class="field-content"><span class="carousel-width-limiter">
+<span class="carousel-container">
+<span>Visualizadores</span>
+<span>Nunca foi tão fácil explorar, comparar e até contribuir com informação geográfica. Conheça melhor o território.</span>
+<a href="https://smos.dgterritorio.gov.pt/visualizadores">Saiba mais</a>
+</span>
+</span></span></div><div class="views-field views-field-field-image"><div class="field-content highlight-background">  <img loading="lazy" src="/sites/default/files/images/Slider_Visualizadores_SMOS_COScid_1920x1080.jpeg" width="1920" height="1080" alt="" typeof="foaf:Image" >
+
+</div></div>
+    </li>
+</ul>
+</div>
+
+</div>
+
+    </div>
+  
+          </div>
+</div>
+
+  </div>
+
+<div id="block-views-block-cards-block-1" class="block block-views block-views-blockcards-block-1">
+  
+    
+      <div class="views-element-container"><div class="view view-cards view-id-cards view-display-id-block_1 js-view-dom-id-52eb769701c5c2ae3b120c968eedd3a71323284f53ebbd595c02dc0839710607">
+  
+    
+      
+      <div class="view-content">
+          <div class="views-row"><div class="views-field views-field-nothing"><span class="field-content"><a class="card" href="/familias-de-produtos">
+<div class="card">
+ <img src="/sites/default/files/images/card_produtos.png" alt="">
+<h2 class="card_title">Produtos </h2>
+<p class="card_text"> Conheça os produtos SMOS. Aceda à maior fonte de informação geográfica para monitorizar o território. </p>
+</div>
+</a></span></div></div>
+    <div class="views-row"><div class="views-field views-field-nothing"><span class="field-content"><a class="card" href="/visualizadores">
+<div class="card">
+ <img src="/sites/default/files/Imagens/card_visualizadores.png" alt="">
+<h2 class="card_title">Visualizadores </h2>
+<p class="card_text"> De forma livre e gratuita a partir do seu browser, visualize e analise os produtos SMOS para conhecer o território de uma maneira fácil e interativa. </p>
+</div>
+</a></span></div></div>
+    <div class="views-row"><div class="views-field views-field-nothing"><span class="field-content"><a class="card" href="/cursos-e-seminarios">
+<div class="card">
+ <img src="/sites/default/files/Imagens/card_vantagens.png" alt="">
+<h2 class="card_title">Academia SMOS </h2>
+<p class="card_text"> O SMOS é aberto e colaborativo. Conheça os cursos e seminários oferecidos pela DGT para capacitar os seus utilizadores. </p>
+</div>
+</a></span></div></div>
+
+    </div>
+  
+          </div>
+</div>
+
+  </div>
+
+<div id="block-website-content" class="block block-system block-system-main-block">
+  
+    
+      <article id="node-2" class="" data-history-node-id="2" about="/homepage" typeof="schema:WebPage">
+  
+  
+
+  
+    <span property="schema:name" content="Homepage" class="rdf-meta hidden"></span>
+
+
+  
+    <div class="layout layout--onecol">
+    <div  class="layout__region layout__region--content">
+      
+
+<div class="block block-layout-builder block-field-blocknodepagefield-paragraphs">
+  
+    
+      
+      <div class="field field--name-field-paragraphs field--type-entity-reference-revisions field--label-hidden field__items">
+              <div class="field__item">  <div class="paragraph paragraph--type--paragraph paragraph--view-mode--default">
+          
+      </div>
+</div>
+          </div>
+  
+  </div>
+    </div>
+  </div>
+
+
+  
+  
+  
+</article>
+  </div>
+
+<div id="block-arrow-to-top" class="block block-block-content block-block-content6e74000b-7093-4878-aec5-74c54201fd32">
+  
+    
+      
+            <div class="clearfix text-formatted field field--name-body field--type-text-with-summary field--label-hidden field__item"><div class="up-button">
+<i class="fa fa-chevron-up"></i>
+</div></div>
+      
+  </div>
+  </div>
+
+    </section>
+
+      </main>
+
+      <footer id="site-footer" >
+      
+              <section class="footer-bottom">
+        
+            <div class="">
+    <nav aria-labelledby="block-website-social-networks-menu" id="block-website-social-networks" class="block block-menu navigation menu--social-networks">
+            
+  <span class="visually-hidden" id="block-website-social-networks-menu">Redes sociais</span>
+  
+
+        
+              <ul class="menu">
+                    <li class="menu-item">
+        <a href="https://twitter.com/DGTerritorio" target="_blank"><i class="fab fa-twitter" aria-hidden="true"></i> <span class="link-text">Twitter</span></a>
+              </li>
+                <li class="menu-item">
+        <a href="https://www.youtube.com/channel/UCxDDb163RYNgQF0cIt1H5dQ/featured" target="_blank"><i class="fab fa-youtube" aria-hidden="true"></i> <span class="link-text">Youtube</span></a>
+              </li>
+        </ul>
+  
+
+
+  </nav>
+
+
+<div id="block-website-footer-image" class="block block-block-content block-block-content4ee76cac-d819-48a0-9e4d-1460237a3cc0">
+  
+    
+      
+            <div class="clearfix text-formatted field field--name-body field--type-text-with-summary field--label-hidden field__item"><p><a href="https://www.dgterritorio.gov.pt"><img alt="logo da DGT" src="/themes/custom/website/img/logo_dgt.png"></a></p>
+
+<i class="fa-brands fa-x-twitter"></i></div>
+      
+  </div>
+
+<div id="block-website-footer-partnerships" class="block block-block-content block-block-contentc7bf9f5a-e2ed-4710-ae1f-b2f9195c1798">
+  
+    
+      
+            <div class="clearfix text-formatted field field--name-body field--type-text-with-summary field--label-hidden field__item"><div class="fase-1">
+<p>Fase I e Fase II:</p>
+<img alt="logo Compete 2020" src="/themes/custom/website/img/logo_Compete2020.png"></div>
+
+<p>Fase III:</p>
+
+<div class="partnerships"><img alt="PRR" src="/themes/custom/website/img/logo_prr.png"> <img alt="logo da República Portuguesa" src="/themes/custom/website/img/republica_portuguesa.png"> <img alt="logo financiamento da união europeia" src="/themes/custom/website/img/PT_Financiado_pela_Uniao_Europeia.png"></div>
+</div>
+      
+  </div>
+
+<div id="block-newsletter-button" class="block block-block-content block-block-contentccb2c28c-62c7-47d3-b541-72f81315f6c2">
+  
+    
+      
+            <div class="clearfix text-formatted field field--name-body field--type-text-with-summary field--label-hidden field__item"><div class="newsletter-button"><a href="https://www.dgterritorio.gov.pt/e-DGterritorio" target="_blank"><img alt="Subscrever a newsletter DGT" src="/themes/custom/website/img/botao_newsletter.png"></a></div>
+</div>
+      
+  </div><nav aria-labelledby="block-website-footer-menu-menu" id="block-website-footer-menu" class="block block-menu navigation menu--footer-menu">
+            
+  <span class="visually-hidden" id="block-website-footer-menu-menu">Menu do footer</span>
+  
+
+        
+              <ul class="menu">
+                    <li class="menu-item">
+        <a href="/formulario-contacto">Contacto</a>
+              </li>
+                <li class="menu-item">
+        <a href="/acessibilidade">Acessibilidade</a>
+              </li>
+                <li class="menu-item">
+        <a href="/avisos-legais">Avisos Legais</a>
+              </li>
+                <li class="menu-item">
+        <a href="/mapa-do-site">Mapa do site</a>
+              </li>
+                <li class="menu-item">
+        <a href="/ficha-tecnica">Ficha Técnica</a>
+              </li>
+        </ul>
+  
+
+
+  </nav>
+
+
+<div id="block-website-copyright" class="block block-block-content block-block-content87bc3930-5025-49ec-bbd1-c6c18fa984f8">
+  
+    
+      
+            <div class="clearfix text-formatted field field--name-body field--type-text-with-summary field--label-hidden field__item"><p>© DGT - Todos os direitos reservados.</p>
+</div>
+      
+  </div>
+  </div>
+
+        </section>
+          </footer>
+  </div>
+  </div>
+
+  
+  
+  <script type="application/json" data-drupal-selector="drupal-settings-json">{"path":{"baseUrl":"\/","pathPrefix":"","currentPath":"node\/2","currentPathIsAdmin":false,"isFront":true,"currentLanguage":"pt-pt"},"pluralDelimiter":"\u0003","suppressDeprecationErrors":true,"google_analytics":{"account":"G-L3WXRB4VZR","trackOutbound":true,"trackMailto":true,"trackTel":true,"trackDownload":true,"trackDownloadExtensions":"7z|aac|arc|arj|asf|asx|avi|bin|csv|doc(x|m)?|dot(x|m)?|exe|flv|gif|gz|gzip|hqx|jar|jpe?g|js|mp(2|3|4|e?g)|mov(ie)?|msi|msp|pdf|phps|png|ppt(x|m)?|pot(x|m)?|pps(x|m)?|ppam|sld(x|m)?|thmx|qtm?|ra(m|r)?|sea|sit|tar|tgz|torrent|txt|wav|wma|wmv|wpd|xls(x|m|b)?|xlt(x|m)|xlam|xml|z|zip"},"eu_cookie_compliance":{"cookie_policy_version":"0.9.9","popup_enabled":true,"popup_agreed_enabled":false,"popup_hide_agreed":false,"popup_clicking_confirmation":false,"popup_scrolling_confirmation":false,"popup_html_info":"\u003Cdiv aria-labelledby=\u0022popup-text\u0022  class=\u0022eu-cookie-compliance-banner eu-cookie-compliance-banner-info eu-cookie-compliance-banner--categories\u0022\u003E\n  \u003Cdiv class=\u0022popup-content info eu-cookie-compliance-content\u0022\u003E\n        \u003Cdiv id=\u0022popup-text\u0022 class=\u0022eu-cookie-compliance-message\u0022 role=\u0022document\u0022\u003E\n      \u003Cdiv class=\u0022cookie-text\u0022\u003E\u003Cp\u003EEste site utiliza cookies para permitir o seu correto funcionamento e melhorar a sua experi\u00eancia de navega\u00e7\u00e3o.\u003Cbr \/\u003EAo navegar no site est\u00e1 a concordar com a \u003Ca href=\u0022\/avisos-legais\u0022 target=\u0022_blank\u0022\u003EPol\u00edtica de Cookies\u003C\/a\u003E.\u003C\/p\u003E\u003C\/div\u003E\u003Cdiv class=\u0022cookie-config-button\u0022 role=\u0022button\u0022\u003EConfigurar cookies\u003C\/div\u003E\u003Cdiv class=\u0022pop-up-cookies\u0022\u003E\u003Cdiv class=\u0022configc-title\u0022\u003EConfigurar os cookies\u003C\/div\u003E\u003C\/div\u003E\u003Cdiv class=\u0022background-cover\u0022\u003E\u0026nbsp;\u003C\/div\u003E\u003Cdiv class=\u0022cookies-reject-button\u0022 role=\u0022button\u0022\u003ERejeitar todos os cookies\u003C\/div\u003E\n          \u003C\/div\u003E\n\n          \u003Cdiv id=\u0022eu-cookie-compliance-categories\u0022 class=\u0022eu-cookie-compliance-categories\u0022\u003E\n                  \u003Cdiv class=\u0022eu-cookie-compliance-category\u0022\u003E\n            \u003Cdiv\u003E\n              \u003Cinput type=\u0022checkbox\u0022 name=\u0022cookie-categories\u0022 class=\u0022eu-cookie-compliance-category-checkbox\u0022 id=\u0022cookie-category-essential_cookies\u0022\n                     value=\u0022essential_cookies\u0022\n                      checked                       disabled  \u003E\n              \u003Clabel for=\u0022cookie-category-essential_cookies\u0022\u003ECookies Essenciais\u003C\/label\u003E\n            \u003C\/div\u003E\n                          \u003Cdiv class=\u0022eu-cookie-compliance-category-description\u0022\u003EEstes cookies s\u00e3o necess\u00e1rios para que o site do SMOS funcione corretamente e n\u00e3o podem ser desativados nos nossos sistemas. Normalmente, s\u00e3o unicamente atribu\u00eddos em resposta a a\u00e7\u00f5es suas como pedidos de servi\u00e7o (i.e. escolher as prefer\u00eancias de privacidade, ao iniciar a sess\u00e3o ou ao completar formul\u00e1rios). Pode configurar o seu browser para bloquear ou alert\u00e1-lo(a) sobre estes cookies, mas partes do website poder\u00e3o n\u00e3o funcionar corretamente. Estes cookies s\u00e3o an\u00f3nimos.\u003C\/div\u003E\n                      \u003C\/div\u003E\n                  \u003Cdiv class=\u0022eu-cookie-compliance-category\u0022\u003E\n            \u003Cdiv\u003E\n              \u003Cinput type=\u0022checkbox\u0022 name=\u0022cookie-categories\u0022 class=\u0022eu-cookie-compliance-category-checkbox\u0022 id=\u0022cookie-category-analytic_cookies\u0022\n                     value=\u0022analytic_cookies\u0022\n                      checked                       \u003E\n              \u003Clabel for=\u0022cookie-category-analytic_cookies\u0022\u003ECookies Anal\u00edticos\u003C\/label\u003E\n            \u003C\/div\u003E\n                          \u003Cdiv class=\u0022eu-cookie-compliance-category-description\u0022\u003ES\u00e3o aqueles que nos permitem realizar a an\u00e1lise estat\u00edstica de como os utilizadores usam o site, com o objetivo de melhorar os servi\u00e7os que lhe disponibilizamos. Todas as informa\u00e7\u00f5es recolhidas por estes cookies s\u00e3o agregadas e apenas utilizadas como referido para fins estat\u00edsticos pelo SMOS.\u003C\/div\u003E\n                      \u003C\/div\u003E\n                          \u003Cdiv class=\u0022eu-cookie-compliance-categories-buttons\u0022\u003E\n            \u003Cbutton type=\u0022button\u0022\n                    class=\u0022eu-cookie-compliance-save-preferences-button  button button--small\u0022\u003EGuardar altera\u00e7\u00f5es\u003C\/button\u003E\n          \u003C\/div\u003E\n              \u003C\/div\u003E\n    \n    \u003Cdiv id=\u0022popup-buttons\u0022 class=\u0022eu-cookie-compliance-buttons eu-cookie-compliance-has-categories\u0022\u003E\n            \u003Cbutton type=\u0022button\u0022 class=\u0022agree-button eu-cookie-compliance-default-button button button--small button--primary\u0022\u003EAceitar todos e fechar\u003C\/button\u003E\n              \u003Cbutton type=\u0022button\u0022 class=\u0022eu-cookie-withdraw-button visually-hidden button button--small\u0022\u003EWithdraw consent\u003C\/button\u003E\n          \u003C\/div\u003E\n  \u003C\/div\u003E\n\u003C\/div\u003E","use_mobile_message":false,"mobile_popup_html_info":"\u003Cdiv aria-labelledby=\u0022popup-text\u0022  class=\u0022eu-cookie-compliance-banner eu-cookie-compliance-banner-info eu-cookie-compliance-banner--categories\u0022\u003E\n  \u003Cdiv class=\u0022popup-content info eu-cookie-compliance-content\u0022\u003E\n        \u003Cdiv id=\u0022popup-text\u0022 class=\u0022eu-cookie-compliance-message\u0022 role=\u0022document\u0022\u003E\n      \n          \u003C\/div\u003E\n\n          \u003Cdiv id=\u0022eu-cookie-compliance-categories\u0022 class=\u0022eu-cookie-compliance-categories\u0022\u003E\n                  \u003Cdiv class=\u0022eu-cookie-compliance-category\u0022\u003E\n            \u003Cdiv\u003E\n              \u003Cinput type=\u0022checkbox\u0022 name=\u0022cookie-categories\u0022 class=\u0022eu-cookie-compliance-category-checkbox\u0022 id=\u0022cookie-category-essential_cookies\u0022\n                     value=\u0022essential_cookies\u0022\n                      checked                       disabled  \u003E\n              \u003Clabel for=\u0022cookie-category-essential_cookies\u0022\u003ECookies Essenciais\u003C\/label\u003E\n            \u003C\/div\u003E\n                          \u003Cdiv class=\u0022eu-cookie-compliance-category-description\u0022\u003EEstes cookies s\u00e3o necess\u00e1rios para que o site do SMOS funcione corretamente e n\u00e3o podem ser desativados nos nossos sistemas. Normalmente, s\u00e3o unicamente atribu\u00eddos em resposta a a\u00e7\u00f5es suas como pedidos de servi\u00e7o (i.e. escolher as prefer\u00eancias de privacidade, ao iniciar a sess\u00e3o ou ao completar formul\u00e1rios). Pode configurar o seu browser para bloquear ou alert\u00e1-lo(a) sobre estes cookies, mas partes do website poder\u00e3o n\u00e3o funcionar corretamente. Estes cookies s\u00e3o an\u00f3nimos.\u003C\/div\u003E\n                      \u003C\/div\u003E\n                  \u003Cdiv class=\u0022eu-cookie-compliance-category\u0022\u003E\n            \u003Cdiv\u003E\n              \u003Cinput type=\u0022checkbox\u0022 name=\u0022cookie-categories\u0022 class=\u0022eu-cookie-compliance-category-checkbox\u0022 id=\u0022cookie-category-analytic_cookies\u0022\n                     value=\u0022analytic_cookies\u0022\n                      checked                       \u003E\n              \u003Clabel for=\u0022cookie-category-analytic_cookies\u0022\u003ECookies Anal\u00edticos\u003C\/label\u003E\n            \u003C\/div\u003E\n                          \u003Cdiv class=\u0022eu-cookie-compliance-category-description\u0022\u003ES\u00e3o aqueles que nos permitem realizar a an\u00e1lise estat\u00edstica de como os utilizadores usam o site, com o objetivo de melhorar os servi\u00e7os que lhe disponibilizamos. Todas as informa\u00e7\u00f5es recolhidas por estes cookies s\u00e3o agregadas e apenas utilizadas como referido para fins estat\u00edsticos pelo SMOS.\u003C\/div\u003E\n                      \u003C\/div\u003E\n                          \u003Cdiv class=\u0022eu-cookie-compliance-categories-buttons\u0022\u003E\n            \u003Cbutton type=\u0022button\u0022\n                    class=\u0022eu-cookie-compliance-save-preferences-button  button button--small\u0022\u003EGuardar altera\u00e7\u00f5es\u003C\/button\u003E\n          \u003C\/div\u003E\n              \u003C\/div\u003E\n    \n    \u003Cdiv id=\u0022popup-buttons\u0022 class=\u0022eu-cookie-compliance-buttons eu-cookie-compliance-has-categories\u0022\u003E\n            \u003Cbutton type=\u0022button\u0022 class=\u0022agree-button eu-cookie-compliance-default-button button button--small button--primary\u0022\u003EAceitar todos e fechar\u003C\/button\u003E\n              \u003Cbutton type=\u0022button\u0022 class=\u0022eu-cookie-withdraw-button visually-hidden button button--small\u0022\u003EWithdraw consent\u003C\/button\u003E\n          \u003C\/div\u003E\n  \u003C\/div\u003E\n\u003C\/div\u003E","mobile_breakpoint":768,"popup_html_agreed":false,"popup_use_bare_css":true,"popup_height":"auto","popup_width":"100%","popup_delay":1000,"popup_link":"\/","popup_link_new_window":true,"popup_position":false,"fixed_top_position":true,"popup_language":"pt-pt","store_consent":false,"better_support_for_screen_readers":true,"cookie_name":"","reload_page":false,"domain":"","domain_all_sites":false,"popup_eu_only":false,"popup_eu_only_js":false,"cookie_lifetime":100,"cookie_session":0,"set_cookie_session_zero_on_disagree":0,"disagree_do_not_show_popup":false,"method":"categories","automatic_cookies_removal":true,"allowed_cookies":"","withdraw_markup":"\u003Cbutton type=\u0022button\u0022 class=\u0022eu-cookie-withdraw-tab\u0022\u003EPrivacy settings\u003C\/button\u003E\n\u003Cdiv aria-labelledby=\u0022popup-text\u0022 class=\u0022eu-cookie-withdraw-banner\u0022\u003E\n  \u003Cdiv class=\u0022popup-content info eu-cookie-compliance-content\u0022\u003E\n    \u003Cdiv id=\u0022popup-text\u0022 class=\u0022eu-cookie-compliance-message\u0022 role=\u0022document\u0022\u003E\n      \u003Ch2\u003EWe use cookies on this site to enhance your user experience\u003C\/h2\u003E\u003Cp\u003EYou have given your consent for us to set cookies.\u003C\/p\u003E\n    \u003C\/div\u003E\n    \u003Cdiv id=\u0022popup-buttons\u0022 class=\u0022eu-cookie-compliance-buttons\u0022\u003E\n      \u003Cbutton type=\u0022button\u0022 class=\u0022eu-cookie-withdraw-button  button button--small button--primary\u0022\u003EWithdraw consent\u003C\/button\u003E\n    \u003C\/div\u003E\n  \u003C\/div\u003E\n\u003C\/div\u003E","withdraw_enabled":false,"reload_options":0,"reload_routes_list":"","withdraw_button_on_info_popup":false,"cookie_categories":["essential_cookies","analytic_cookies"],"cookie_categories_details":{"essential_cookies":{"uuid":"2cadb2fc-ea5e-491d-8d38-eb05df9ad4e9","langcode":"pt-pt","status":true,"dependencies":[],"id":"essential_cookies","label":"Cookies Essenciais","description":"Estes cookies s\u00e3o necess\u00e1rios para que o site do SMOS funcione corretamente e n\u00e3o podem ser desativados nos nossos sistemas. Normalmente, s\u00e3o unicamente atribu\u00eddos em resposta a a\u00e7\u00f5es suas como pedidos de servi\u00e7o (i.e. escolher as prefer\u00eancias de privacidade, ao iniciar a sess\u00e3o ou ao completar formul\u00e1rios). Pode configurar o seu browser para bloquear ou alert\u00e1-lo(a) sobre estes cookies, mas partes do website poder\u00e3o n\u00e3o funcionar corretamente. Estes cookies s\u00e3o an\u00f3nimos.","checkbox_default_state":"required","weight":-9},"analytic_cookies":{"uuid":"2867d746-1bb3-40fd-ac4d-809919b376dd","langcode":"pt-pt","status":true,"dependencies":[],"id":"analytic_cookies","label":"Cookies Anal\u00edticos","description":"S\u00e3o aqueles que nos permitem realizar a an\u00e1lise estat\u00edstica de como os utilizadores usam o site, com o objetivo de melhorar os servi\u00e7os que lhe disponibilizamos. Todas as informa\u00e7\u00f5es recolhidas por estes cookies s\u00e3o agregadas e apenas utilizadas como referido para fins estat\u00edsticos pelo SMOS.","checkbox_default_state":"checked","weight":-8}},"enable_save_preferences_button":true,"cookie_value_disagreed":"0","cookie_value_agreed_show_thank_you":"1","cookie_value_agreed":"2","containing_element":"body","settings_tab_enabled":false,"olivero_primary_button_classes":" button button--small button--primary","olivero_secondary_button_classes":" button button--small","close_button_action":"close_banner","open_by_default":true,"modules_allow_popup":true,"hide_the_banner":false,"geoip_match":true,"unverified_scripts":[]},"ajaxTrustedUrl":{"\/search\/content":true},"flexslider":{"optionsets":{"default":{"animation":"fade","animationSpeed":600,"direction":"horizontal","slideshow":true,"easing":"swing","smoothHeight":false,"reverse":false,"slideshowSpeed":7000,"animationLoop":true,"randomize":false,"startAt":0,"itemWidth":0,"itemMargin":0,"minItems":0,"maxItems":0,"move":0,"directionNav":true,"controlNav":true,"thumbCaptions":false,"thumbCaptionsBoth":false,"keyboard":true,"multipleKeyboard":false,"mousewheel":false,"touch":true,"prevText":"Previous","nextText":"Next","namespace":"flex-","selector":".slides \u003E li","sync":"","asNavFor":"","initDelay":0,"useCSS":true,"video":false,"pausePlay":false,"pauseText":"Pause","playText":"Play","pauseOnAction":true,"pauseOnHover":false,"controlsContainer":".flex-control-nav-container","manualControls":""}},"instances":{"flexslider-1":"default"}},"user":{"uid":0,"permissionsHash":"4ceaa6139a04325271fbfbb184d75f7f5880720c6f0819448c1812d3d64fbc5a"}}</script>
+<script src="/core/assets/vendor/jquery/jquery.min.js?v=4.0.0"></script>
+<script src="/core/assets/vendor/once/once.min.js?v=1.0.1"></script>
+<script src="/sites/default/files/languages/pt-pt_sthTutG9aL8dmmTeHIqpPO476g4rtjwhHgfYdFs9st0.js?tnmgoo"></script>
+<script src="/core/misc/drupalSettingsLoader.js?v=11.4.11"></script>
+<script src="/core/misc/drupal.js?v=11.4.11"></script>
+<script src="/core/misc/drupal.init.js?v=11.4.11"></script>
+<script src="/modules/contrib/eu_cookie_compliance/js/eu_cookie_compliance.min.js?tnmgoo"></script>
+<script src="/libraries/flexslider/jquery.flexslider-min.js?tnmgoo"></script>
+<script src="/modules/contrib/flexslider/dist/js/flexslider.load.min.js?tnmgoo"></script>
+<script src="/modules/contrib/google_analytics/js/google_analytics.js?v=11.4.11"></script>
+<script src="/themes/custom/website/js/scripts.js?v=11.4.11"></script>
+
+</body>
+</html>

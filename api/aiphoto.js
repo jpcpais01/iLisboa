@@ -1,5 +1,5 @@
-// POST /api/aiphoto — turns a photo-mode render into a real-looking photograph (fal.ai, Nano Banana 2 edit).
-// Body: { image: data:image/jpeg (long side ≤ 2048), depth: data:image/png (exact depth from the renderer), aspect: w/h }
+// POST /api/aiphoto — turns a photo-mode render into a real-looking photograph (fal.ai, Nano Banana 2.1 edit).
+// Body: { image: data:image/jpeg, depth: data:image/png (exact depth), edges?, ratio, aspect, mode?: 'real', place?: text }
 // Returns image/jpeg. Needs FAL_KEY in the Vercel environment (never sent to the browser).
 // Chosen in the Nov 2026 test (project files ai-photo/REPORT.md): it keeps the framing and the city's layout; Nano Banana Pro
 // reframed, Seedream invented new compositions. The client scores the result against our depth; nothing is retried here.
@@ -11,6 +11,15 @@ const PROMPT = 'Turn this 3D render of Lisbon, Portugal into a real photograph. 
   'Replace the flat 3D-render look with real-world materials: weathered terracotta roof tiles, limestone and painted plaster façades with real windows and shutters, Portuguese calçada pavement, real trees, real cars, natural water with reflections, light atmospheric haze. Photorealistic, sharp. ' +
   'The second image is the exact depth map of the first: the geometry must match it.';
 const EDGES = ' The third image shows the exact outlines of every building, roof and street of the first: every edge must stay exactly where it is.';
+// "Lugar real" (toggle beside the button): the client sends where the camera stands (src/ui/place.js) and the model may draw
+// the real place from what it knows of it, even where that moves away from our geometry. João's call (Nov 29): his mode to use.
+export const realPrompt = (place) => 'This is a 3D render of a real place in Lisbon, Portugal. ' + place + ' ' +
+  'Turn it into a real photograph of exactly this place as it really looks today, seen from this camera position and direction. ' +
+  'Use what you know of the real buildings, monuments, façades, roofs, streets, squares and trees there, with their real shapes, colours and details: where the render\'s buildings are simplified or wrong, draw the real ones. ' +
+  'Keep the camera position, direction, field of view, framing and horizon line of the render; do not zoom, crop or rotate. ' +
+  'Keep the same time of day, sun direction, light, weather and season. Photorealistic and sharp, like a real photograph taken from there. ' +
+  'The second image is the depth map of the render and the third its outlines: use them for the camera and the layout of the place.';
+export { PROMPT, EDGES };
 const RATIOS = ['21:9', '16:9', '3:2', '4:3', '5:4', '1:1', '4:5', '3:4', '2:3', '9:16'];
 
 // ─── abuse and cost limits (per warm instance) ───
@@ -47,20 +56,22 @@ export default async function handler(req, res) {
 
   const a = Math.min(3, Math.max(0.3, +body.aspect || 16 / 9));
   const ratio = RATIOS.includes(body.ratio) ? body.ratio : RATIOS.reduce((b, r) => { const [x, y] = r.split(':').map(Number); return Math.abs(Math.log(x / y / a)) < Math.abs(Math.log(b.v / a)) ? { r, v: x / y } : b; }, { r: '16:9', v: 16 / 9 }).r;
+  const place = body.mode === 'real' && typeof body.place === 'string' ? body.place.replace(/[^\p{L}\p{N}\p{P}\p{Zs}°]/gu, ' ').slice(0, 700).trim() : '';
+  const prompt = place ? realPrompt(place) : PROMPT + (body.edges ? EDGES : '');
   const t0 = Date.now();
   try {
     const r = await fetch(`https://fal.run/${MODEL}`, {
       method: 'POST',
       headers: { Authorization: `Key ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: PROMPT + (body.edges ? EDGES : ''), image_urls: body.edges ? [body.image, body.depth, body.edges] : [body.image, body.depth], aspect_ratio: ratio, resolution: '2K', thinking_level: 'medium', output_format: 'jpeg', num_images: 1 }),
+      body: JSON.stringify({ prompt, image_urls: body.edges ? [body.image, body.depth, body.edges] : [body.image, body.depth], aspect_ratio: ratio, resolution: '2K', thinking_level: 'medium', output_format: 'jpeg', num_images: 1 }),
       signal: AbortSignal.timeout(85000),
     });
     const j = await r.json().catch(() => ({}));
     const url = j.images?.[0]?.url;
     if (!r.ok || !url) { console.error('aiphoto', r.status, JSON.stringify(j).slice(0, 300)); return res.status(502).json({ error: r.status === 422 ? 'refused' : 'failed' }); }
     const img = Buffer.from(await (await fetch(url, { signal: AbortSignal.timeout(20000) })).arrayBuffer());
-    console.log(JSON.stringify({ aiphoto: 1, ip: ip.replace(/\.\d+$/, '.x'), ms: Date.now() - t0, ratio, bytes: img.length }));
-    res.setHeader('Content-Type', 'image/jpeg'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Model', MODEL);
+    console.log(JSON.stringify({ aiphoto: 1, ip: ip.replace(/\.\d+$/, '.x'), ms: Date.now() - t0, ratio, real: !!place, bytes: img.length }));
+    res.setHeader('Content-Type', 'image/jpeg'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Model', MODEL); res.setHeader('X-Mode', place ? 'real' : 'normal');
     return res.status(200).send(img);
   } catch (e) {
     console.error('aiphoto', e?.name, e?.message);

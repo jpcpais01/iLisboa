@@ -253,6 +253,7 @@ export function initStations({ scene, camera, canvas, live, mobile = false, inva
   // ─── layer ───
   const handle = registerLayer({
     id: 'stops', label: 'Paragens', group: 'live', on: true,
+    about: 'Every bus/tram stop (Carris, Carris Metropolitana) and Metro station as a 3D marker; tap one for its next arrivals',
     icon: '<path d="M8 21V4"/><rect x="8" y="3.5" width="9" height="7" rx="1.5"/><path d="M5 21h6"/>',
     status: () => (!on ? '' : !data ? 'a carregar…' : `${data.groups.length} paragens · ${stations?.length || 0} estações de Metro`),
     set: (v) => { on = v; group.visible = v; if (v) load().then(() => { place(); invalidate(); }); else { if (selected) close(); hover = null; } },

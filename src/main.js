@@ -865,7 +865,7 @@ const stations = initStations({ scene, camera, canvas, live, mobile: isMobile, i
 // landmarks: hover lights a famous building, a tap flies to it and opens its Wikipedia card (src/landmarks.js)
 const marks = initLandmarks({ scene, camera, controls, canvas, ground: live.ground, chase, drive, invalidate, mobile: isMobile }); window.__marks = marks;
 // Alfacinha, the Lisbon guide: a swallow in the corner that opens a chat (src/ui/assistant.js → /api/assistant)
-window.__alf = initAssistant({ camera, controls, marks, live, hud, ll, mobile: isMobile });
+window.__alf = initAssistant({ camera, controls, canvas, marks, live, hud, ll, mobile: isMobile });
 // photo mode (src/ui/photo.js): while a photo is being made, streaming and pixel-sized things see the photo's resolution
 let shotF = 0, shotDraw = null, shotLod = 0;
 const tanHalf = () => Math.tan((camera.fov * Math.PI) / 360);

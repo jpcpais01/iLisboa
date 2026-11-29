@@ -4,10 +4,10 @@
 // Writes pipeline/assistant/results/<stamp>.json and prints a table. Web search cases hit the real web (server side).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import Anthropic from '@anthropic-ai/sdk';
-import { runAssistant } from '../../api/_lib/assistant/agent.js';
+import { runAssistant, openTrail } from '../../api/_lib/assistant/agent.js';
 import { makeGetter } from '../../api/_lib/assistant/data.js';
 import { fixtureFetch, missing } from './fixture-fetch.mjs';
-import { CASES } from './cases.mjs';
+import { CASES, CATALOG, BROWSER_TOOLS } from './cases.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const models = arg('models', 'claude-haiku-5-5').split(',');
@@ -49,10 +49,22 @@ for (const model of models) for (const c of CASES) {
     let out;
     const lang = /^[A-Z][a-z]+ (is|are|was|what|when|who)|^(What|When|Who|Where|How|Is|Are|Show|Which)\b/.test(q) ? 'en-GB' : 'pt-PT';
     try {
-      out = await runAssistant({ apiKey: key, model, effort, messages: [{ role: 'user', content: q }], state: { lang, ...(c.state || {}) }, ctx, emit: (e) => { if (e.t === 'text' && !first) first = Date.now() - t0; } });
+      // the browser's side of "ask the map": run the stubbed browser tools and resume, as src/ui/assistant.js does
+      const secret = 'eval', acts = []; let resume = null, text = '', pause = null, usage = null;
+      for (let hop = 0; hop < 5; hop++) {
+        pause = null;
+        const o = await runAssistant({ apiKey: key, model, effort, messages: [{ role: 'user', content: q }], state: { lang, catalog: CATALOG, ...(c.state || {}) }, ctx: { ...ctx, layerIds: CATALOG.map((l) => l.id) }, clientTools: BROWSER_TOOLS, resume, secret,
+          emit: (e) => { if (e.t === 'text' && !first) first = Date.now() - t0; if (e.t === 'client') pause = e; } });
+        text += (text && o.text && !text.endsWith('\n') ? '\n\n' : '') + o.text; acts.push(...o.actions);
+        if (usage) { for (const k of ['input', 'output', 'cache_read', 'web_searches', 'steps']) usage[k] += o.usage[k]; usage.tools.push(...o.usage.tools); } else usage = o.usage;
+        if (!pause) break;
+        const results = pause.calls.map((call) => { const t = BROWSER_TOOLS.find((b) => b.name === call.name), r = t.run(call.input || {}); trace.push({ name: call.name, input: call.input, result: r }); return { id: call.id, content: JSON.stringify(r), is_error: !!r.error }; });
+        resume = { ...openTrail(secret, pause.token), results };
+      }
+      out = { text, usage, actions: acts };
     } catch (e) { out = { text: 'ERROR ' + (e.message || e), usage: { input: 0, output: 0, web_searches: 0, tools: [] }, actions: [] }; }
     const ms = Date.now() - t0;
-    const called = new Set([...trace.map((t) => t.name), ...(out.usage.web_searches ? ['web_search'] : []), ...out.actions.map((a) => ({ show: 'show_on_map', layer: 'set_layer', follow: 'follow_vehicle' }[a.type]))]);
+    const called = new Set([...trace.map((t) => t.name), ...(out.usage.web_searches ? ['web_search'] : []), ...out.actions.map((a) => ({ show: 'show_on_map', layer: 'set_layer', follow: 'follow_vehicle', mark: 'mark_places' }[a.type]))]);
     const toolsOk = c.tools.every((alts) => alts.some((t) => called.has(t)));
     let g = { pass: true, why: '(not judged)' };
     if (!noJudge) try { g = await grade(c, q, out, trace); } catch (e) { g = { pass: false, why: 'judge error ' + e.message }; }

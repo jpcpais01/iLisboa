@@ -1,0 +1,45 @@
+name: fetch-places
+# Place names for the "Nomes" layer → public/layers/places.json + public/layers/streets/. OSM (Geofabrik) via osmium,
+# heights from the open Terrarium DEM. Runs on demand, monthly, or when the build script changes.
+on:
+  workflow_dispatch:
+  schedule: [{ cron: "17 4 3 * *" }]
+  push:
+    paths: [pipeline/places/**, .github/workflows/fetch-places.yml]
+concurrency: fetch-places
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "pipeline/places\napi/_lib\npublic/layers\n.github", sparse-checkout-cone-mode: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: OSM names (Geofabrik → osmium)
+        run: |
+          set -e
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool > /dev/null
+          curl -sfL -o /tmp/pt.osm.pbf https://download.geofabrik.de/europe/portugal-latest.osm.pbf
+          # Portugal-wide: cities, towns and concelhos (seen from high up)
+          osmium tags-filter /tmp/pt.osm.pbf n/place=city,town r/admin_level=7 -O -o /tmp/big.pbf
+          osmium export /tmp/big.pbf -f geojsonseq -O -o /tmp/big.geojsonseq
+          # round the city: everything with a name worth a label
+          osmium extract -b -9.70,38.28,-8.45,39.10 --strategy smart -O -o /tmp/lx.pbf /tmp/pt.osm.pbf
+          osmium tags-filter /tmp/lx.pbf n/place nwr/place=square,island,islet nwr/natural=peak,volcano,cape,beach,bay,water nwr/water \
+            w/highway=motorway,trunk,primary,secondary,tertiary,unclassified,residential,living_street,pedestrian,footway,steps \
+            nwr/leisure=park,nature_reserve r/boundary=administrative,protected_area,national_park nwr/landuse=forest -O -o /tmp/local.pbf
+          osmium export /tmp/local.pbf -f geojsonseq -O -o /tmp/local.geojsonseq
+          ls -la /tmp/*.geojsonseq
+      - name: Build labels
+        run: |
+          npm i --no-save --no-package-lock sharp@0.35 > /dev/null
+          node pipeline/places/build.mjs /tmp/big.geojsonseq /tmp/local.geojsonseq
+          du -sh public/layers/places.json public/layers/streets
+      - name: Commit
+        run: |
+          git config user.name "ilisboa-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A public/layers/places.json public/layers/streets
+          git diff --cached --quiet || (git commit -m "data: refresh place names [skip ci]" && git pull --rebase -q && git push)

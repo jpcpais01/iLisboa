@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { registerAction } from '../layers/registry.js';
 import './photo.css';
 import { captureDepth, prepare, enhance, fidelity } from './aiphoto.js';
+import { loadPlaces, describe } from './place.js';
 
 const SIZES = [{ id: '1080p', s: 1080 }, { id: '2K', s: 1440 }, { id: '4K', s: 2160 }];   // short side, as in "1080p"
 const ICON = '<path d="M3 8.5h3l2-2.5h8l2 2.5h3V19H3z"/><circle cx="12" cy="13" r="3.4"/><path d="M18 11h.01"/>';
@@ -34,7 +35,8 @@ export function initPhoto({ renderer, camera, canvas, controls, mobile, hooks })
       <div class="ph-pic"><img alt="" /><span class="ph-badge" hidden title="Quanto da geometria real (arestas tiradas do mapa de profundidade exato da cena) se mantém na imagem da IA"></span></div>
       <div class="ph-seg" role="tablist" hidden><button type="button" data-v="0" role="tab">Original</button><button type="button" data-v="1" role="tab">Neural</button></div>
       <div class="ph-info"><b></b><small></small></div>
-      <button type="button" class="ph-ai"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span>Melhoramento neural</span></button>
+      <div class="ph-airow"><button type="button" class="ph-ai"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span>Melhoramento neural</span></button>
+        <button type="button" class="ph-real" aria-pressed="false" title="Lugar real: diz à IA onde estamos (coordenadas, direção, freguesia, monumentos à vista) para desenhar o sítio como ele é, de memória. Pode afastar-se da geometria."><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Lugar real</span></button></div>
       <div class="ph-acts"><button type="button" class="ph-save">Guardar</button><button type="button" class="ph-share" hidden>Partilhar</button><button type="button" class="ph-back">Fechar</button></div>
     </div>`;
   document.body.appendChild(ui);
@@ -52,7 +54,7 @@ export function initPhoto({ renderer, camera, canvas, controls, mobile, hooks })
   for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(ev, wake, { passive: true });
 
   function enter() {
-    if (on) return; on = true;
+    if (on) return; on = true; loadPlaces();   // (small: names and outlines, ready by the time a shot is taken)
     document.body.classList.add('photo'); ui.hidden = false; paintSizes();
     ui.classList.remove('hinted'); void ui.offsetWidth; ui.classList.add('hinted');
     btn.setActive(true); wake(); hooks.invalidate();
@@ -74,7 +76,9 @@ export function initPhoto({ renderer, camera, canvas, controls, mobile, hooks })
   for (const b of ui.querySelectorAll('.ph-go')) b.onclick = () => { showViews(false); shoot(+b.dataset.s, b.dataset.id); };
 
   function cancel() { if (busy) busy.cancelled = true; }
-  let result = null, aiJob = null, shotDepth = null;
+  let result = null, aiJob = null, shotDepth = null, shotPlace = null;
+  const REAL = 'ilisboa.realPlace';
+  let realMode = (() => { try { return localStorage.getItem(REAL) === '1'; } catch { return false; } })();
   function closeDone() {
     aiJob?.abort(); aiJob = null;
     done.hidden = true; bar.hidden = false;
@@ -116,7 +120,7 @@ export function initPhoto({ renderer, camera, canvas, controls, mobile, hooks })
       if (!blob) throw new Error('encode failed');
       const d = new Date(), p = (v) => String(v).padStart(2, '0');
       const name = `lisboa-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${id.toLowerCase()}.jpg`;
-      result = { blob, name, url: URL.createObjectURL(blob), W, H, depth: shotDepth, missing };
+      result = { blob, name, url: URL.createObjectURL(blob), W, H, depth: shotDepth, place: shotPlace, missing };
       shotDepth = null;
       window.__photo.last = { name, W, H, bytes: blob.size, missing };
       showDone(result);
@@ -154,6 +158,8 @@ export function initPhoto({ renderer, camera, canvas, controls, mobile, hooks })
     $('.ph-seg').hidden = true;
     const ai = $('.ph-ai'); ai.hidden = !r.depth; ai.disabled = false; ai.classList.remove('busy', 'err'); ai.querySelector('span').textContent = 'Melhoramento neural';
     ai.onclick = () => (aiJob ? aiJob.abort() : makeReal(r));
+    const real = $('.ph-real'); real.hidden = !r.depth || !r.place; real.disabled = false; real.setAttribute('aria-pressed', String(realMode));
+    real.onclick = () => { realMode = !realMode; real.setAttribute('aria-pressed', String(realMode)); try { localStorage.setItem(REAL, realMode ? '1' : '0'); } catch {} };
     for (const b of ui.querySelectorAll('.ph-seg button')) b.onclick = () => r.ai && show(r, +b.dataset.v ? r.ai : r.base || r);
     $('.ph-back').onclick = closeDone;
     done.hidden = false;
@@ -169,7 +175,8 @@ export function initPhoto({ renderer, camera, canvas, controls, mobile, hooks })
     label.textContent = 'A processar…';
     try {
       const prep = await prepare(r.blob, r.depth);   // cropped to the model's exact shape: sent, scored and shown as "Original"
-      const blob = await enhance(prep, ac.signal);
+      $('.ph-real').disabled = true;
+      const blob = await enhance(prep, ac.signal, realMode && r.place ? r.place : null);
       if (ac.signal.aborted || result !== r) return;
       const bmp = await createImageBitmap(blob);
       r.base = { blob: prep.blob, url: URL.createObjectURL(prep.blob), name: r.name.replace(/\.jpg$/, '-recorte.jpg'), W: prep.W, H: prep.H };
@@ -177,15 +184,16 @@ export function initPhoto({ renderer, camera, canvas, controls, mobile, hooks })
       bmp.close?.();
       label.textContent = 'A medir a fidelidade…';
       try { r.ai.score = await fidelity(prep.depth, prep.blob, blob); } catch (e) { console.warn('score', e); }
-      window.__photo.lastAI = { W: r.ai.W, H: r.ai.H, bytes: blob.size, score: r.ai.score, ms: Math.round(performance.now() - t0) };
-      ai.hidden = true; $('.ph-seg').hidden = false;
+      window.__photo.lastAI = { real: realMode && !!r.place, place: r.place?.text, W: r.ai.W, H: r.ai.H, bytes: blob.size, score: r.ai.score, ms: Math.round(performance.now() - t0) };
+      ai.hidden = true; $('.ph-real').hidden = true; $('.ph-seg').hidden = false;
+      r.ai.real = realMode && !!r.place;
       show(r, r.ai);
     } catch (e) {
       if (ac.signal.aborted) { label.textContent = 'Melhoramento neural'; return; }
       console.error('aiphoto', e);
       ai.classList.add('err'); label.textContent = AI_ERR[e.code] || 'Não foi possível. Tocar para tentar outra vez.';
     } finally {
-      clearInterval(tick); ai.classList.remove('busy'); if (aiJob === ac) aiJob = null;
+      clearInterval(tick); $('.ph-real').disabled = false; ai.classList.remove('busy'); if (aiJob === ac) aiJob = null;
     }
   }
 
@@ -304,8 +312,8 @@ export function initPhoto({ renderer, camera, canvas, controls, mobile, hooks })
         catch (e) { if (e.message !== 'small' || tries > 3) throw e; T = Math.floor(T / 2); }   // the browser gave a smaller buffer: halve
       }
       // exact depth of the same frame (small): what the AI version is told to follow and scored against
-      shotDepth = null;
-      try { camera.clearViewOffset(); camera.aspect = W / H; camera.updateProjectionMatrix(); shotDepth = captureDepth(renderer, hooks.scene, camera, W, H); }
+      shotDepth = null; shotPlace = null;
+      try { camera.clearViewOffset(); camera.aspect = W / H; camera.updateProjectionMatrix(); shotDepth = captureDepth(renderer, hooks.scene, camera, W, H); shotPlace = describe(camera, controls.target); }
       catch (e) { console.warn('depth', e); }
     } finally {
       unscale(); camera.clearViewOffset(); camera.aspect = aspect; camera.updateProjectionMatrix();
@@ -332,6 +340,6 @@ export function initPhoto({ renderer, camera, canvas, controls, mobile, hooks })
     window.__photo.tiles = n; window.__photo.tileSize = T;
   }
 
-  window.__photo = { enter, exit, shoot: (id = '1080p') => shoot(SIZES.find((z) => z.id === id).s, id), get busy() { return !!busy; }, get on() { return on; }, last: null, result: () => result, makeReal: () => result && makeReal(result), lastAI: null, views: () => views, save: () => $('.pv-add').onclick(), go: (i) => go(views[i]), link: (i) => linkOf(views[i]), panel: showViews };
+  window.__photo = { enter, exit, shoot: (id = '1080p') => shoot(SIZES.find((z) => z.id === id).s, id), get busy() { return !!busy; }, get on() { return on; }, last: null, result: () => result, makeReal: () => result && makeReal(result), lastAI: null, place: () => result?.place, real: (on) => { realMode = !!on; }, views: () => views, save: () => $('.pv-add').onclick(), go: (i) => go(views[i]), link: (i) => linkOf(views[i]), panel: showViews };
   return { enter, exit, get on() { return on; } };
 }

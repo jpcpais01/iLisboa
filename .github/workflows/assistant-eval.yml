@@ -1,0 +1,44 @@
+name: assistant-eval
+# Runs the assistant eval (pipeline/assistant/eval.mjs) on the recorded snapshot and commits the results.
+# Needs the repository secret ANTHROPIC_API_KEY (Settings → Secrets and variables → Actions). On demand only: it costs a little.
+on:
+  workflow_dispatch:
+    inputs:
+      models: { description: 'Comma-separated models', default: 'claude-haiku-5-5,claude-sonnet-5-5' }
+      only: { description: 'Only these case ids (comma-separated, empty = all)', default: '' }
+      runs: { description: 'Runs per case', default: '1' }
+concurrency: assistant-eval
+permissions:
+  contents: write
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pipeline/assistant/
+            /api/
+            /public/layers/
+            /public/landmarks.json
+            /public/live/metro.json
+            /public/transit/
+            /.github/
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save --no-package-lock @anthropic-ai/sdk@1.14.0
+      - name: Eval
+        env: { ANTHROPIC_API_KEY: '${{ secrets.ANTHROPIC_API_KEY }}' }
+        run: |
+          test -n "$ANTHROPIC_API_KEY" || { echo "::error::Add the ANTHROPIC_API_KEY repository secret first"; exit 1; }
+          ONLY="${{ github.event.inputs.only }}"
+          node pipeline/assistant/eval.mjs --models "${{ github.event.inputs.models }}" --runs "${{ github.event.inputs.runs }}" ${ONLY:+--only "$ONLY"} | tee eval.log
+          tail -8 eval.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit results
+        run: |
+          git config user.name "ilisboa-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add pipeline/assistant/results
+          git diff --cached --quiet || (git commit -m "data: assistant eval results [skip ci]" && git pull --rebase -q && git push)

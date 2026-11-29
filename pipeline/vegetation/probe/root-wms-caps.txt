@@ -1,0 +1,1178 @@
+https://geo2.dgterritorio.gov.pt/geoserver/wms?service=wms&version=1.3.0&request=GetCapabilities
+200 text/xml
+<?xml version="1.0" encoding="UTF-8"?><WMS_Capabilities xmlns:inspire_vs="http://inspire.ec.europa.eu/schemas/inspire_vs/1.0" xmlns:inspire_common="http://inspire.ec.europa.eu/schemas/common/1.0" version="1.3.0" updateSequence="4006" xmlns="http://www.opengis.net/wms" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/wms https://geo2.dgterritorio.gov.pt/geoserver/schemas/wms/1.3.0/capabilities_1_3_0.xsd http://inspire.ec.europa.eu/schemas/inspire_vs/1.0 http://inspire.ec.europa.eu/schemas/inspire_vs/1.0/inspire_vs.xsd">
+  <Service>
+    <Name>WMS</Name>
+    <Title/>
+    <Abstract/>
+    <KeywordList/>
+    <OnlineResource xlink:type="simple" xlink:href="https://geo2.dgterritorio.gov.pt/geoserver/"/>
+    <ContactInformation>
+      <ContactPersonPrimary>
+        <ContactPerson>Direção-Geral do Território</ContactPerson>
+        <ContactOrganization>Direção-Geral do Território</ContactOrganization>
+      </ContactPersonPrimary>
+      <ContactPosition/>
+      <ContactAddress>
+        <AddressType/>
+        <Address>Rua Artilharia UM, 107</Address>
+        <City/>
+        <StateOrProvince>Lisboa</StateOrProvince>
+        <PostCode/>
+        <Country>Portugal</Country>
+      </ContactAddress>
+      <ContactVoiceTelephone/>
+      <ContactFacsimileTelephone/>
+      <ContactElectronicMailAddress/>
+    </ContactInformation>
+    <Fees>none</Fees>
+    <AccessConstraints>none</AccessConstraints>
+  </Service>
+  <Capability>
+    <Request>
+      <GetCapabilities>
+        
+        <DCPType>
+          <HTTP>
+            <Get>
+              <OnlineResource xlink:type="simple" xlink:href="https://geo2.dgterritorio.gov.pt/geoserver/ows?SERVICE=WMS&amp;"/>
+            </Get>
+            <Post>
+              <OnlineResource xlink:type="simple" xlink:href="https://geo2.dgterritorio.gov.pt/geoserver/ows?SERVICE=WMS&amp;"/>
+            </Post>
+          </HTTP>
+        </DCPType>
+      </GetCapabilities>
+      <GetMap>
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        <DCPType>
+          <HTTP>
+            <Get>
+              <OnlineResource xlink:type="simple" xlink:href="https://geo2.dgterritorio.gov.pt/geoserver/ows?SERVICE=WMS&amp;"/>
+            </Get>
+          </HTTP>
+        </DCPType>
+      </GetMap>
+      <GetFeatureInfo>
+        
+        
+        
+        
+        
+        
+        
+        
+        <DCPType>
+          <HTTP>
+            <Get>
+              <OnlineResource xlink:type="simple" xlink:href="https://geo2.dgterritorio.gov.pt/geoserver/ows?SERVICE=WMS&amp;"/>
+            </Get>
+          </HTTP>
+        </DCPType>
+      </GetFeatureInfo>
+    </Request>
+    <Exception>
+      
+      
+      
+      
+      
+    </Exception>
+    <Layer>
+      <Title/>
+      <Abstract/>
+      <!--Limited list of EPSG projections:-->
+      
+      
+      
+      
+      
+      <EX_GeographicBoundingBox>
+        <westBoundLongitude>-31.27079365199581</westBoundLongitude>
+        <eastBoundLongitude>-5.71297537837755</eastBoundLongitude>
+        <southBoundLatitude>30.014591447988572</southBoundLatitude>
+        <northBoundLatitude>42.19274784771787</northBoundLatitude>
+      </EX_GeographicBoundingBox>
+      <BoundingBox CRS="CRS:84" minx="-31.27079365199581" miny="30.014591447988572" maxx="-5.71297537837755" maxy="42.19274784771787"/>
+      <Layer queryable="0">
+        <Name>serie1_COS</Name>
+        <Title>serie1_COS</Title>
+        <Abstract>Série 1 da COS</Abstract>
+        <KeywordList/>
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487170530731</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.71727142553738</southBoundLatitude>
+          <northBoundLatitude>42.15427879654537</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.877487170530731" miny="36.71727142553738" maxx="-6.1720364570176915" maxy="42.15427879654537"/>
+        <BoundingBox CRS="EPSG:3763" minx="-144205.734375" miny="-326024.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>au:AU.AdministrativeBoundary</Name>
+        <Title>Administrative Boundary</Title>
+        <Abstract>Limite Administrativo da Carta Administrativa Oficial de Portugal (CAOP) - INSPIRE</Abstract>
+        <KeywordList>
+          <Keyword>Limite administrativo</Keyword>
+          <Keyword>CAOP</Keyword>
+          <Keyword>INSPIRECORE</Keyword>
+          <Keyword>InfoMapAccessService</Keyword>
+          <Keyword>DGT</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-31.268815408039654</westBoundLongitude>
+          <eastBoundLongitude>-6.189159307482949</eastBoundLongitude>
+          <southBoundLatitude>30.028778278307783</southBoundLatitude>
+          <northBoundLatitude>42.154311127409436</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-31.268815408039654" miny="30.028778278307783" maxx="-6.189159307482949" maxy="42.154311127409436"/>
+        <BoundingBox CRS="EPSG:4326" minx="30.028778278307783" miny="-31.268815408039654" maxx="42.154311127409436" maxy="-6.189159307482949"/>
+        <MetadataURL type="ISO19115:2003">
+          
+          <OnlineResource xlink:type="simple" xlink:href="https://snig.dgterritorio.gov.pt/rndg/srv/eng/csw?service=CSW&amp;request=GetRecordById&amp;version=2.0.2&amp;id=1dc59148-4c38-452a-aaa9-a65da091c87f&amp;outputFormat=application/xml&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full"/>
+        </MetadataURL>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>au:AU.AdministrativeUnits</Name>
+        <Title>Administrative Units</Title>
+        <Abstract>Área Administrativa da Carta Administrativa Oficial de Portugal (CAOP) - INSPIRE</Abstract>
+        <KeywordList>
+          <Keyword>InfoMapAccessService</Keyword>
+          <Keyword>INSPIRECORE</Keyword>
+          <Keyword>Área administrativa</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-31.268815408039654</westBoundLongitude>
+          <eastBoundLongitude>-6.189159307482949</eastBoundLongitude>
+          <southBoundLatitude>30.028778278307783</southBoundLatitude>
+          <northBoundLatitude>42.154311127409436</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-31.268815408039654" miny="30.028778278307783" maxx="-6.189159307482949" maxy="42.154311127409436"/>
+        <BoundingBox CRS="EPSG:4326" minx="30.028778278307783" miny="-31.268815408039654" maxx="42.154311127409436" maxy="-6.189159307482949"/>
+        <MetadataURL type="ISO19115:2003">
+          
+          <OnlineResource xlink:type="simple" xlink:href="https://snig.dgterritorio.gov.pt/rndg/srv/eng/csw?service=CSW&amp;request=GetRecordById&amp;version=2.0.2&amp;id=1dc59148-4c38-452a-aaa9-a65da091c87f&amp;outputFormat=application/xml&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full"/>
+        </MetadataURL>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>AE:AreasEdificadas2018</Name>
+        <Title>AreasEdificadas2018</Title>
+        <Abstract/>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>AreasEdificadas2018</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.567850695857345</westBoundLongitude>
+          <eastBoundLongitude>-6.194866485628027</eastBoundLongitude>
+          <southBoundLatitude>36.95790688461885</southBoundLatitude>
+          <northBoundLatitude>42.15310115953846</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.567850695857345" miny="36.95790688461885" maxx="-6.194866485628027" maxy="42.15310115953846"/>
+        <BoundingBox CRS="EPSG:3763" minx="-118601.62000000011" miny="-299342.7400000002" maxx="160243.0" maxy="275978.0"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>CLC:CLC1990</Name>
+        <Title>CLC1990</Title>
+        <Abstract>O mapa CORINE Land Cover 1990 para Portugal Continental revisto (CLC1990_PT_V3) foi produzido pelo Grupo de Detecção Remota do Instituto Geográfico Português (IGP), no âmbito do GMES Land FTSP (Global Monitoring for Environment and Security Land Fast Track Service Precursor). O GMES Land FTSP é uma iniciativa da Agência Europeia do Ambiente (EEA) e da Comissão Europeia (CE). O GMES Land FTSP para Portugal Continental foi financiado pela Agência Europeia do Ambiente (EEA), Instituto Geográfico Português (IGP) e Agência Portuguesa do Ambiente (APA). Este mapa é uma revisão do mapa CLC1990-PT original.</Abstract>
+        <KeywordList>
+          <Keyword>CLC1990_PT_v3</Keyword>
+          <Keyword>CLC</Keyword>
+          <Keyword>Corine Land Cover</Keyword>
+          <Keyword>Uso do solo</Keyword>
+          <Keyword>Cartografia temática</Keyword>
+          <Keyword>Portugal Continental</Keyword>
+          <Keyword>CLC1990</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487098494372</westBoundLongitude>
+          <eastBoundLongitude>-6.172036613784069</eastBoundLongitude>
+          <southBoundLatitude>36.717271643856726</southBoundLatitude>
+          <northBoundLatitude>42.154278671896364</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.877487098494372" miny="36.717271643856726" maxx="-6.172036613784069" maxy="42.154278671896364"/>
+        <BoundingBox CRS="EPSG:3763" minx="-144205.72870017414" miny="-326024.78850000486" maxx="162129.0811003567" maxy="276083.7673999971"/>
+        
+        <MinScaleDenominator>1.0</MinScaleDenominator>
+        <MaxScaleDenominator>5.0E8</MaxScaleDenominator>
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>CLC:CLC2000</Name>
+        <Title>CLC2000</Title>
+        <Abstract>O mapa CORINE Land Cover 2000 para Portugal Continental revisto (CLC00_PT) foi produzido pelo Grupo de Detecção Remota do Instituto Geográfico Português (IGP), no âmbito do GMES Land FTSP (Global Monitoring for Environment and Security Land Fast Track Service Precursor).</Abstract>
+        <KeywordList>
+          <Keyword>CLC2000_PT_v3</Keyword>
+          <Keyword>CLC</Keyword>
+          <Keyword>CLC2000</Keyword>
+          <Keyword>Corine Land Cover</Keyword>
+          <Keyword>Uso do solo</Keyword>
+          <Keyword>Cartografia temática</Keyword>
+          <Keyword>Portugal Continental</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487098492251</westBoundLongitude>
+          <eastBoundLongitude>-6.172036613788376</eastBoundLongitude>
+          <southBoundLatitude>36.71727164385684</southBoundLatitude>
+          <northBoundLatitude>42.15427867189639</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.877487098492251" miny="36.71727164385684" maxx="-6.172036613788376" maxy="42.15427867189639"/>
+        <BoundingBox CRS="EPSG:3763" minx="-144205.7286999988" miny="-326024.7885000005" maxx="162129.0811000004" maxy="276083.7674000005"/>
+        
+        <MinScaleDenominator>1.0</MinScaleDenominator>
+        <MaxScaleDenominator>5.0E8</MaxScaleDenominator>
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>CLC:CLC2006</Name>
+        <Title>CLC2006</Title>
+        <Abstract>O mapa CORINE Land Cover 2006 para Portugal Continental revisto (CLC2006_PT_V3) foi produzido pelo Grupo de Detecção Remota do Instituto Geográfico Português (IGP), no âmbito do GMES Land FTSP (Global Monitoring for Environment and Security Land Fast Track Service Precursor).</Abstract>
+        <KeywordList>
+          <Keyword>CLC2006_PT_v3</Keyword>
+          <Keyword>CLC</Keyword>
+          <Keyword>CLC206</Keyword>
+          <Keyword>Corine Land Cover</Keyword>
+          <Keyword>Cartografia temática</Keyword>
+          <Keyword>Portugal Continental</Keyword>
+          <Keyword>Uso do solo</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487098494372</westBoundLongitude>
+          <eastBoundLongitude>-6.172036613784069</eastBoundLongitude>
+          <southBoundLatitude>36.717271643856726</southBoundLatitude>
+          <northBoundLatitude>42.154278671896364</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.877487098494372" miny="36.717271643856726" maxx="-6.172036613784069" maxy="42.154278671896364"/>
+        <BoundingBox CRS="EPSG:3763" minx="-144205.72870017414" miny="-326024.78850000486" maxx="162129.0811003567" maxy="276083.7673999971"/>
+        
+        <MinScaleDenominator>1.0</MinScaleDenominator>
+        <MaxScaleDenominator>5.0E8</MaxScaleDenominator>
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>CLC:CLC2012</Name>
+        <Title>CLC2012</Title>
+        <Abstract>O CORINE Land Cover 2012 para Portugal Continental (v2.0) é uma iniciativa da Agência Europeia do Ambiente (EEA), em conjunto com os Estados-Membros, que pretende caraterizar a ocupação/uso do solo no território de Portugal continental no ano de 2012. É uma cartografia temática produzida a partir de imagens de satélite, disponível em formato vetorial, com uma Unidade Mínima Cartográfica (UMC) de 25 hectares e com um sistema de classificação com 3 níveis hierárquicos e 44 classes no nível mais desagregado.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>CLC2012_PT_v2</Keyword>
+          <Keyword>CLC</Keyword>
+          <Keyword>CLC2012</Keyword>
+          <Keyword>Portugal Continental</Keyword>
+          <Keyword>Uso do solo</Keyword>
+          <Keyword>Cartografia temática</Keyword>
+          <Keyword>Corine Land Cover</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487098492251</westBoundLongitude>
+          <eastBoundLongitude>-6.172036613788376</eastBoundLongitude>
+          <southBoundLatitude>36.71727164385684</southBoundLatitude>
+          <northBoundLatitude>42.15427867189639</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.877487098492251" miny="36.71727164385684" maxx="-6.172036613788376" maxy="42.15427867189639"/>
+        <BoundingBox CRS="EPSG:3763" minx="-144205.7286999988" miny="-326024.7885000005" maxx="162129.0811000004" maxy="276083.7674000005"/>
+        
+        <MinScaleDenominator>1.0</MinScaleDenominator>
+        <MaxScaleDenominator>5.0E8</MaxScaleDenominator>
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>COS-S1:COS1995v2-S1</Name>
+        <Title>COS1995v2-S1</Title>
+        <Abstract>Serviço de Visualização da Série 1 da Carta de Uso e Ocupação do Solo de Portugal Continental para 1995.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>COS1995v2-S1</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487170530731</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.71727142553738</southBoundLatitude>
+          <northBoundLatitude>42.15427879654537</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.877487170530731" miny="36.71727142553738" maxx="-6.1720364570176915" maxy="42.15427879654537"/>
+        <BoundingBox CRS="EPSG:3763" minx="-144205.734375" miny="-326024.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>COS-S1:COS2007v3-S1</Name>
+        <Title>COS2007v3-S1</Title>
+        <Abstract>Serviço de Visualização da Série 1 da Carta de Uso e Ocupação do Solo de Portugal Continental para 2018.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cos2007v3</Keyword>
+          <Keyword>COS2007v3-S1</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487170530731</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.71727142553738</southBoundLatitude>
+          <northBoundLatitude>42.15427879654537</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.877487170530731" miny="36.71727142553738" maxx="-6.1720364570176915" maxy="42.15427879654537"/>
+        <BoundingBox CRS="EPSG:3763" minx="-144205.734375" miny="-326024.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>COS-S1:COS2010v2-S1</Name>
+        <Title>COS2010v2-S1</Title>
+        <Abstract>Serviço de Visualização da Série 1 da Carta de Uso e Ocupação do Solo de Portugal Continental para 2010.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cos2010v2</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487170530731</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.71727142553738</southBoundLatitude>
+          <northBoundLatitude>42.15427879654537</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.877487170530731" miny="36.71727142553738" maxx="-6.1720364570176915" maxy="42.15427879654537"/>
+        <BoundingBox CRS="EPSG:3763" minx="-144205.734375" miny="-326024.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>COS-S1:COS2015v2-S1</Name>
+        <Title>COS2015v2-S1</Title>
+        <Abstract>Serviço de Visualização da Série 1 da Carta de Uso e Ocupação do Solo de Portugal Continental para 2015.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>COS2015v2-S1</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487170530731</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.71727142553738</southBoundLatitude>
+          <northBoundLatitude>42.15427879654537</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.877487170530731" miny="36.71727142553738" maxx="-6.1720364570176915" maxy="42.15427879654537"/>
+        <BoundingBox CRS="EPSG:3763" minx="-144205.734375" miny="-326024.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>COS-S1:COS2018v2-S1</Name>
+        <Title>COS2018v2-S1</Title>
+        <Abstract>Serviço de Visualização da Série 1 da Carta de Uso e Ocupação do Solo de Portugal Continental para 2018 (COS2018v2).</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cos2018v2</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487170530731</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.71727142553738</southBoundLatitude>
+          <northBoundLatitude>42.15427879654537</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.877487170530731" miny="36.71727142553738" maxx="-6.1720364570176915" maxy="42.15427879654537"/>
+        <BoundingBox CRS="EPSG:3763" minx="-144205.734375" miny="-326024.8125" maxx="162129.09375" maxy="276083.78125"/>
+        <MetadataURL type="ISO19115:2003">
+          
+          <OnlineResource xlink:type="simple" xlink:href="https://snig.dgterritorio.gov.pt/rndg/srv/eng/csw?service=CSW&amp;request=GetRecordById&amp;version=2.0.2&amp;id=b498e89c-1093-4793-ad22-63516062891b&amp;outputFormat=application/xml&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full"/>
+        </MetadataURL>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>DRFloresta:CPV</Name>
+        <Title>CPV</Title>
+        <Abstract>Carta de Perdas de Vegetação em Floresta e Mato relativa ao período de outubro de 2025 a setembro de 2026.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>CPV</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.55003365835985</westBoundLongitude>
+          <eastBoundLongitude>-6.236178821099894</eastBoundLongitude>
+          <southBoundLatitude>37.020926568406075</southBoundLatitude>
+          <northBoundLatitude>42.120528883819205</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.55003365835985" miny="37.020926568406075" maxx="-6.236178821099894" maxy="42.120528883819205"/>
+        <BoundingBox CRS="EPSG:3763" minx="-117188.42934205732" miny="-292408.0202084929" maxx="156906.12522462124" maxy="272357.19945196284"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>DRFloresta:CPV_202310_202409</Name>
+        <Title>CPV_202310_202409</Title>
+        <Abstract>Carta de Perdas de Vegetação em Floresta e Mato relativa ao período de outubro de 2023 a setembro de 2024.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>CPV_202310_202409</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.520307291089168</westBoundLongitude>
+          <eastBoundLongitude>-6.182477658437895</eastBoundLongitude>
+          <southBoundLatitude>37.01127361667015</southBoundLatitude>
+          <northBoundLatitude>42.08441013177682</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.520307291089168" miny="37.01127361667015" maxx="-6.182477658437895" maxy="42.08441013177682"/>
+        <BoundingBox CRS="EPSG:3763" minx="-114794.15829575644" miny="-293394.5390978945" maxx="161441.90620589931" maxy="268353.86093854194"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>DRFloresta:CPV_202410_202509</Name>
+        <Title>CPV_202410_202509</Title>
+        <Abstract>Carta de Perdas de Vegetação em Floresta e Mato relativa ao período de outubro de 2024 a setembro de 2025.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>CPV_202410_202509</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.546765429573204</westBoundLongitude>
+          <eastBoundLongitude>-6.207230758455686</eastBoundLongitude>
+          <southBoundLatitude>37.01658005176955</southBoundLatitude>
+          <northBoundLatitude>42.120484874802415</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.546765429573204" miny="37.01658005176955" maxx="-6.207230758455686" maxy="42.120484874802415"/>
+        <BoundingBox CRS="EPSG:3763" minx="-116918.06380140732" miny="-292845.88004258386" maxx="159301.91139352202" maxy="272356.18431341177"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>teste:Cont_NUTSIII_CAOP2023</Name>
+        <Title>Cont_NUTSIII_CAOP2023</Title>
+        <Abstract/>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>Cont_NUTSIII_CAOP2023</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.575004869539608</westBoundLongitude>
+          <eastBoundLongitude>-6.17203661378838</eastBoundLongitude>
+          <southBoundLatitude>36.94801888440093</southBoundLatitude>
+          <northBoundLatitude>42.1540358696008</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.575004869539608" miny="36.94801888440093" maxx="-6.17203661378838" maxy="42.1540358696008"/>
+        <BoundingBox CRS="EPSG:3763" minx="-119191.40749999974" miny="-300404.80399999954" maxx="162129.08110000007" maxy="276083.76740000024"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>altimetria:Cota_altimetrica</Name>
+        <Title>Cota altimetrica</Title>
+        <Abstract/>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>Pontos3D</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.589960143709922</westBoundLongitude>
+          <eastBoundLongitude>-6.190756944120545</eastBoundLongitude>
+          <southBoundLatitude>36.96120633487516</southBoundLatitude>
+          <northBoundLatitude>42.150015501647104</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.589960143709922" miny="36.96120633487516" maxx="-6.190756944120545" maxy="42.150015501647104"/>
+        <BoundingBox CRS="EPSG:3763" minx="-120435.73000000077" miny="-298969.8200000001" maxx="160590.7900000005" maxy="275633.10000000027"/>
+        <MetadataURL type="ISO19115:2003">
+          
+          <OnlineResource xlink:type="simple" xlink:href="https://snig.dgterritorio.gov.pt/rndg/srv/eng/csw?service=CSW&amp;request=GetRecordById&amp;version=2.0.2&amp;id=ac54bbd2b3154d37953a6b4fd1ff7249&amp;outputFormat=application/xml&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full"/>
+        </MetadataURL>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>serras_contributos:Cumes_principais</Name>
+        <Title>Cumes_principais</Title>
+        <Abstract>Contributos para a definicão das Serras de Portugal continental.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>Cumes das Serras principais</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.49909328891923</westBoundLongitude>
+          <eastBoundLongitude>-6.305217921751544</eastBoundLongitude>
+          <southBoundLatitude>37.09018002325922</southBoundLatitude>
+          <northBoundLatitude>42.09008216687524</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.49909328891923" miny="37.09018002325922" maxx="-6.305217921751544" maxy="42.09008216687524"/>
+        <BoundingBox CRS="EPSG:3763" minx="-113028.2624047173" miny="-284821.6420757456" maxx="151265.0203839628" maxy="268973.2500279175"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>altimetria:Curva_de_nivel</Name>
+        <Title>Curva de nivel</Title>
+        <Abstract/>
+        <KeywordList>
+          <Keyword>Curvas de nível</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.604040509761266</westBoundLongitude>
+          <eastBoundLongitude>-6.172532911356066</eastBoundLongitude>
+          <southBoundLatitude>36.94747235880243</southBoundLatitude>
+          <northBoundLatitude>42.15344521232816</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.604040509761266" miny="36.94747235880243" maxx="-6.172532911356066" maxy="42.15344521232816"/>
+        <BoundingBox CRS="EPSG:3763" minx="-121593.5299999993" miny="-300466.2400000001" maxx="162089.61674883147" maxy="276014.55000000016"/>
+        <MetadataURL type="ISO19115:2003">
+          
+          <OnlineResource xlink:type="simple" xlink:href="https://snig.dgterritorio.gov.pt/rndg/srv/eng/csw?service=CSW&amp;request=GetRecordById&amp;version=2.0.2&amp;id=ac54bbd2b3154d37953a6b4fd1ff7249&amp;outputFormat=application/xml&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full"/>
+        </MetadataURL>
+        
+      </Layer>
+      <Layer queryable="0" opaque="0" cascaded="1">
+        <Name>teste-ext:Enquadramento_Ortos2018</Name>
+        <Title>Enquadramento_Ortos2018</Title>
+        <Abstract>Enquadramento_Ortos2018</Abstract>
+        <KeywordList>
+          <Keyword>Enquadramento_Ortos2018</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-10.190467969827955</westBoundLongitude>
+          <eastBoundLongitude>-5.71297537837755</eastBoundLongitude>
+          <southBoundLatitude>36.76430663393229</southBoundLatitude>
+          <northBoundLatitude>42.18944322825406</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-10.190467969827955" miny="36.76430663393229" maxx="-5.71297537837755" maxy="42.18944322825406"/>
+        <BoundingBox CRS="EPSG:3763" minx="-170000.0" miny="-320000.0" maxx="200000.0" maxy="280000.0"/>
+        
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>CIAE2023_preverao:Interface_C2023_preverao</Name>
+        <Title>Interface_C2023_preverao</Title>
+        <Abstract/>
+        <KeywordList>
+          <Keyword>Interface_C2023_preverao</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.567850695857345</westBoundLongitude>
+          <eastBoundLongitude>-6.194866485628027</eastBoundLongitude>
+          <southBoundLatitude>36.95790688461885</southBoundLatitude>
+          <northBoundLatitude>42.15310115953846</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.567850695857345" miny="36.95790688461885" maxx="-6.194866485628027" maxy="42.15310115953846"/>
+        <BoundingBox CRS="EPSG:3763" minx="-118601.62000000011" miny="-299342.7400000002" maxx="160243.0" maxy="275978.0"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>AE:Interface_C2025</Name>
+        <Title>Interface de Áreas Edificadas Conjuntural 2025</Title>
+        <Abstract>Serviço de Visualização da Interface Conjuntural 2025 baseada na COSc.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>Interface_C2025</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.567850695857345</westBoundLongitude>
+          <eastBoundLongitude>-6.194866485628027</eastBoundLongitude>
+          <southBoundLatitude>36.95790688461885</southBoundLatitude>
+          <northBoundLatitude>42.15310115953846</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.567850695857345" miny="36.95790688461885" maxx="-6.194866485628027" maxy="42.15310115953846"/>
+        <BoundingBox CRS="EPSG:3763" minx="-118601.62000000011" miny="-299342.7400000002" maxx="160243.0" maxy="275978.0"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>AE:Interface_E2018</Name>
+        <Title>Interface de Áreas Edificadas Estrutural 2018</Title>
+        <Abstract>Serviço de Visualização da Carta de Interface de Áreas Edificadas Estrutural 2018</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>Interface_E2018</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.567850695857345</westBoundLongitude>
+          <eastBoundLongitude>-6.194866485628029</eastBoundLongitude>
+          <southBoundLatitude>36.95790688461885</southBoundLatitude>
+          <northBoundLatitude>42.15310115953845</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.567850695857345" miny="36.95790688461885" maxx="-6.194866485628029" maxy="42.15310115953845"/>
+        <BoundingBox CRS="EPSG:3763" minx="-118601.62000000011" miny="-299342.7400000002" maxx="160242.99999999988" maxy="275977.9999999999"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>maf:MAF1951_1980</Name>
+        <Title>MAF1951_1980</Title>
+        <Abstract>O MAF1951-80v1.0 representa a cartografia histórica agrícola e florestal mais antiga para Portugal Continental com informação sobre o uso e ocupação do solo de enfoque agrícola e florestal para o período 1951-1980, o tipo de floresta, a espécie dominante, e outras características do povoamento ou ocupação agrícola, em formato vetorial e compatível com a nomenclatura da série COS.</Abstract>
+        <KeywordList>
+          <Keyword>MAF1951_1980v1</Keyword>
+          <Keyword>Mapa Agrícola e Florestal</Keyword>
+          <Keyword>MAF1951-80</Keyword>
+          <Keyword>Carta Agrícola e Florestal</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.575004869560034</westBoundLongitude>
+          <eastBoundLongitude>-6.172036613760609</eastBoundLongitude>
+          <southBoundLatitude>36.94801888440093</southBoundLatitude>
+          <northBoundLatitude>42.15403587050107</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.575004869560034" miny="36.94801888440093" maxx="-6.172036613760609" maxy="42.15403587050107"/>
+        <BoundingBox CRS="EPSG:3763" minx="-119191.40749999974" miny="-300404.80399999954" maxx="162129.08110000007" maxy="276083.7675000001"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>DRFloresta:MCVAL_2025</Name>
+        <Title>MCVAL_2025</Title>
+        <Abstract>Mapa de cortes de vegetação em áreas lineares de 2025.</Abstract>
+        <KeywordList>
+          <Keyword>GeoTIFF</Keyword>
+          <Keyword>MCVAL_2025</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.630862016422066</westBoundLongitude>
+          <eastBoundLongitude>-6.16433347200694</eastBoundLongitude>
+          <southBoundLatitude>36.91678715145993</southBoundLatitude>
+          <northBoundLatitude>42.164399382314905</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.630862016422066" miny="36.91678715145993" maxx="-6.16433347200694" maxy="42.164399382314905"/>
+        <BoundingBox CRS="EPSG:3763" minx="-123790.12598434452" miny="-303860.86652240966" maxx="162739.87401565548" maxy="277229.13347759034"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>MDT50m:MDT50m</Name>
+        <Title>MDT50m</Title>
+        <Abstract>Serviço de Visualização do Modelo Digital de Terreno com espaçamento de 50m produzido a partir da informação da Série Cartográfica Nacional à escala 1:50 000.</Abstract>
+        <KeywordList>
+          <Keyword>MDT50m</Keyword>
+          <Keyword>Modelo Digital do Terreno</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.681840212964714</westBoundLongitude>
+          <eastBoundLongitude>-6.172074499145663</eastBoundLongitude>
+          <southBoundLatitude>36.9334275236929</southBoundLatitude>
+          <northBoundLatitude>42.154515660625</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.681840212964714" miny="36.9334275236929" maxx="-6.172074499145663" maxy="42.154515660625"/>
+        <BoundingBox CRS="EPSG:3763" minx="-128025.0" miny="-302025.0" maxx="162125.0" maxy="276125.0"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>RGN:ModeloGeoide</Name>
+        <Title>ModeloGeoide</Title>
+        <Abstract>Modelo do geoide GeodPT08.</Abstract>
+        <KeywordList>
+          <Keyword>geotiff_coverage</Keyword>
+          <Keyword>WCS</Keyword>
+          <Keyword>GeoTIFF</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.575004869540406</westBoundLongitude>
+          <eastBoundLongitude>-6.172036613784073</eastBoundLongitude>
+          <southBoundLatitude>36.948018884400824</southBoundLatitude>
+          <northBoundLatitude>42.15403586960074</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.575004869540406" miny="36.948018884400824" maxx="-6.172036613784073" maxy="42.15403586960074"/>
+        <BoundingBox CRS="EPSG:3763" minx="-119191.40750006573" miny="-300404.80400000466" maxx="162129.08110035653" maxy="276083.7673999943"/>
+        
+      </Layer>
+      <Layer queryable="0" opaque="0" cascaded="1">
+        <Name>teste-ext:Ortos2018-RGB</Name>
+        <Title>Ortos2018-RGB</Title>
+        <Abstract>Permite visualizar as Ortoimagens 2018 de Portugal Continental.</Abstract>
+        <KeywordList>
+          <Keyword>Ortos 2018</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.67114232810413</westBoundLongitude>
+          <eastBoundLongitude>-6.03890931474376</eastBoundLongitude>
+          <southBoundLatitude>36.93438866338925</southBoundLatitude>
+          <northBoundLatitude>42.176120405019596</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.67114232810413" miny="36.93438866338925" maxx="-6.03890931474376" maxy="42.176120405019596"/>
+        <BoundingBox CRS="EPSG:3763" minx="-127096.80687005998" miny="-301702.02931375365" maxx="173081.79382790046" maxy="278541.6694684968"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>RGN:ReNEP</Name>
+        <Title>ReNEP</Title>
+        <Abstract>ReNEP&#13;
+Rede de estações permanentes GNSS.</Abstract>
+        <KeywordList>
+          <Keyword>ReNEP</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.480892025341502</westBoundLongitude>
+          <eastBoundLongitude>-6.701105447347002</eastBoundLongitude>
+          <southBoundLatitude>37.092611370068944</southBoundLatitude>
+          <northBoundLatitude>41.9129348944301</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.480892025341502" miny="37.092611370068944" maxx="-6.701105447347002" maxy="41.9129348944301"/>
+        <BoundingBox CRS="EPSG:3763" minx="-127096.80687005998" miny="-301702.02931375365" maxx="173081.79382790046" maxy="278541.6694684968"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>RGN:RedeGravimetrica</Name>
+        <Title>RedeGravimetrica</Title>
+        <Abstract>Rede Gravimétrica</Abstract>
+        <KeywordList>
+          <Keyword>Rede Gravimétrica</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.524597335422921</westBoundLongitude>
+          <eastBoundLongitude>-6.208983428702506</eastBoundLongitude>
+          <southBoundLatitude>36.99033568033193</southBoundLatitude>
+          <northBoundLatitude>42.11249919020253</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.524597335422921" miny="36.99033568033193" maxx="-6.208983428702506" maxy="42.11249919020253"/>
+        <BoundingBox CRS="EPSG:3763" minx="-115098.50511613366" miny="-295762.1967162269" maxx="159176.77770527068" maxy="271471.7527249838"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>RGN:RedeMaregrafica</Name>
+        <Title>RedeMaregrafica</Title>
+        <Abstract>Rede Maregrafica.</Abstract>
+        <KeywordList>
+          <Keyword>Rede Maregrafica</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.41530555000052</westBoundLongitude>
+          <eastBoundLongitude>-8.666837770000006</eastBoundLongitude>
+          <southBoundLatitude>37.093388075401236</southBoundLatitude>
+          <northBoundLatitude>38.698952332161305</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.41530555000052" miny="37.093388075401236" maxx="-8.666837770000006" maxy="38.698952332161305"/>
+        <BoundingBox CRS="EPSG:3763" minx="-111552.26820890732" miny="-285083.47769081907" maxx="-47446.78269905703" maxy="-107470.17907044599"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>RGN:RedeNivelamento</Name>
+        <Title>RedeNivelamento</Title>
+        <Abstract>Redes de Nivelamento.</Abstract>
+        <KeywordList>
+          <Keyword>Rede de nivelamento</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.48609070125499</westBoundLongitude>
+          <eastBoundLongitude>-6.242399054418582</eastBoundLongitude>
+          <southBoundLatitude>36.99075920496676</southBoundLatitude>
+          <northBoundLatitude>42.07760935819823</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.48609070125499" miny="36.99075920496676" maxx="-6.242399054418582" maxy="42.07760935819823"/>
+        <BoundingBox CRS="EPSG:3763" minx="-111973.855" miny="-295765.087" maxx="156496.659" maxy="267597.014"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>serras_contributos:Serras_principais</Name>
+        <Title>Serras_principais</Title>
+        <Abstract>Contributos para a definicão das Serras de Portugal continental.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>Serras Principais</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.572425146404107</westBoundLongitude>
+          <eastBoundLongitude>-6.28208299187746</eastBoundLongitude>
+          <southBoundLatitude>37.079526457332776</southBoundLatitude>
+          <northBoundLatitude>42.15429242479723</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.572425146404107" miny="37.079526457332776" maxx="-6.28208299187746" maxy="42.15429242479723"/>
+        <BoundingBox CRS="EPSG:3763" minx="-118977.8187161127" miny="-285972.7731039371" maxx="153026.0479306931" maxy="276100.1411315601"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>serras_contributos:Serras_toponimicas</Name>
+        <Title>Serras_toponimicas</Title>
+        <Abstract>Contributos para a definicão das Serras de Portugal continental.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>SerrasToponimicas</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.486950845854691</westBoundLongitude>
+          <eastBoundLongitude>-6.243720191391728</eastBoundLongitude>
+          <southBoundLatitude>37.14906112756815</southBoundLatitude>
+          <northBoundLatitude>41.98382169133172</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.486950845854691" miny="37.14906112756815" maxx="-6.243720191391728" maxy="41.98382169133172"/>
+        <BoundingBox CRS="EPSG:3763" minx="-112209.8772999998" miny="-278186.3529000002" maxx="156617.2703999997" maxy="257179.3583000004"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>serras_contributos:Subserras_cumes</Name>
+        <Title>Subserras_cumes</Title>
+        <Abstract>Contributos para a definicão das Serras de Portugal continental.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>Subserras_cumes-1</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.328371082591033</westBoundLongitude>
+          <eastBoundLongitude>-6.382605212694099</eastBoundLongitude>
+          <southBoundLatitude>37.26118001157665</southBoundLatitude>
+          <northBoundLatitude>42.019376044492944</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.328371082591033" miny="37.26118001157665" maxx="-6.382605212694099" maxy="42.019376044492944"/>
+        <BoundingBox CRS="EPSG:3763" minx="-99008.48809999973" miny="-265945.7484000008" maxx="145018.7777000004" maxy="261115.7819999996"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>serras_contributos:Subserras_limites</Name>
+        <Title>Subserras_limites</Title>
+        <Abstract>Contributos para a definicão das Serras de Portugal continental.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>Subserras_limites</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.346121585676197</westBoundLongitude>
+          <eastBoundLongitude>-6.3716817632678735</eastBoundLongitude>
+          <southBoundLatitude>37.17780674312358</southBoundLatitude>
+          <northBoundLatitude>42.05023344539181</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.346121585676197" miny="37.17780674312358" maxx="-6.3716817632678735" maxy="42.05023344539181"/>
+        <BoundingBox CRS="EPSG:3763" minx="-100430.5382000002" miny="-275188.012" maxx="145853.5398000003" maxy="264544.9619999993"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>RGN:VG</Name>
+        <Title>VG</Title>
+        <Abstract>Rede Geodésica Nacional. Vértices de 1ª, 2ª e 3ª ordem de Portugal Continental.</Abstract>
+        <KeywordList>
+          <Keyword>VG</Keyword>
+          <Keyword>Vertíces geodésicos</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.566737999510474</westBoundLongitude>
+          <eastBoundLongitude>-6.208127545730803</eastBoundLongitude>
+          <southBoundLatitude>36.9614446116865</southBoundLatitude>
+          <northBoundLatitude>42.1367616985865</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.566737999510474" miny="36.9614446116865" maxx="-6.208127545730803" maxy="42.1367616985865"/>
+        <BoundingBox CRS="EPSG:3763" minx="-118540.11" miny="-298969.82" maxx="159187.0" maxy="274161.61"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>caop_continente:cont_areas_administrativas</Name>
+        <Title>cont_areas_administrativas</Title>
+        <Abstract>CAOP2025</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cont_areas_administrativas</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.575004951732978</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.948018805670785</southBoundLatitude>
+          <northBoundLatitude>42.15403599420523</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.575004951732978" miny="36.948018805670785" maxx="-6.1720364570176915" maxy="42.15403599420523"/>
+        <BoundingBox CRS="EPSG:3763" minx="-119191.4140625" miny="-300404.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>caop_testes:cont_areas_administrativas</Name>
+        <Title>cont_areas_administrativas</Title>
+        <Abstract>CAOP 2025</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cont_areas_administrativas</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.575004951732978</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.948018805670785</southBoundLatitude>
+          <northBoundLatitude>42.15403599420523</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.575004951732978" miny="36.948018805670785" maxx="-6.1720364570176915" maxy="42.15403599420523"/>
+        <BoundingBox CRS="EPSG:3763" minx="-119191.4140625" miny="-300404.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>caop_continente:cont_distritos</Name>
+        <Title>cont_distritos</Title>
+        <Abstract>CAOP2025</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cont_distritos</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.575004951732978</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.948018805670785</southBoundLatitude>
+          <northBoundLatitude>42.15403599420523</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.575004951732978" miny="36.948018805670785" maxx="-6.1720364570176915" maxy="42.15403599420523"/>
+        <BoundingBox CRS="EPSG:3763" minx="-119191.4140625" miny="-300404.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>caop_continente:cont_freguesias</Name>
+        <Title>cont_freguesias</Title>
+        <Abstract>CAOP2025</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cont_freguesias</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.575004951732978</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.948018805670785</southBoundLatitude>
+          <northBoundLatitude>42.15403599420523</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.575004951732978" miny="36.948018805670785" maxx="-6.1720364570176915" maxy="42.15403599420523"/>
+        <BoundingBox CRS="EPSG:3763" minx="-119191.4140625" miny="-300404.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>caop_continente:cont_municipios</Name>
+        <Title>cont_municipios</Title>
+        <Abstract>CAOP2025</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cont_municipios</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.575004951732978</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.948018805670785</southBoundLatitude>
+          <northBoundLatitude>42.15403599420523</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.575004951732978" miny="36.948018805670785" maxx="-6.1720364570176915" maxy="42.15403599420523"/>
+        <BoundingBox CRS="EPSG:3763" minx="-119191.4140625" miny="-300404.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>caop_continente:cont_nuts1</Name>
+        <Title>cont_nuts1</Title>
+        <Abstract>CAOP2025</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cont_nuts1</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.575004951732978</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.948018805670785</southBoundLatitude>
+          <northBoundLatitude>42.15403599420523</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.575004951732978" miny="36.948018805670785" maxx="-6.1720364570176915" maxy="42.15403599420523"/>
+        <BoundingBox CRS="EPSG:3763" minx="-119191.4140625" miny="-300404.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>caop_continente:cont_nuts2</Name>
+        <Title>cont_nuts2</Title>
+        <Abstract>CAOP2025</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cont_nuts2</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.575004951732978</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.948018805670785</southBoundLatitude>
+          <northBoundLatitude>42.15403599420523</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.575004951732978" miny="36.948018805670785" maxx="-6.1720364570176915" maxy="42.15403599420523"/>
+        <BoundingBox CRS="EPSG:3763" minx="-119191.4140625" miny="-300404.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>caop_continente:cont_nuts3</Name>
+        <Title>cont_nuts3</Title>
+        <Abstract>CAOP2025</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cont_nuts3</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.575004951732978</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.948018805670785</southBoundLatitude>
+          <northBoundLatitude>42.15403599420523</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.575004951732978" miny="36.948018805670785" maxx="-6.1720364570176915" maxy="42.15403599420523"/>
+        <BoundingBox CRS="EPSG:3763" minx="-119191.4140625" miny="-300404.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>caop_continente:cont_trocos</Name>
+        <Title>cont_trocos</Title>
+        <Abstract>CAOP2025</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cont_trocos</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.575004951732978</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.948018805670785</southBoundLatitude>
+          <northBoundLatitude>42.15403599420523</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.575004951732978" miny="36.948018805670785" maxx="-6.1720364570176915" maxy="42.15403599420523"/>
+        <BoundingBox CRS="EPSG:3763" minx="-119191.4140625" miny="-300404.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>COS-S2:cos2018v3-s2</Name>
+        <Title>cos2018v3-s2</Title>
+        <Abstract>Serviço de Visualização da Série 2 da Carta de Uso e Ocupação do Solo de Portugal Continental para 2018.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cos2018v3-s2</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487170530731</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.71727142553738</southBoundLatitude>
+          <northBoundLatitude>42.15427879654537</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.877487170530731" miny="36.71727142553738" maxx="-6.1720364570176915" maxy="42.15427879654537"/>
+        <BoundingBox CRS="EPSG:3763" minx="-144205.734375" miny="-326024.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>COS-S2:cos2018v4-s2</Name>
+        <Title>cos2018v4-s2</Title>
+        <Abstract>Serviço de Visualização da Série 2 da Carta de Uso e Ocupação do Solo de Portugal Continental para 2018.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cos2018v4-s2</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487170530731</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.71727142553738</southBoundLatitude>
+          <northBoundLatitude>42.15427879654537</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.877487170530731" miny="36.71727142553738" maxx="-6.1720364570176915" maxy="42.15427879654537"/>
+        <BoundingBox CRS="EPSG:3763" minx="-144205.734375" miny="-326024.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>COS-S2:cos2023v1-s2</Name>
+        <Title>cos2023v1-s2</Title>
+        <Abstract>Serviço de Visualização da Série 2 da Carta de Uso e Ocupação do Solo de Portugal Continental para 2023.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cos2023v1-s2</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487170530731</westBoundLongitude>
+          <eastBoundLongitude>-6.1720364570176915</eastBoundLongitude>
+          <southBoundLatitude>36.71727142553738</southBoundLatitude>
+          <northBoundLatitude>42.15427879654537</northBoundLatitude>
+        </EX_GeographicBoundingBox>
+        <BoundingBox CRS="CRS:84" minx="-9.877487170530731" miny="36.71727142553738" maxx="-6.1720364570176915" maxy="42.15427879654537"/>
+        <BoundingBox CRS="EPSG:3763" minx="-144205.734375" miny="-326024.8125" maxx="162129.09375" maxy="276083.78125"/>
+        
+      </Layer>
+      <Layer queryable="1" opaque="0">
+        <Name>COS-S2:cos2025v1-s2</Name>
+        <Title>cos2025v1-s2</Title>
+        <Abstract>Serviço de Visualização da Série 2 da Carta de Uso e Ocupação do Solo de Portugal Continental para 2025.</Abstract>
+        <KeywordList>
+          <Keyword>features</Keyword>
+          <Keyword>cos2025v1-s2</Keyword>
+        </KeywordList>
+        
+        
+        <EX_GeographicBoundingBox>
+          <westBoundLongitude>-9.877487170530731</westBoundLongit

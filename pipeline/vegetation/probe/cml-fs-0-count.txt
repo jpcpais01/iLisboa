@@ -1,0 +1,3 @@
+https://services.arcgis.com/1dSrzEWVQn5kHHyK/arcgis/rest/services/Ambiente_DMEVAE/FeatureServer/0/query?where=1%3D1&returnCountOnly=true&f=json
+200 application/json; charset=utf-8
+{"count":82174}
