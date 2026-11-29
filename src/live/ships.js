@@ -1,12 +1,13 @@
 // Boats on the Tagus. Three sources, each labelled on its card:
-//  · ao vivo — AIS (aisstream.io via /api/ships, polled every 30 s): real ships, names, types, destinations, speeds.
-//    Between reports each one runs on by dead reckoning and blends into the next fix over 4 s.
+//  · ao vivo — AIS (aisstream.io via /api/ships, polled every 30 s; an always-on collector Action hears every ship,
+//    alongside too, and adds dwell time, anomalies and a 24 h track shown on the water when a ship's card is open).
+//    Between reports each one runs on by dead reckoning (never past 5 min) and blends into the next fix over 4 s.
 //  · horário — Transtejo/Soflusa ferries placed on their published timetable (TTSL GTFS) along their sailing lines,
 //    with a proper speed profile (accelerate, cruise, slow into the berth) and dwell at the terminals. When AIS is live,
 //    a scheduled ferry that a real one is already shown for is dropped.
 //  · ilustrativo — what AIS can't show: yachts moored in the marinas (berths laid out on the real basins, capped at
-//    each marina's published berth count), sailing and motor boats in the day, and, only while there's no AIS, ships
-//    alongside the real port terminals and a cargo ship working up or down the dredged channel.
+//    each marina's published berth count) and sailing and motor boats in the day. No stand-in ships: every
+//    cargo ship, tanker or cruise ship shown is a real one from AIS.
 // Every hull rides the same waves (src/water.js sea state: live wind + Atlantic swell at the bar) through a damped
 // heave/pitch/roll response sized to the hull, so a yacht bobs and a container ship barely moves; yachts heel to the
 // live wind. Moving boats leave wakes in the water shader (nearest 24).
@@ -196,7 +197,8 @@ export function createShips(ctx) {
   function ingest(d) {
     const now = performance.now() / 1000;
     let n = 0;
-    for (const [mmsi, name, type, x, y, sog, cog, hdg, nav, L, B, dest, age, call] of d.s || []) {
+    for (const [mmsi, name, type, x, y, sog0, cog, hdg, nav, L, B, dest, age, call, stopSince = 0, place = '', flags = ''] of d.s || []) {
+      const gap = /gap/.test(flags), sog = gap || age > 300 ? 0 : sog0;   // never dead-reckon a ship we have lost
       const id = `a:${mmsi}`, len = L > 2 ? L : 0, kind0 = v0kind(id, type, len, name || '', sog, x, y), kind = kind0;
       const cr = ((cog ?? hdg ?? 0) * Math.PI) / 180, hr = hdg != null && hdg < 360 ? (hdg * Math.PI) / 180 : cr;
       const moving = sog > 0.4 && nav !== 1 && nav !== 5;
@@ -205,36 +207,18 @@ export function createShips(ctx) {
       const dims = { L: len || (kind === 'cargo' ? 70 : BOAT_KINDS[kind].L), B: B > 1 ? B : (len || BOAT_KINDS[kind].L) * 0.16 };
       if (!v || v.kind !== kind) { if (v) vessels.delete(id); v = vessel(id, { kind, x: nx, y: ny, hd: hr, src: 'ao vivo', col: kind === 'sail' || kind === 'motor' ? 0xffffff : 0xb8c4d6, ...dims }); }
       else { const j = Math.hypot(nx - v.x, ny - v.y); if (j > 1500) { v.x = nx; v.y = ny; v.ex = v.ey = 0; } else { v.ex = nx - v.x; v.ey = ny - v.y; } }
-      Object.assign(v, dims, { name: (name || '').trim(), mmsi, type, cog: cr, thd: hr, sog: moving ? sog : 0, nav, dest: (dest || '').replace(/@+/g, '').trim(), call, seen: now, ais: true, guess: !type && !len });
+      Object.assign(v, dims, { name: (name || '').trim(), mmsi, type, cog: cr, thd: hr, sog: moving ? sog : 0, nav, dest: (dest || '').replace(/@+/g, '').trim(), call, seen: now, ais: true, guess: !type && !len, stopSince, stopPlace: place, flags, age, sogR: sog0 });
       n++;
     }
     for (const [id, v] of vessels) if (v.ais && now - v.seen > 20 * 60) vessels.delete(id);
-    ais = { state: n ? 'live' : 'empty', n, t: Date.now() };
+    ais = { state: n ? 'live' : 'empty', n, t: Date.now(), src: d.src || 'direct', since: d.since || 0 };
   }
 
   // ─── illustrative traffic (one plan per day) ───
   function ambient() {
     const day = lisbon(), r = rng(day.date * 7 + 3);
     for (const id of [...vessels.keys()]) if (id.startsWith('i:')) vessels.delete(id);
-    for (const p of data.ports) {
-      const occ = { container: 0.85, cruise: day.date % 10000 > 400 && day.date % 10000 < 1130 ? 0.8 : 0.4, tanker: 0.55, bulk: 0.5, cargo: 0.45, service: 0.9 }[p.kind] ?? 0.4;
-      const quays = p.quays.map((q) => ({ q, len: Math.hypot(q[2] - q[0], q[3] - q[1]) })).sort((a, b) => b.len - a.len);
-      let used = 0;
-      for (const { q, len } of quays) {
-        if (used >= (p.kind === 'container' || p.kind === 'cruise' ? 2 : 1) || r() > occ) continue;
-        const kind = p.kind === 'service' ? 'tug' : p.kind === 'cargo' && r() < 0.3 ? 'container' : p.kind;
-        const want = { container: [170, 260], cruise: [230, 330], tanker: [90, 180], bulk: [140, 190], cargo: [85, 135], tug: [26, 32] }[kind];
-        const L = Math.min(len * 0.92, want[0] + r() * (want[1] - want[0]));
-        if (L < want[0] * 0.6) continue;
-        const B = kind === 'cruise' ? L * 0.125 : kind === 'tug' ? L * 0.36 : L * 0.155;
-        const [x0, y0, x1, y1, s] = q, ux = (x1 - x0) / len, uy = (y1 - y0) / len, nx = uy * s, ny = -ux * s;
-        const mid = (len - L) * (0.25 + r() * 0.5) + L / 2, fwd = r() < 0.5 ? 1 : -1;
-        const x = x0 + ux * mid + nx * (B / 2 + 2.5), y = y0 + uy * mid + ny * (B / 2 + 2.5);
-        if (riverAt(x, y).w < 0.3) continue;
-        vessel(`i:${p.name}:${used}`, { kind, x, y, hd: Math.atan2(ux * fwd, uy * fwd), L, B, moored: true, place: p.name.replace(/^Porto de Lisboa - /, ''), col: [0x1b2a44, 0x7a1f1f, 0x203b2a, 0x2a2a2e, 0x1d3f6e][Math.floor(r() * 5)] });
-        used++;
-      }
-    }
+    // (no stand-in ships at the port terminals: the big ships come only from AIS, which the always-on collector hears in full)
     // day boats: sailing yachts out of the marinas, a few motor boats; more at weekends and in a sailing breeze
     const daylight = day.sec > 8.5 * 3600 && day.sec < 19.5 * 3600;
     const breeze = wind.speed > 1.5 && wind.speed < 13 ? 1 : 0.3;
@@ -343,6 +327,7 @@ export function createShips(ctx) {
     const W = Math.min(NWAKE, wakes.length), A = waterUniforms.uWakeA.value, B = waterUniforms.uWakeB.value;
     for (let i = 0; i < W; i++) { const v = wakes[i][1]; A[i].set(v.x, v.y, Math.sin(v.hd), Math.cos(v.hd)); B[i].set(v.sog, v.L, v.B, v.run); }
     waterUniforms.uWakes.value = W;
+    drawTrail();
   }
   // a scheduled ferry is dropped while a live AIS passenger ship is within 500 m of where the timetable puts it, and an
   // illustrative ship at a quay is dropped while a real AIS ship lies at or near that berth (AIS coverage here is sparse,
@@ -351,8 +336,36 @@ export function createShips(ctx) {
     const live = [...vessels.values()].filter((v) => v.ais);
     for (const v of vessels.values()) {
       if (v.src === 'horário') v.hidden = live.some((a) => a.kind === 'ferry' && Math.hypot(a.x - v.x, a.y - v.y) < 500);
-      else if (v.id.startsWith('i:') && v.L > 40) v.hidden = live.some((a) => Math.hypot(a.x - v.x, a.y - v.y) < Math.max(200, v.L / 2 + 100));
     }
+  }
+
+  // ─── trail: where the ship on the card has been (last 24 h, from the collector), drawn on the water ───
+  const trailGeo = new THREE.BufferGeometry(), trailPos = new THREE.BufferAttribute(new Float32Array(3 * 2048), 3);
+  trailGeo.setAttribute('position', trailPos); trailGeo.setDrawRange(0, 0);
+  const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.9, depthWrite: false }));
+  trailLine.frustumCulled = false; trailLine.renderOrder = 2; group.add(trailLine);
+  const trail = { v: null, at: 0, pts: [], n: 0, t0: 0, shown: 0 };
+  function showTrail(v) {
+    trail.shown = performance.now();
+    if (trail.v === v && performance.now() - trail.at < 60000) return;
+    trail.v = v; trail.at = performance.now();
+    if (trail.pts.length && trail.mmsi !== v.mmsi) { trail.pts = []; trail.n = 0; }
+    trail.mmsi = v.mmsi;
+    fetch(`/api/ships?track=${v.mmsi}`).then((r) => r.json()).then((d) => {
+      if (trail.v !== v) return;
+      const a = d.trk || [], pts = [];
+      for (let i = 0; i + 2 < a.length; i += 3) pts.push(a[i + 1], a[i + 2]);
+      const step = Math.max(1, Math.ceil(pts.length / 2 / 2000));   // at most 2000 points
+      trail.pts = pts.filter((_, i) => Math.floor(i / 2) % step === 0); trail.t0 = a[0] || 0;
+    }).catch(() => {});
+  }
+  function drawTrail() {
+    const v = trail.v, live = v && vessels.get(v.id) === v && !v.hidden && performance.now() - trail.shown < 4000;
+    if (!live) { trailGeo.setDrawRange(0, 0); trail.n = 0; return; }
+    const P = trailPos.array, n = Math.min(trail.pts.length / 2, 2046);
+    for (let i = 0; i < n; i++) { P[i * 3] = trail.pts[i * 2]; P[i * 3 + 1] = waterY + 0.6; P[i * 3 + 2] = -trail.pts[i * 2 + 1]; }
+    P[n * 3] = v.x; P[n * 3 + 1] = waterY + 0.6; P[n * 3 + 2] = -v.y;   // joined to where it is now
+    trail.n = n + 1; trailPos.needsUpdate = true; trailGeo.setDrawRange(0, n ? n + 1 : 0);
   }
 
   function info(v) {
@@ -363,10 +376,20 @@ export function createShips(ctx) {
       return { icon: ICON, title: `${v.route.code} · ${v.from} → ${v.to}`, sub: `Transtejo Soflusa · ${v.route.name}`, lines, src: 'horário TTSL (GTFS) · posição estimada pelo horário', speedKnown: true };
     }
     if (v.ais) {
-      lines.push(sp);
+      showTrail(v);
+      const dur = (sec) => { const m = Math.round(sec / 60); return m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${Math.round(m / 1440)} dias`; };
+      const nowS = Date.now() / 1000;
+      if (v.stopSince) lines.push(`${v.stopPlace === 'fundeado' ? 'fundeado' : v.stopPlace ? 'atracado' : 'parado'} há ${dur(nowS - v.stopSince)}${v.stopPlace && v.stopPlace !== 'fundeado' ? ` · ${v.stopPlace}` : ''}`);
+      else lines.push(/gap/.test(v.flags || '') ? 'última posição conhecida' : sp);
       if (v.dest) lines.push(`destino: ${v.dest}`);
+      for (const f of (v.flags || '').split(' ').filter(Boolean)) {
+        const [k, sec] = f.split(':');
+        if (k === 'gap') lines.push(`⚠ sinal AIS perdido há ${dur(+sec)} (seguia a ${(v.sogR / 0.5144).toFixed(0)} nós; desligou o AIS ou está fora do alcance dos recetores)`);
+        if (k === 'loiter') lines.push(`⚠ a pairar há ${dur(+sec)} numa área pequena, longe de cais e marinas, sem declarar fundeio`);
+      }
+      if (trail.v === v && trail.n > 1) lines.push(`rasto: últimas ${dur(nowS - trail.t0)} (linha no rio)`);
       lines.push(v.guess ? 'tipo e dimensões ainda por receber (o AIS envia-os a cada ~6 min)' : `${Math.round(v.L)} × ${Math.round(v.B)} m`);
-      return { icon: ICON, title: v.name || `MMSI ${v.mmsi}`, sub: [NAME[v.kind], v.call].filter(Boolean).join(' · '), lines, src: 'ao vivo · AIS (aisstream.io)', speedKnown: true };
+      return { icon: ICON, title: v.name || `MMSI ${v.mmsi}`, sub: [NAME[v.kind], v.call].filter(Boolean).join(' · '), lines, src: ais.src === 'collector' ? 'ao vivo · AIS (aisstream.io, coletor contínuo)' : 'ao vivo · AIS (aisstream.io)', speedKnown: true };
     }
     lines.push(v.place ? `${sp} · ${v.place}` : sp, `${Math.round(v.L)} m`);
     return { icon: ICON, title: NAME[v.kind], sub: v.home ? `saiu de ${v.home}` : '', lines, src: 'ilustrativo · não é um barco real (sem dados AIS para ele)', speedKnown: true };

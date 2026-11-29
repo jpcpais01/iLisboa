@@ -57,8 +57,34 @@ function take(m) {
   st.t = now; mem.stat.set(mmsi, st);
 }
 
+// The always-on collector (pipeline/water/ais-collector.mjs, ais-collector Action) publishes a snapshot every minute as a
+// release asset: that is the main source (it hears every ship, also those alongside, and keeps tracks, dwell and anomalies).
+// The direct listen below is only the fallback while the collector isn't running.
+const REL = 'https://github.com/jpcpais01/iLisboa/releases/download/ais-live/';
+const col = (globalThis.__aisCol ??= { snap: null, at: 0, tracks: null, tat: 0 });
+async function asset(name) {
+  const r = await fetch(REL + name + '?t=' + Math.floor(Date.now() / 20000), { redirect: 'follow', signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`${name} ${r.status}`);
+  return r.json();
+}
+async function collector() {
+  if (Date.now() - col.at > 20000) { col.at = Date.now(); try { col.snap = await asset('ships.json'); } catch { /* keep the last good one */ } }
+  return col.snap && Date.now() / 1000 - col.snap.t < 300 ? col.snap : null;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json');
+  if (req.query?.track) {   // one ship's last 24 h: [t, x, y, …]
+    if (Date.now() - col.tat > 60000) { col.tat = Date.now(); try { col.tracks = await asset('tracks.json'); } catch { /* keep */ } }
+    res.setHeader('Cache-Control', 'public, s-maxage=60');
+    return res.status(200).send(JSON.stringify({ t: col.tracks?.t || 0, trk: col.tracks?.tracks?.[req.query.track] || [] }));
+  }
+  const snap = await collector();
+  if (snap) {
+    const now = Date.now() / 1000, d = Math.round(now - snap.t);
+    res.setHeader('Cache-Control', 'public, s-maxage=20, stale-while-revalidate=60');
+    return res.status(200).send(JSON.stringify({ t: Math.round(now), src: 'collector', since: snap.since, s: snap.s.map((r) => { const o = r.slice(); o[12] += d; return o; }) }));
+  }
   const key = process.env.AISSTREAM_KEY;
   if (!key) { res.setHeader('Cache-Control', 'public, s-maxage=300'); return res.status(200).send(JSON.stringify({ error: 'nokey' })); }
   mem.err = '';
