@@ -15,7 +15,7 @@ const urls = {
 };
 for (const [k, u] of Object.entries(urls)) {
   let s;
-  try { const r = await fetch(u, { signal: AbortSignal.timeout(30000), headers: { 'user-agent': 'ilisboa-data' } }); const t = await r.text(); s = `${r.status} ${r.headers.get('content-type')}\n${(k.includes('caps') ? t.replace(/<(Style|Dimension|BoundingBox|CRS|SRS|Format)[\\s\\S]*?<\\/\\1>/g,'') : t).slice(0, 60000)}`; }
+  try { const r = await fetch(u, { signal: AbortSignal.timeout(30000), headers: { 'user-agent': 'ilisboa-data' } }); const t = await r.text(); s = `${r.status} ${r.headers.get('content-type')}\n${(k.includes('caps') ? t.replace(/<(Style|Dimension|BoundingBox|CRS|SRS|Format)[\s\S]*?<\/\1>/g,'') : t).slice(0, 60000)}`; }
   catch (e) { s = `ERR ${e.message} ${e.cause?.code || ''}`; }
   fs.writeFileSync(`${out}/${k}.txt`, `${u}\n${s}\n`); console.log(k, s.slice(0, 120));
 }
