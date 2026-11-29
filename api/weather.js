@@ -5,6 +5,7 @@
 //  · now / hourly / daily: city-centre conditions and a 48 h forecast for the HUD.
 // Free sources, no key. Open-Meteo is free for non-commercial use (10k calls/day: this is ≤ 144×36 a day).
 import { fwd, BBOX, r1 } from './_lib/geo.js';
+import { airHandler } from './_lib/air.js';
 
 const NX = 7, NY = 5;
 const CUR = 'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,showers,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day';
@@ -15,6 +16,7 @@ const DIR8 = [null, 0, 45, 90, 135, 180, 225, 270, 315, 0];
 const timed = (url, ms = 9000) => fetch(url, { signal: AbortSignal.timeout(ms), headers: { 'user-agent': 'iLisboa diorama (weather layer)' } });
 
 export default async function handler(req, res) {
+  if (req.query?.kind === 'air') return airHandler(req, res);   // air quality (src/layers/air.js)
   res.setHeader('Content-Type', 'application/json');
   const lats = [], lons = [];
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
