@@ -6,7 +6,7 @@
 //         resume?: { token, results: [{ id, content, is_error? }] } }
 // Needs ANTHROPIC_API_KEY in the Vercel environment (never sent to the browser). ASSISTANT_MODEL overrides the model.
 import { createHash } from 'node:crypto';
-import { runAssistant, openTrail, DEFAULT_MODEL } from './_lib/assistant/agent.js';
+import { runAssistant, openTrail, DEFAULT_MODEL, GUIDES } from './_lib/assistant/agent.js';
 import { TOOL_DEFS } from './_lib/assistant/tools.js';
 import { makeGetter } from './_lib/assistant/data.js';
 
@@ -64,6 +64,7 @@ export default async function handler(req, res) {
   const s = body.state && typeof body.state === 'object' ? body.state : {};
   const state = {
     view: s.view && isFinite(+s.view.lat) ? { lat: +s.view.lat, lon: +s.view.lon, range: +s.view.range || 0 } : null,
+    guide: typeof s.guide === 'string' && GUIDES[s.guide] ? s.guide : null,
     hour: typeof s.hour === 'string' ? s.hour.slice(0, 5) : null, live: s.live !== false,
     selected: typeof s.selected === 'string' ? s.selected.slice(0, 120) : null,
     following: typeof s.following === 'string' ? s.following.slice(0, 120) : null,

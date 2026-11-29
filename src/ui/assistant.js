@@ -7,6 +7,7 @@
 // sent with each question, and when the model calls one the turn pauses, the tool runs here and the turn resumes.
 import { setLayer, listLayers, listAskTools, getAskTool, geo } from '../layers/registry.js';
 import { createLabels } from '../layers/labels.js';
+import { MASCOTS, regionAt } from './mascots.js';
 import './assistant.css';
 
 const PT = !/^en/i.test(navigator.language || 'pt');
@@ -24,20 +25,8 @@ const T = PT ? {
   off: "I'm still waking up: the assistant isn't configured on this site.", fail: 'I lost the thread. Try again?', retry: 'Try again', sources: 'Sources',
 };
 
-// the swallow, facing left (toward the city): glazed navy back, white belly, terracotta throat, amber beak
-export const BIRD = `<svg class="alf-svg" viewBox="0 0 72 64" aria-hidden="true">
-  <path class="tail" d="M44 35 C52 33 60 27 69 21 C64 30 62 33 59 36 C63 37 66 39 70 43 C61 43 52 42 44 40 Z"/>
-  <g class="wing-b"><path d="M34 30 C42 18 52 13 62 12 C56 20 49 28 40 34 Z"/></g>
-  <path class="body" d="M10 29 C10 19 17 13 25 13 C32 13 36 18 37 23 C42 24 47 28 49 34 C50 41 43 47 32 47 C20 47 10 40 10 29 Z"/>
-  <path class="belly" d="M14 35 C18 43 26 46 34 45.6 C41 45.2 46 42 47 37 C41 41 33 42 25 40 C20 39 16 37 14 35 Z"/>
-  <path class="throat" d="M11.5 31 C12.5 35 15.5 37 19 37.4 C17.8 34.6 16.6 32.4 15.8 30.4 Z"/>
-  <path class="beak" d="M11 26.4 L3.6 28.6 L11.2 30.4 Z"/>
-  <ellipse class="blush" cx="21.5" cy="31.5" rx="2.6" ry="1.5"/>
-  <circle class="eye-w" cx="18.6" cy="24.2" r="3.6"/><circle class="eye" cx="18.2" cy="24.4" r="2.3"/><circle class="glint" cx="17.4" cy="23.5" r="0.85"/>
-  <g class="wing"><path d="M27 29 C33 25 42 25 50 29 C56 32 59 35 61 39 C53 38 45 38 38 37 C32 36 28 33 27 29 Z"/><path class="feather" d="M38 31.5 C44 31.5 50 33.5 55 36.5"/></g>
-  <path class="shine" d="M17 16.5 C20.5 14.6 25 14.6 28 16.4"/><path class="shine s2" d="M38 26.5 C41 27.3 44 29 46 31.4"/>
-  <path class="foot" d="M27 46.5 v3.6 M32 46.6 v3.6"/>
-</svg>`;
+// the guide's look comes from the region being viewed: Lisbon's ceramic swallow, or a neighbour's mascot (./mascots.js)
+export const BIRD = MASCOTS.lisboa.svg;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // tiny, safe markdown: paragraphs, - lists, 1. lists, **bold**, *italic*, `code`, [text](https://…)
@@ -72,7 +61,7 @@ export function initAssistant({ camera, controls, canvas = document.querySelecto
         <button type="submit" class="alf-send" aria-label="${T.send}"><svg viewBox="0 0 24 24"><path d="M5 12h12M12 6l6 6-6 6"/></svg></button></form>
     </section>
     <button type="button" class="alf-peek" hidden></button>
-    <div class="alf-bird">${BIRD}</div>`;
+    <div class="alf-bird"><div class="alf-who">${BIRD}</div></div>`;
   document.body.appendChild(root);
   const $ = (s) => root.querySelector(s);
   const nest = $('.alf-nest'), panel = $('.alf-panel'), log = $('.alf-log'), form = $('.alf-form'), ta = $('textarea'), bird = $('.alf-bird'), peek = $('.alf-peek');
@@ -87,7 +76,7 @@ export function initAssistant({ camera, controls, canvas = document.querySelecto
   }
   function render() {
     log.innerHTML = '';
-    bubble('a', md(T.hello), 'hello');
+    bubble('a', md(who().hello), 'hello');
     for (const m of msgs) bubble(m.role === 'user' ? 'u' : 'a', m.role === 'user' ? `<p>${esc(m.content)}</p>` : md(m.content) + (m.sources?.length ? srcs(m.sources) : ''));
     if (!msgs.length) {
       const t = document.createElement('div'); t.className = 'alf-tips';
@@ -209,10 +198,11 @@ export function initAssistant({ camera, controls, canvas = document.querySelecto
 
   // ─── what the viewer is doing, for "aqui" questions ───
   function state() {
-    const t = controls.target, [lat, lon] = toLatLon(t.x, -t.z);
+    const t = controls.target, g = viewPoint(), [lat, lon] = toLatLon(g.x, g.y);
     const f = live.following;
     return {
-      view: { lat, lon, range: Math.round(camera.position.distanceTo(t)) },
+      view: { lat, lon, range: Math.round(Math.hypot(camera.position.x - g.x, camera.position.z + g.y, camera.position.y - g.z) || camera.position.distanceTo(t)) },
+      guide: region,
       live: hud.live(), hour: hud.live() ? null : hhmm(hud.hour()),
       selected: marks.selected?.name || null, following: f ? `${f.key} ${f.id}` : null,
       layers: listLayers().filter((l) => l.on).map((l) => l.id), lang: navigator.language || 'pt-PT',
@@ -258,6 +248,59 @@ export function initAssistant({ camera, controls, canvas = document.querySelecto
   const toLatLon = (x, y) => [lat0 + y / mLat, lon0 + x / mLon].map((v) => Math.round(v * 1e5) / 1e5);
   geo.toLatLon = toLatLon; geo.toLocal = (lat, lon) => { const v = ll(lat, lon); return [v.x, -v.z]; };
   const hhmm = (h) => { const H = Math.floor(h), M = Math.round((h - H) * 60); return `${String(H % 24).padStart(2, '0')}:${String(M % 60).padStart(2, '0')}`; };
+
+  // ─── the guide changes with the region in view ───
+  // The spot that matters is where the centre of the screen meets the ground (not the point under the camera: a
+  // tilted view from Lisbon can be looking at Almada). March the view ray down onto the terrain; looking at the
+  // horizon, take the ground ~25 km out along it. A region must hold for a moment before the mascot swaps, and
+  // regionAt() keeps borders sticky, so sweeping the view never makes it flicker.
+  const ray = { x: 0, y: 0, z: 0 };
+  function viewPoint() {
+    const c = camera.position, t = controls.target, gz = (x, y) => live.ground?.at?.(x, y) ?? 0;
+    let dx = t.x - c.x, dy = -(t.z - c.z), dz = t.y - c.y; const n = Math.hypot(dx, dy, dz) || 1; dx /= n; dy /= n; dz /= n;
+    const cx = c.x, cy = -c.z, cz = c.y, far = 25000;
+    let prev = 0, hit = -1;
+    for (let s = 40; s <= far; s *= 1.18) { if (cz + dz * s <= gz(cx + dx * s, cy + dy * s)) { hit = s; break; } prev = s; }
+    if (hit < 0) { const s = dz < 0 ? Math.min(far, -cz / dz) : far; ray.x = cx + dx * s; ray.y = cy + dy * s; ray.z = 0; return ray; }
+    for (let i = 0; i < 10; i++) { const m = (prev + hit) / 2; if (cz + dz * m <= gz(cx + dx * m, cy + dy * m)) hit = m; else prev = m; }
+    ray.x = cx + dx * hit; ray.y = cy + dy * hit; ray.z = cz + dz * hit; return ray;
+  }
+  let region = 'lisboa', want = null, wantT = 0, swapping = null;
+  const who = () => MASCOTS[region][PT ? 'pt' : 'en'];
+  const nameEl = $('.alf-name b'), subEl = $('.alf-name small'), whoEl = $('.alf-who');
+  function label() {
+    const w = who(); nameEl.textContent = w.name; subEl.textContent = w.sub;
+    panel.setAttribute('aria-label', w.name); nest.setAttribute('aria-label', PT ? `Falar com: ${w.name}` : `Talk to ${w.name}`);
+    const h = log.querySelector('.alf-m.hello'); if (h) h.innerHTML = md(w.hello);
+  }
+  function swapTo(id, instant) {
+    if (id === region) return;
+    region = id; root.dataset.guide = id;
+    if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) { whoEl.innerHTML = MASCOTS[id].svg; label(); return; }
+    swapping?.cancel();
+    // the old one spins away into a little burst of glaze, the new one pops out of it
+    const poof = document.createElement('i'); poof.className = 'alf-poof'; bird.appendChild(poof);
+    poof.animate([{ transform: 'translate(-50%,-50%) scale(0.3)', opacity: 0.9 }, { transform: 'translate(-50%,-50%) scale(1.5)', opacity: 0 }], { duration: 520, delay: 160, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => poof.remove();
+    swapping = whoEl.animate([{ transform: 'scale(1) rotate(0)', opacity: 1 }, { transform: 'scale(0.15) rotate(-35deg)', opacity: 0 }], { duration: 200, easing: 'cubic-bezier(.5,0,.9,.4)' });
+    swapping.onfinish = () => {
+      whoEl.innerHTML = MASCOTS[region].svg; label();
+      swapping = whoEl.animate([
+        { transform: 'scale(0.2) rotate(20deg)', opacity: 0 }, { transform: 'scale(1.18) rotate(-4deg)', opacity: 1, offset: 0.6 },
+        { transform: 'scaleX(1.06) scaleY(0.92)', offset: 0.8 }, { transform: 'scale(1) rotate(0)', opacity: 1 },
+      ], { duration: 460, easing: 'cubic-bezier(.3,.7,.4,1)' });
+      swapping.onfinish = () => { swapping = null; };
+    };
+  }
+  function watchRegion(first) {
+    if (document.hidden) return;
+    const g = viewPoint(), [lat, lon] = toLatLon(g.x, g.y), id = regionAt(lat, lon, region);
+    if (first) { swapTo(id, true); return; }
+    if (id === region) { want = null; return; }
+    const now = performance.now();
+    if (want !== id) { want = id; wantT = now; return; }
+    if (now - wantT > 650 && !flying) { want = null; swapTo(id); }
+  }
+  label(); watchRegion(true); setInterval(watchRegion, 250);
 
   // ─── actions the assistant asks for ───
   const SCALE = { street: 350, neighbourhood: 1100, city: 4200 };
@@ -337,5 +380,5 @@ export function initAssistant({ camera, controls, canvas = document.querySelecto
     } finally { busy = false; ctl = null; root.classList.remove('busy'); }
   }
 
-  return { open: () => setOpen(true), close: () => setOpen(false), ask: (q) => { setOpen(true); setTimeout(() => ask(q), 500); }, get isOpen() { return open; } };
+  return { get guide() { return region; }, setGuide: (id) => { if (MASCOTS[id]) swapTo(id); }, open: () => setOpen(true), close: () => setOpen(false), ask: (q) => { setOpen(true); setTimeout(() => ask(q), 500); }, get isOpen() { return open; } };
 }
