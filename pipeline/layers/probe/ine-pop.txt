@@ -1,3 +1,2 @@
-200 null 0 bytes
+ERR fetch failed
 https://www.ine.pt/ine/json_indicador/pindica.jsp?op=2&varcd=0011609&Dim1=S7A2021&lang=PT
-
