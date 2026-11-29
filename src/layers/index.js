@@ -11,6 +11,7 @@ import { createWind } from './wind.js';
 import { createRain } from './rain.js';
 import { createRegions } from './freguesias.js';
 import { createPlaces } from './places.js';
+import { initEmergency } from '../analysis/emergency.js';
 
 const ICON = {
   temp: '<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 11v6"/>',
@@ -44,6 +45,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   reg('nomes', 'Nomes', 'city', ICON.names, places);
   reg('freguesias', 'Freguesias', 'city', ICON.frg, regions.freguesias, { about: 'Parish (freguesia) and municipality borders with their names' });
   reg('densidade', 'Densidade', 'city', ICON.dens, regions.densidade, { exclusive: 'map', about: 'Population density per parish (INE Census 2021) as a colour map with values' });
+  const emg = initEmergency({ scene, ground, camera, canvas, bounds, mobile, card, invalidate });   // Análise: Emergência
   weather.on(() => { for (const k in h) h[k].refresh(); });
 
   // the sky's clouds follow the real cloud cover: now when the clock is live, the forecast hour when the slider is moved
@@ -78,7 +80,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
       }
       if (temp.tick()) h.temperatura.refresh();
       if (hum.tick()) h.humidade.refresh();
-      wind.update(dt); rain.update(dt); regions.update(); places.update(now);
+      wind.update(dt); rain.update(dt); regions.update(); places.update(now); emg.update();
       for (const l of Object.values(labels)) l.update();
       if (now - st > 3000) { st = now; h.chuva.refresh(); h.vento.refresh(); }
     },
