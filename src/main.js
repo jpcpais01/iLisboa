@@ -655,6 +655,7 @@ async function load(tile, mode) {
     if (tile.gen !== gen || tile.state === 0) { drop(obj); return; }   // (dropped while it waited its turn)
     const parts = SUBTRI && workers.length ? await orderParts(tile, obj) : null;
     if (tile.gen !== gen || tile.state === 0) { drop(obj); return; }
+    if (WARMADD) { await warm(obj); obj.userData.warmed = true; if (tile.gen !== gen || tile.state === 0) { drop(obj); return; } }
     if (tile.obj) { scene.remove(tile.obj); drop(tile.obj); }
     tile.obj = obj; scene.add(still(obj));
     if (parts) { subParts.push(...parts); subDraw(); }
@@ -1129,7 +1130,20 @@ const invalidate = (shadow = false) => { needRender = Math.max(needRender, 2); i
 // the clock: Lisbon's real time and date by default (the HUD keeps it ticking); the slider picks any hour of today. ?t=hour pins it.
 const hud = initHud({ onTime: (h, now, d) => { sunDay = d.doy; sunUtc = d.offset; setTime(h, now); }, onWeather: (fx) => { wxTarget = fx; } }); window.__hud = hud;
 initDock();
-{ const add = scene.add.bind(scene), remove = scene.remove.bind(scene); scene.add = (...o) => { invalidate(true); return add(...o); }; scene.remove = (...o) => { invalidate(true); return remove(...o); }; }
+// Shaders compile in the background before anything first draws with them (?warmadd=0: off). A program compiled at first draw
+// blocks the page until the driver is done: on Windows (ANGLE → D3D) the building, ground and water shaders take from a few
+// hundred ms to seconds each, which was most of the first minute's freezes. A new tile waits for its programs before it goes
+// on screen (its far block stands meanwhile); anything else added with a program not yet built stays off every layer (so it is
+// not drawn) until the driver has it. KHR_parallel_shader_compile does the work off the page's thread.
+const WARMADD = (renderer.extensions.has('KHR_parallel_shader_compile') || Q.has('warm')) && Q.get('warmadd') !== '0';   // (?warm: run it anyway, for checks)
+const needsProgram = (x) => { let n = false; x.traverse((m) => { if (n || !(m.isMesh || m.isPoints || m.isLine || m.isSprite) || !m.material) return; for (const mat of [].concat(m.material)) if (!renderer.properties.get(mat).currentProgram) { n = true; break; } }); return n; };
+const warm = (x) => (WARMADD && needsProgram(x) ? renderer.compileAsync(x, camera, scene).catch(() => {}) : Promise.resolve());
+function gate(x) {
+  if (!WARMADD || x.userData.warmed || !needsProgram(x)) return;
+  const masks = []; x.traverse((m) => { masks.push([m, m.layers.mask]); m.layers.mask = 0; });
+  renderer.compileAsync(x, camera, scene).catch(() => {}).finally(() => { for (const [m, k] of masks) m.layers.mask |= k; invalidate(); });
+}
+{ const add = scene.add.bind(scene), remove = scene.remove.bind(scene); scene.add = (...o) => { invalidate(true); const r = add(...o); for (const x of o) gate(x); return r; }; scene.remove = (...o) => { invalidate(true); return remove(...o); }; }
 
 // ─── camera: shareable view in the URL hash, else a postcard intro from the river ───
 const ll = (lat, lon) => { // same local tangent plane as the pipeline
