@@ -1,4 +1,4 @@
-200 text/plain; charset=UTF-8 417429 bytes
+200 text/plain; charset=UTF-8 418978 bytes
 https://api.ipma.pt/open-data/observation/meteorology/stations/obs-surface.geojson
 
 {
@@ -14,17 +14,17 @@ https://api.ipma.pt/open-data/observation/meteorology/stations/obs-surface.geojs
             }, 
             "type": "Feature", 
             "properties": {
-                "intensidadeVentoKM": 11.2, 
-                "temperatura": 15.4, 
+                "intensidadeVentoKM": 20.5, 
+                "temperatura": 16.0, 
                 "idEstacao": 1200501, 
-                "pressao": 1025.9, 
-                "humidade": 69.0, 
+                "pressao": 1025.7, 
+                "humidade": 66.0, 
                 "localEstacao": "Flores (Aeroporto)", 
                 "precAcumulada": 0.0, 
                 "idDireccVento": 5, 
                 "radiacao": 0.0, 
-                "time": "2026-11-29T01:00:00", 
-                "intensidadeVento": 3.1, 
+                "time": "2026-11-29T02:00:00", 
+                "intensidadeVento": 5.7, 
                 "descDirVento": "S"
             }
         }, 
@@ -38,17 +38,17 @@ https://api.ipma.pt/open-data/observation/meteorology/stations/obs-surface.geojs
             }, 
             "type": "Feature", 
             "properties": {
-                "intensidadeVentoKM": 16.2, 
-                "temperatura": 16.1, 
+                "intensidadeVentoKM": 18.0, 
+                "temperatura": 16.6, 
                 "idEstacao": 1200502, 
-                "pressao": 1025.7, 
-                "humidade": 69.0, 
+                "pressao": 1025.6, 
+                "humidade": 67.0, 
                 "localEstacao": "Corvo (Aer\u00f3dromo)", 
                 "precAcumulada": 0.0, 
                 "idDireccVento": 6, 
                 "radiacao": 0.0, 
-                "time": "2026-11-29T01:00:00", 
-                "intensidadeVento": 4.5, 
+                "time": "2026-11-29T02:00:00", 
+                "intensidadeVento": 5.0, 
                 "descDirVento": "SW"
             }
         }, 
@@ -62,18 +62,18 @@ https://api.ipma.pt/open-data/observation/meteorology/stations/obs-surface.geojs
             }, 
             "type": "Feature", 
             "properties": {
-                "intensidadeVentoKM": 10.1, 
-                "temperatura": 12.2, 
+                "intensidadeVentoKM": 9.0, 
+                "temperatura": 13.4, 
                 "idEstacao": 1200504, 
-                "pressao": 1028.5, 
-                "humidade": 75.0, 
+                "pressao": 1028.2, 
+                "humidade": 68.0, 
                 "localEstacao": "Pico (Aer\u00f3dromo)", 
                 "precAcumulada": 0.0, 
-                "idDireccVento": 6, 
+                "idDireccVento": 5, 
                 "radiacao": 0.0, 
-                "time": "2026-11-29T01:00:00", 
-                "intensidadeVento": 2.8, 
-                "descDirVento": "SW"
+                "time": "2026-11-29T02:00:00", 
+                "intensidadeVento": 2.5, 
+                "descDirVento": "S"
             }
         }, 
         {
@@ -86,17 +86,17 @@ https://api.ipma.pt/open-data/observation/meteorology/stations/obs-surface.geojs
             }, 
             "type": "Feature", 
             "properties": {
-                "intensidadeVentoKM": 13.3, 
-                "temperatura": 15.5, 
+                "intensidadeVentoKM": 14.4, 
+                "temperatura": 15.6, 
                 "idEstacao": 1200505, 
-                "pressao": 1028.7, 
+                "pressao": 1028.2, 
                 "humidade": 64.0, 
                 "localEstacao": "Horta / Aeroporto", 
                 "precAcumulada": 0.0, 
                 "idDireccVento": 6, 
                 "radiacao": -99.0, 
-                "time": "2026-11-29T01:00:00", 
-                "intensidadeVento": 3.7, 
+                "time": "2026-11-29T02:00:00", 
+                "intensidadeVento": 4.0, 
                 "descDirVento": "SW"
             }
         }, 
@@ -110,17 +110,17 @@ https://api.ipma.pt/open-data/observation/meteorology/stations/obs-surface.geojs
             }, 
             "type": "Feature", 
             "properties": {
-                "intensidadeVentoKM": 8.3, 
-                "temperatura": 15.2, 
+                "intensidadeVentoKM": 10.4, 
+                "temperatura": 15.3, 
                 "idEstacao": 1200506, 
-                "pressao": 1029.0, 
+                "pressao": 1028.5, 
                 "humidade": 67.0, 
                 "localEstacao": "Horta (Obs. Pr\u00edncipe Alberto M\u00f3naco)", 
                 "precAcumulada": 0.0, 
                 "idDireccVento": 6, 
                 "radiacao": 0.0, 
-                "time": "2026-11-29T01:00:00", 
-                "intensidadeVento": 2.3, 
+                "time": "2026-11-29T02:00:00", 
+                "intensidadeVento": 2.9, 
                 "descDirVento": "SW"
             }
         }, 
@@ -134,17 +134,17 @@ https://api.ipma.pt/open-data/observation/meteorology/stations/obs-surface.geojs
             }, 
             "type": "Feature", 
             "properties": {
-                "intensidadeVentoKM": 10.8, 
-                "temperatura": 14.0, 
+                "intensidadeVentoKM": 10.4, 
+                "temperatura": 14.6, 
                 "idEstacao": 1200507, 
-                "pressao": 1028.4, 
-                "humidade": 69.0, 
+                "pressao": 1028.1, 
+                "humidade": 67.0, 
                 "localEstacao": "Graciosa (Aer\u00f3dromo)", 
                 "precAcumulada": 0.0, 
                 "idDireccVento": 5, 
                 "radiacao": 0.0, 
-                "time": "2026-11-29T01:00:00", 
-                "intensidadeVento": 3.0, 
+                "time": "2026-11-29T02:00:00", 
+                "intensidadeVento": 2.9, 
                 "descDirVento": "S"
             }
         }, 
@@ -158,18 +158,18 @@ https://api.ipma.pt/open-data/observation/meteorology/stations/obs-surface.geojs
             }, 
             "type": "Feature", 
             "properties": {
-                "intensidadeVentoKM": 6.5, 
-                "temperatura": 13.6, 
+                "intensidadeVentoKM": 7.9, 
+                "temperatura": 14.7, 
                 "idEstacao": 1200510, 
-                "pressao": 1028.7, 
-                "humidade": 76.0, 
+                "pressao": 1028.4, 
+                "humidade": 67.0, 
                 "localEstacao": "S\u00e3o Jorge", 
                 "precAcumulada": 0.0, 
-                "idDireccVento": 4, 
+                "idDireccVento": 6, 
                 "radiacao": 0.0, 
-                "time": "2026-11-29T01:00:00", 
-                "intensidadeVento": 1.8, 
-                "descDirVento": "SE"
+                "time": "2026-11-29T02:00:00", 
+                "intensidadeVento": 2.2, 
+                "descDirVento": "SW"
             }
         }, 
         {
@@ -182,10 +182,10 @@ https://api.ipma.pt/open-data/observation/meteorology/stations/obs-surface.geojs
             }, 
             "type": "Feature", 
             "properties": {
-                "intensidadeVentoKM": 6.5, 
-                "temperatura": 14.1, 
+                "intensidadeVentoKM": 10.8, 
+                "temperatura": 14.5, 
                 "idEstacao": 1200511, 
-                "pressao": 1029.9, 
-                "humidade": 68.0, 
+                "pressao": 1029.6, 
+                "humidade": 67.0, 
                 "localEstacao": "Angra do Hero\u00edsmo", 
                 "precAcumulada": 0.0, 

@@ -1,4 +1,4 @@
-200 application/json 1054365 bytes
+200 application/json 1054960 bytes
 https://api.ipma.pt/open-data/observation/meteorology/stations/observations.json
 
 {
@@ -144,6 +144,16 @@ https://api.ipma.pt/open-data/observation/meteorology/stations/observations.json
    "humidade": 99.0, 
    "pressao": -99.0
   }, 
+  "1210864": {
+   "intensidadeVentoKM": 0.7, 
+   "temperatura": 8.2, 
+   "radiacao": 427.3, 
+   "idDireccVento": 6, 
+   "precAcumulada": 0.0, 
+   "intensidadeVento": 0.2, 
+   "humidade": 99.0, 
+   "pressao": -99.0
+  }, 
   "1210632": {
    "intensidadeVentoKM": 0.0, 
    "temperatura": 10.7, 
@@ -261,14 +271,4 @@ https://api.ipma.pt/open-data/observation/meteorology/stations/observations.json
    "radiacao": -99.0, 
    "idDireccVento": 0, 
    "precAcumulada": 0.6, 
-   "intensidadeVento": -99.0, 
-   "humidade": 100.0, 
-   "pressao": -99.0
-  }, 
-  "1210975": {
-   "intensidadeVentoKM": -99.0, 
-   "temperatura": 12.6, 
-   "radiacao": 0.0, 
-   "idDireccVento": 0, 
-   "precAcumulada": 0.0, 
-   "inte
+   "intensid
