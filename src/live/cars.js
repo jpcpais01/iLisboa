@@ -117,16 +117,31 @@ export function createCars(ctx) {
   }
   const fract = (x) => x - Math.floor(x);
 
-  function relSpeed(e, dir) {
+  function relSpeed0(e, dir) {
     const I = info[e], r = I.r[dir];
     if (Number.isFinite(r)) return Math.max(0.06, r);
     return Math.max(0.08, 1 - Math.min(0.92, pModel * I.sens * 0.75 * liveK));
   }
+  // a "what if" scenario (src/infra, the cascade simulator): closed streets carry no cars; streets that take diverted
+  // traffic carry more and slow down (BPR volume–delay: the street's congestion now, read as a volume/capacity ratio,
+  // scaled by the extra flow); dark traffic lights slow a street. Without one, everything is exactly as before.
+  let scen = null;   // { closed: Set<edge>, load: Float32Array(2E) flow multiplier, slow: Float32Array(E) speed factor }
+  const bprX = (r) => Math.pow(Math.max(0, 1 / Math.max(0.06, r) - 1) / 0.15, 0.25);
+  function relSpeed(e, dir) {
+    const r = relSpeed0(e, dir);
+    if (!scen) return r;
+    let v = r;
+    const m = scen.load ? scen.load[e * 2 + dir] : 1;
+    if (m > 1.001) { const x = Math.max(0.45, bprX(r)) * m; v = 1 / (1 + 0.15 * x ** 4); }
+    if (scen.slow) v *= scen.slow[e] || 1;
+    return Math.max(0.05, Math.min(r, v));
+  }
+  const loadOf = (e, dir) => (scen?.load ? Math.max(0, scen.load[e * 2 + dir]) : 1);
   const laneSpeed = (e, dir) => FREE[info[e].cls] * relSpeed(e, dir);
   // vehicles per km per lane on edge e in direction dir (fundamental diagram)
   function density(e, dir) {
     const I = info[e], r = relSpeed(e, dir), v = FREE[I.cls] * 3.6 * r;
-    const kFree = (QMAX[I.cls] * demand * (0.75 + 0.5 * I.seed)) / Math.max(5, v);
+    const kFree = (QMAX[I.cls] * demand * (0.75 + 0.5 * I.seed) * loadOf(e, dir)) / Math.max(5, v);
     const kCong = KJAM * Math.max(0, 0.82 - r) / 0.82;
     return Math.min(KJAM, Math.max(kFree, kCong));
   }
@@ -162,7 +177,7 @@ export function createCars(ctx) {
     let want = 0;
     const cand = [];
     for (let e = 0; e < info.length; e++) {
-      const I = info[e]; if (!I) continue;
+      const I = info[e]; if (!I || scen?.closed?.has(e)) continue;
       const dx = I.mid[0] - cp.x, dy = I.mid[1] + cp.z, dd = Math.hypot(dx, dy);
       if (dd - I.rad > R) continue;
       const gz = ground.at(I.mid[0], I.mid[1]);
@@ -372,6 +387,12 @@ export function createCars(ctx) {
     get source() { return source; },
     get liveK() { return liveK; },
     get stats() { return { ...dbg, shown, total, source, liveK: +liveK.toFixed(2), matching }; },
+    // for the cascade simulator (src/infra): current speed (m/s) and hourly flow (vehicles/h, all lanes) of a street
+    // in one direction (dir 0 = a→b), and the scenario hook (null clears it)
+    get ready() { return !!(net && info); },
+    speedOf: (e, dir) => (info?.[e] ? FREE[info[e].cls] * relSpeed0(e, dir) : 0),
+    flowOf: (e, dir) => { const I = info?.[e]; if (!I || (dir && net.edges[e].oneway)) return 0; return QMAX[I.cls] * demand * (0.75 + 0.5 * I.seed) * I.nl * Math.min(1, relSpeed0(e, dir) / 0.5); },
+    setScenario(s) { scen = s; lastActive = -1e9; for (const l of lanes.values()) l.v = laneSpeed(l.e, l.dir); },
     // tap a car: its street, its speed and what the live feed says about that street
     pickables() {
       const out = [];

@@ -1,0 +1,96 @@
+/* Infraestrutura: legend chips, the asset card, the cascade panel */
+.inf-legend { min-width: 230px; }
+.inf-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.inf-chips button { display: inline-flex; align-items: center; gap: 4px; font: 600 10.5px/1 system-ui, sans-serif; color: var(--ink); background: transparent;
+  border: 1px solid var(--line); border-radius: 999px; padding: 5px 7px; cursor: pointer; pointer-events: auto; }
+.inf-chips button i { width: 7px; height: 7px; border-radius: 50%; }
+.inf-chips button[aria-checked="false"] { opacity: 0.45; }
+.inf-chips button[aria-checked="false"] i { background: transparent !important; box-shadow: inset 0 0 0 1px var(--muted); }
+.inf-kv { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 1px; color: var(--ink); font-weight: 600; }
+.inf-kv span { display: inline-flex; align-items: center; gap: 3px; }
+.inf-kv i { width: 12px; height: 3px; border-radius: 2px; }
+.inf-kv .cb i { background: repeating-linear-gradient(90deg, var(--muted) 0 3px, transparent 3px 5px); }
+.inf-sim-open { pointer-events: auto; margin: 3px 0 1px; padding: 7px 10px; border: 0; border-radius: 999px; background: var(--terracotta); color: #fff; font: 650 12px/1 system-ui, sans-serif; cursor: pointer; }
+
+.maplabel.inf { font-size: 10.5px; font-weight: 650; }
+.maplabel.inf.fail { background: #1b1b1d; color: #ffd9d2; }
+
+.inf-card, .inf-sim {
+  position: fixed; z-index: 5; color: var(--ink); background: var(--glass); border: 1px solid var(--line); border-radius: 18px;
+  backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 12px 40px rgba(40, 30, 20, 0.2);
+  font: 13px/1.35 system-ui, -apple-system, sans-serif;
+}
+.inf-card { left: max(16px, env(safe-area-inset-left)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px); width: min(370px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 200px)); overflow: auto; padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 4px; animation: inf-in 0.3s cubic-bezier(.2, .8, .2, 1); }
+.inf-card[hidden], .inf-sim[hidden] { display: none; }
+@keyframes inf-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.inf-card .ti { font-size: 16px; padding-right: 22px; }
+.inf-card small { color: var(--muted); font-size: 12px; }
+.inf-card .x, .inf-sim .x { position: absolute; top: 6px; right: 10px; border: 0; background: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+.inf-card dl { margin: 6px 0 2px; display: flex; flex-direction: column; gap: 5px; }
+.inf-card dl div { display: grid; grid-template-columns: 112px 1fr; gap: 8px; }
+.inf-card dt { color: var(--muted); font-size: 11.5px; }
+.inf-card dd { margin: 0; font-size: 12.5px; }
+.inf-card dl div.warn dd { color: #b3401f; font-weight: 600; }
+.inf-card dl div.ok dd { color: #2b7a3d; }
+.inf-card dl div.note { grid-template-columns: 1fr; }
+.inf-card dl div.note dd { color: var(--muted); font-size: 11.5px; }
+body.night .inf-card dl div.warn dd { color: #ffab8f; }
+body.night .inf-card dl div.ok dd { color: #8fd69e; }
+.inf-card .nt { margin: 2px 0; font-size: 11px; color: var(--muted); }
+.inf-card .acts { display: flex; gap: 6px; margin-top: 4px; }
+.inf-card .go { border: 0; border-radius: 999px; padding: 8px 14px; background: #1d1d20; color: #ffe08a; font: 650 13px/1 system-ui, sans-serif; cursor: pointer; }
+.inf-card em { font-style: normal; font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+/* the cascade panel: right side on a computer, a bottom sheet on a phone; the legend folds away while it's open */
+body.inf-sim-on .dock .inf-legend { display: none !important; }
+.inf-sim { right: max(12px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 120px); width: 380px;
+  max-height: calc(100vh - 210px); display: flex; flex-direction: column; overflow: hidden; animation: inf-in 0.3s cubic-bezier(.2, .8, .2, 1); }
+.inf-sim header { padding: 12px 40px 6px 14px; font-size: 15px; }
+.inf-sim header b::before { content: '⚡ '; }
+.inf-sim .fails { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 14px; }
+.inf-sim .chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 4px 4px 9px; border-radius: 999px; background: #1d1d20; color: #fff; font-size: 12px; font-weight: 600; max-width: 100%; }
+.inf-sim .chip i { font-style: normal; }
+.inf-sim .chip button { border: 0; background: rgba(255, 255, 255, 0.16); color: #fff; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; line-height: 1; }
+.inf-sim .fails .clear { border: 0; background: none; color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: underline; }
+.inf-sim .add { display: flex; gap: 6px; padding: 8px 14px 4px; }
+.inf-sim .add input { flex: 1; min-width: 0; padding: 8px 11px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.55); color: var(--ink); font: inherit; }
+body.night .inf-sim .add input { background: rgba(0, 0, 0, 0.25); }
+.inf-sim .add .tap { flex: none; border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 0 10px; font: 600 12px/1 system-ui, sans-serif; cursor: pointer; }
+.inf-sim .add .tap.on { background: #1d1d20; color: #ffe08a; border-color: transparent; }
+.inf-sim .sugg { list-style: none; margin: 0 14px 4px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.5); max-height: 230px; overflow: auto; }
+body.night .inf-sim .sugg { background: rgba(0, 0, 0, 0.25); }
+.inf-sim .sugg button { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; border: 0; background: none; color: var(--ink); padding: 6px 8px; border-radius: 8px; font: inherit; cursor: pointer; }
+.inf-sim .sugg button:hover { background: rgba(0, 0, 0, 0.06); }
+.inf-sim .sugg i { font-style: normal; width: 18px; text-align: center; }
+.inf-sim .sugg span { display: flex; flex-direction: column; }
+.inf-sim .sugg small { color: var(--muted); font-size: 11px; }
+.inf-sim .sugg .none { padding: 6px 8px; color: var(--muted); }
+.inf-sim .tl { display: grid; grid-template-columns: 30px 1fr; gap: 0 8px; align-items: center; padding: 6px 14px 2px; }
+.inf-sim .tl .play { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--terracotta); color: #fff; cursor: pointer; font-size: 12px; }
+.inf-sim .tl input { width: 100%; accent-color: var(--terracotta); }
+.inf-sim .tl .ticks { grid-column: 2; display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted); margin-top: -2px; }
+.inf-sim .out { overflow: auto; padding: 4px 14px 6px; flex: 1; min-height: 60px; }
+.inf-sim .hint { color: var(--muted); font-size: 12.5px; }
+.inf-sim .when { margin: 2px 0 6px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+.inf-sim .imp { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.inf-sim .imp li { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: start; padding: 8px 9px; border-radius: 12px; background: rgba(255, 255, 255, 0.42); border-left: 3px solid transparent; }
+body.night .inf-sim .imp li { background: rgba(255, 255, 255, 0.06); }
+.inf-sim .imp li.bad { border-left-color: #d7301f; }
+.inf-sim .imp li.warn { border-left-color: #e8a317; }
+.inf-sim .imp li.ok { border-left-color: #2f9e55; }
+.inf-sim .imp i { font-style: normal; font-size: 17px; line-height: 1.2; text-align: center; }
+.inf-sim .imp b { font-size: 13px; }
+.inf-sim .imp p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.inf-sim .imp table { margin-top: 4px; font-size: 11.5px; border-collapse: collapse; color: var(--ink); }
+.inf-sim .imp td { padding: 1px 8px 1px 0; }
+.inf-sim .imp td:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.inf-sim .imp .fly { border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: 0 2px; }
+.inf-sim footer { padding: 6px 14px 10px; font-size: 10px; color: var(--muted); border-top: 1px solid var(--line); }
+@media (max-width: 600px) {
+  .inf-card { left: 10px; right: 10px; width: auto; max-height: 46vh; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 56px); }
+  /* a bottom sheet over the coordinates and the assistant (closing it brings them back) */
+  .inf-sim { left: 8px; right: 8px; width: auto; bottom: max(8px, env(safe-area-inset-bottom)); max-height: 52vh; border-radius: 20px; z-index: 9; }
+  .inf-sim .tl .ticks span:nth-child(2), .inf-sim .tl .ticks span:nth-child(6) { visibility: hidden; }
+  body.inf-sim-on .inf-card { bottom: calc(52vh + 16px); max-height: 30vh; }
+}
