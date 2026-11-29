@@ -1,14 +1,18 @@
-// Router adapter for the Análise layers. Today: a small worker on public/live/net.bin (stub-engine.js). The shared
-// whole-map router (src/reach/worker.js) replaces it behind this same call.
-let w = null, seq = 0; const wait = new Map();
+// Router adapter for the Análise layers: the shared whole-map travel-time worker (src/reach), fed the live TomTom
+// flow when /api/traffic has it, so emergency runs feel today's congestion (half of it, under siren).
+import { run as reach } from '../reach/client.js';
+import { getFlow } from '../live/flow.js';
+
 export function createRouter() {
-  const get = () => {
-    if (!w) { w = new Worker(new URL('./stub-engine.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { wait.get(data.id)?.(data); wait.delete(data.id); }; }
-    return w;
-  };
+  let live = false;
   return {
-    run(opts) { const id = ++seq; return new Promise((r) => { wait.set(id, r); get().postMessage({ cmd: 'run', id, ...opts }); }); },
-    status: () => 'trânsito sem dados ao vivo',
-    live: () => false,
+    async run({ sources, reverse, siren, box, res }) {
+      let flow = null;
+      try { const d = await getFlow(); if (d.source === 'tomtom' && d.segs?.length) flow = d.segs; } catch { /* no traffic: free flow */ }
+      live = !!flow;
+      return reach({ sources, mode: 'car', reverse, siren, maxT: 2400, box, res, live, flow: flow || undefined });
+    },
+    status: () => (live ? 'trânsito ao vivo (TomTom)' : 'sem trânsito ao vivo'),
+    live: () => live,
   };
 }

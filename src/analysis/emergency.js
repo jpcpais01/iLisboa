@@ -2,6 +2,7 @@
 // nearest public urgência takes, coloured over the whole city with a line every minute. Tap a place for the card:
 // which quartel / base / esquadra answers, in how long, and the route drawn on the streets.
 //
+// Router: the shared whole-map travel-time worker (src/reach, via ./router.js), with live TomTom flow when available.
 // Model (honest and simple, stated in the legend):
 //   response = turnout (crew leaves the station) + drive under siren from the station along the real street graph.
 //   Drive speed is the road class's free-flow speed × 1.1, and congestion is only half felt (traffic pulls aside):
@@ -53,7 +54,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 //         optional .status() → 'trânsito ao vivo' | 'trânsito típico' …
 export function createEmergency({ engine, ground, camera, canvas, bounds, mobile, card, invalidate = () => {} }) {
   let on = false, svc = 'fire', stations = null, busy = false, scene = null;
-  const grids = {}, srcs = {};
+  const grids = {}, srcs = {}, inflight = {};
   const owner = {};
   // a box over the whole street map, cells sized so the grid stays within a phone's memory
   const box = [bounds.minX - 500, bounds.minY - 500, bounds.maxX + 500, bounds.maxY + 500];
@@ -107,6 +108,17 @@ export function createEmergency({ engine, ground, camera, canvas, bounds, mobile
     const S = srcs[k], my = gen;
     const r = await engine.run({ sources: S.map((o) => [o.x, o.y, o.t0]), reverse: k === 'er', siren: k !== 'er', box: ov.box, res, W, H });
     if (my !== gen) return null;
+    if (r.W !== W || r.H !== H) { console.warn('emergência: grid size mismatch', r.W, r.H, W, H); return null; }
+    // near the edge of the map the stations just beyond it are missing from our data: leave a 3 km band blank
+    // rather than show false gaps there
+    const E = 3000;
+    for (let j = 0; j < H; j++) {
+      const y = r.box[1] + (j + 0.5) * res, dy = Math.min(y - bounds.minY, bounds.maxY - y);
+      for (let i = 0; i < W; i++) {
+        const x = r.box[0] + (i + 0.5) * res;
+        if (Math.min(dy, x - bounds.minX, bounds.maxX - x) < E) r.t[j * W + i] = Infinity;
+      }
+    }
     // share of street cells within the target (cells the router painted, i.e. reachable, within ~a block of a street)
     let n = 0, ok = 0; const tgt = SERVICES[k].target * 60;
     for (let i = 0; i < r.t.length; i++) { const t = r.t[i]; if (Number.isFinite(t)) { n++; if (t <= tgt) ok++; } }
@@ -114,7 +126,11 @@ export function createEmergency({ engine, ground, camera, canvas, bounds, mobile
   }
   async function ensure(k) {
     await load();
-    if (!grids[k]) { busy = true; refresh(); await compute(k); busy = false; }
+    if (!grids[k]) {
+      busy = true; refresh();
+      const p = (inflight[k] ||= compute(k).finally(() => { delete inflight[k]; }));
+      await p; busy = Object.keys(inflight).length > 0;
+    }
     return grids[k];
   }
   function paint() {
