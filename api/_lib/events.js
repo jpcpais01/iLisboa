@@ -62,10 +62,11 @@ const BIG = /benfica|sporting|porto|braga/i;
 export async function football(get, today, days = 21) {
   const out = [], seen = new Set();
   const jobs = [];
+  let fails = 0;
   for (const lg of Object.keys(LEAGUES)) for (let i = 0; i < days; i++) jobs.push([lg, addDays(today, i).replace(/-/g, '')]);
   await Promise.all(jobs.map(async ([lg, d]) => {
-    const r = await get(`https://site.api.espn.com/apis/site/v2/sports/soccer/${lg}/scoreboard?dates=${d}`);
-    if (!r.ok) return;
+    let r; try { r = await get(`https://site.api.espn.com/apis/site/v2/sports/soccer/${lg}/scoreboard?dates=${d}`); } catch { fails++; return; }
+    if (!r.ok) { fails++; return; }
     for (const e of (await r.json()).events || []) {
       const c = e.competitions?.[0], v = venueOf(c?.venue?.fullName);
       if (!v || seen.has(e.id)) continue;
@@ -83,6 +84,7 @@ export async function football(get, today, days = 21) {
         url: e.links?.find((l) => l.rel?.includes('summary'))?.href });
     }
   }));
+  if (fails === jobs.length) throw new Error('espn: sem resposta');
   return out;
 }
 const pos = (v) => { const [x, y] = xy(v.lat, v.lon); return { x, y }; };
