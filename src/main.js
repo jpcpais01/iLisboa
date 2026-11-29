@@ -6,7 +6,7 @@ import { initTouch } from './touch.js';
 import { createChase } from './chase.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addOcean } from './water.js';
-import { initCountry, COUNTRY_ATTRIB } from './country.js';
+import { initCountry } from './country.js';
 import { buildingMaterial, farBuildingMaterial, waterMaterial, terrainMaterial, waterUniformTime, cityUniforms, balconyGeometry, railingMaterial } from './materials.js';
 import { sunDirection } from './sun.js';
 import { createSky, AO } from './sky.js';
@@ -23,6 +23,7 @@ import { lmReady, lmFile, restyle } from './lmdetail.js';
 import { initHud } from './ui/hud.js';
 import { initDock } from './ui/dock.js';
 import { initAssistant } from './ui/assistant.js';
+import { initCoords } from './ui/coords.js';
 import { initPhoto } from './ui/photo.js';
 import { beaconUniforms } from './live/beacons.js';
 
@@ -110,7 +111,6 @@ const size = Math.hypot(maxX - minX, maxY - minY);
 const country = initCountry({ scene, camera, origin: manifest.origin, areas: AREAS, mobile: isMobile, invalidate: () => invalidate(), focal: () => px.f });
 window.__country = country;
 oceanP.then((m) => { country.bend(m); invalidate(); });   // (on the Earth's curve with the country)
-document.getElementById('attrib').textContent = `${manifest.attribution} · ${COUNTRY_ATTRIB}`;
 
 const matBuildings = buildingMaterial();
 const matDetail = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
@@ -872,6 +872,8 @@ const cams = initCameras({ scene, camera, canvas, live, mobile: isMobile, invali
 const marks = initLandmarks({ scene, camera, controls, canvas, ground: live.ground, chase, drive, invalidate, mobile: isMobile }); window.__marks = marks;
 // Alfacinha, the Lisbon guide: a swallow in the corner that opens a chat (src/ui/assistant.js → /api/assistant)
 window.__alf = initAssistant({ camera, controls, canvas, marks, live, hud, ll, mobile: isMobile });
+// the corner: live lat/lon · altitude · heading · tilt (a tap copies it with a view link), data credits behind ⓘ, compass round the nest
+const coords = initCoords({ camera, controls, canvas, origin: manifest.origin, waterY: manifest.waterY, curve: country.curve, invalidate, busy: () => chase.busy || drive.active }); window.__coords = coords;
 // photo mode (src/ui/photo.js): while a photo is being made, streaming and pixel-sized things see the photo's resolution
 let shotF = 0, shotDraw = null, shotLod = 0;
 const tanHalf = () => Math.tan((camera.fov * Math.PI) / 360);
@@ -912,6 +914,7 @@ renderer.setAnimationLoop((now) => {
   const moved = controls.update(dt) || touching || driving || flying;
   if (chase.busy) { introT = 1; chase.update(dt); }   // after the controls: the chase keeps their orbit and carries it along
   if (driving) drive.afterCamera(dt);
+  coords.update();
   // render on demand: full rate while anything moves or loads; when the view is still, a quarter rate keeps the river alive
   const active = moved || introT < 1 || needRender > 0 || !ready || SHOW_STATS || !!live.busy || layers.busy || rainK > 0;   // live layers that are on want every frame
   if (needRender > 0) needRender--;

@@ -38,6 +38,17 @@ How to talk:
 - When you show something on the map, say so in a few words. Use show_on_map when the user asks to see/go somewhere or when the answer is about a specific place they'd want to look at.
 - You can be a little charming about Lisbon (a saudade here, a pastel de nata there), never at the cost of the answer.`;
 
+// the regional mascot the user sees in the corner (src/ui/mascots.js): the region in view picks it
+export const GUIDES = {
+  lisboa: null,
+  sintra: 'the Pena Dragon (Dragão da Pena), a little red-and-ochre dragon from Sintra\'s Pena Palace',
+  cascais: 'the Sailor Gull (Gaivota Marinheira), a seagull in a Portuguese sailor\'s cap from Cascais and Estoril',
+  setubal: 'Roaz, a bottlenose dolphin of the Sado estuary (Setúbal and Arrábida)',
+  barreiro: 'the Little Steamer (Vaporzinho), a little steam engine of the old Barreiro line (Barreiro and Seixal)',
+  ericeira: 'the Surfing Urchin (Ouriço Surfista), a sea urchin on a surfboard from Ericeira and Mafra',
+  loures: 'the Saloio Donkey (Burro Saloio), a donkey in a felt hat from the market gardens of Loures and Odivelas',
+};
+
 // the per-request state of the viewer: where the camera is, what's selected, the time
 export function stateNote(s = {}, now = new Date()) {
   const c = lisbonClock(now), L = [];
@@ -48,6 +59,7 @@ export function stateNote(s = {}, now = new Date()) {
   if (s.following) L.push(`The camera is following: ${s.following}.`);
   if (s.layers?.length) L.push(`Layers on: ${s.layers.join(', ')}.`);
   if (s.catalog?.length) L.push(`Map layers (id: what it shows):\n${s.catalog.map((l) => `- ${l.id}${l.on ? ' [on]' : ''}: ${l.about || l.label}${l.status ? ` (now: ${l.status})` : ''}`).join('\n')}`);
+  if (s.guide && GUIDES[s.guide]) L.push(`In the app you currently appear as ${GUIDES[s.guide]} instead of the swallow, because the view is on that area. If you greet or talk about yourself, be that character (same voice, same rules, still the guide to the whole map).`);
   if (s.lang) L.push(`Browser language: ${s.lang}.`);
   return `<app_state>\n${L.join('\n')}\n</app_state>`;
 }

@@ -54,7 +54,7 @@ export function initCameras({ scene, camera, canvas, live, mobile = false, inval
     }).catch((e) => { err = 'sem ligação à lista de câmaras'; handle.refresh(); return data; }).finally(() => { loading = null; }));
   }
   const kind = (c) => (c.src === 'windy' && !c.traffic ? 'city' : 'road');
-  const colour = (c) => (c === hover || c === selected ? COL.hover : c.status !== 'live' ? COL.stale : COL[kind(c)]);
+  const colour = (c) => (c === hover || c === selected ? COL.hover : c.status === 'stale' || c.status === 'down' ? COL.stale : COL[kind(c)]);
 
   function place() {
     if (!data) return;
@@ -71,7 +71,7 @@ export function initCameras({ scene, camera, canvas, live, mobile = false, inval
       if (c.head == null || nc >= MAXC || (d > R_CONE && !lit)) continue;
       // wedge: compass heading → plan angle (x east, y north)
       const a0 = ((90 - c.head) * Math.PI) / 180, L = CONE_LEN * (lit ? 1.25 : 1), base = nc * VPC;
-      const zc = z + 1.2, alpha = (lit ? 0.5 : 0.3) * (c.status === 'live' ? 1 : 0.5);
+      const zc = z + 1.2, alpha = (lit ? 0.5 : 0.3) * (c.status === 'stale' || c.status === 'down' ? 0.5 : 1);
       cpos.set([c.x, zc, -c.y], base * 3); ca[base] = alpha;
       for (let s = 0; s <= SEG; s++) {
         const a = a0 - CONE_HALF + (2 * CONE_HALF * s) / SEG, px = c.x + Math.cos(a) * L, py = c.y + Math.sin(a) * L;
@@ -155,6 +155,7 @@ export function initCameras({ scene, camera, canvas, live, mobile = false, inval
     if (c.status === 'down') return '<span class="cam-st down">sem imagem</span> o operador não está a servir esta câmara agora';
     if (c.status === 'stale') return `<span class="cam-st stale">parada</span> a última imagem tem ${ago(age0)}`;
     if (c.src === 'windy') return `<span class="cam-st live"><i></i>${c.player ? 'em direto' : 'recente'}</span>${age0 != null ? ` imagem de há ${ago(age0)}` : ''}`;
+    if (c.status === 'unchecked' && !shownAt) return '<span class="cam-st">a ligar…</span> nova imagem a cada minuto';
     return `<span class="cam-st live"><i></i>ao vivo</span> nova imagem a cada minuto${shownAt ? ` · carregada às ${clock(shownAt)}` : ''}`;
   }
 
@@ -176,7 +177,7 @@ export function initCameras({ scene, camera, canvas, live, mobile = false, inval
     if (img) {
       const box = img.parentElement;
       img.onload = () => { box.classList.add('ok'); shownAt = Date.now(); const l = card.querySelector('.cam-line'); if (l) l.innerHTML = statusLine(c); };
-      img.onerror = () => box.classList.add('err');
+      img.onerror = () => { box.classList.add('err'); const l = card.querySelector('.cam-line'); if (l) l.innerHTML = '<span class="cam-st down">sem imagem</span> o operador não está a servir esta câmara agora'; };
       const wrap = c.src === 'windy' ? null : () => { lightbox.querySelector('img').src = img.src; lightbox.querySelector('p').textContent = `${c.name} · ${OPS[c.src]}`; lightbox.hidden = false; };
       if (wrap) { img.onclick = wrap; box.querySelector('.cam-zoom').onclick = wrap; }
       else img.onclick = () => window.open(c.link, '_blank', 'noopener');   // Windy terms: every image links to their page
@@ -242,7 +243,7 @@ export function initCameras({ scene, camera, canvas, live, mobile = false, inval
     status: () => {
       if (!on) return '';
       if (!data) return err || 'a carregar…';
-      const n = data.cams.length, l = data.cams.filter((c) => c.status === 'live').length;
+      const n = data.cams.length, l = data.cams.filter((c) => c.status === 'live' || c.status === 'unchecked').length;
       return `${n} câmaras · ${l} ao vivo${err ? ' · ' + err : ''}`;
     },
     set: (v) => { on = v; group.visible = v; if (v) load().then(() => { place(); invalidate(); }); else { if (selected) close(); hover = null; peek.hidden = true; } },
