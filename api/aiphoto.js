@@ -3,7 +3,7 @@
 // Returns image/jpeg. Needs FAL_KEY in the Vercel environment (never sent to the browser).
 // Chosen in the Nov 2026 test (project files ai-photo/REPORT.md): it keeps the framing and the city's layout; Nano Banana Pro
 // reframed, Seedream invented new compositions. The client scores the result against our depth; nothing is retried here.
-const MODEL = 'fal-ai/nano-banana-2/edit';
+const MODEL = 'google/nano-banana-2.1/edit'; // NB2.1, thinking medium: half the cost of NB2, more photographic (Nov 28 test)
 const PROMPT = 'Turn this 3D render of Lisbon, Portugal into a real photograph. ' +
   'It is a pixel-aligned retouch, not a new photo: same camera, same framing, same field of view and same horizon line. Do not zoom, crop, rotate or extend the view. ' +
   'Every building, roof, street, square, quay, bridge and the shoreline stay exactly where they are, with the same shapes and sizes. Do not add, remove, move or resize any building or landmark. ' +
@@ -52,7 +52,7 @@ export default async function handler(req, res) {
     const r = await fetch(`https://fal.run/${MODEL}`, {
       method: 'POST',
       headers: { Authorization: `Key ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: PROMPT + (body.edges ? EDGES : ''), image_urls: body.edges ? [body.image, body.depth, body.edges] : [body.image, body.depth], aspect_ratio: ratio, resolution: '2K', output_format: 'jpeg', num_images: 1 }),
+      body: JSON.stringify({ prompt: PROMPT + (body.edges ? EDGES : ''), image_urls: body.edges ? [body.image, body.depth, body.edges] : [body.image, body.depth], aspect_ratio: ratio, resolution: '2K', thinking_level: 'medium', output_format: 'jpeg', num_images: 1 }),
       signal: AbortSignal.timeout(85000),
     });
     const j = await r.json().catch(() => ({}));
