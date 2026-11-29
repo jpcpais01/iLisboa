@@ -37,7 +37,8 @@ for (const it of items) {
   try {
     const [red, nir, scl] = await Promise.all(['red', 'nir', 'scl'].map((b) => fromUrl(it.assets[b].href)));
     // 20 m: the first overview of the 10 m bands, the SCL as is
-    const pick = async (tif, res) => { const n = await tif.getImageCount(); for (let k = 0; k < n; k++) { const im = await tif.getImage(k); const r = Math.abs(im.getResolution()[0]); if (Math.abs(r - res) < 1) return im; } return tif.getImage(0); };
+    // overviews carry no geotransform of their own: pick by width (10 m band → its 2× overview; SCL is 20 m already)
+    const pick = async (tif, res) => { const im0 = await tif.getImage(0), r0 = Math.abs(im0.getResolution()[0]), want = Math.round((im0.getWidth() * r0) / res), n = await tif.getImageCount(); for (let k = 0; k < n; k++) { const im = await tif.getImage(k); if (Math.abs(im.getWidth() - want) <= 2) return im; } throw new Error(`no ${res} m image`); };
     const [ir, in_, is] = await Promise.all([pick(red, 20), pick(nir, 20), pick(scl, 20)]);
     const [x0, y1] = (await red.getImage(0)).getOrigin(), w = ir.getWidth(), h = ir.getHeight();
     // the window of this tile that our grid touches
