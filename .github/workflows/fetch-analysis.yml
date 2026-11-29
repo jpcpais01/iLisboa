@@ -1,0 +1,30 @@
+name: fetch-analysis
+# Landsat 8/9 surface temperature for the "Calor" layer, from Microsoft Planetary Computer (the build sandbox can't reach it)
+# → pipeline/analysis/raw/lst.npz. Runs on demand, or when the fetch script changes. Sentinel-2 (change layer) is read
+# straight from AWS by pipeline/analysis/s2.py and needs no Action.
+on:
+  workflow_dispatch:
+  push:
+    paths: [pipeline/analysis/lst.py, pipeline/analysis/grid.py, .github/workflows/fetch-analysis.yml]
+concurrency: fetch-analysis
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "pipeline/analysis\n.github", sparse-checkout-cone-mode: true }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q rasterio pyproj scipy numpy
+      - name: Landsat surface temperature
+        run: python pipeline/analysis/lst.py
+      - name: Commit
+        run: |
+          ls -la pipeline/analysis/raw
+          git config user.name "ilisboa-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add pipeline/analysis/raw
+          git diff --cached --quiet || (git commit -m "data: Landsat surface temperature for Calor [skip ci]" && git pull --rebase -q && git push)

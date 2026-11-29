@@ -1,0 +1,3 @@
+https://geodados-cml.hub.arcgis.com/api/search/v1/collections/all/items?q=arvoredo&limit=5
+200 application/geo+json; charset=utf-8
+{"type":"FeatureCollection","features":[],"timestamp":"2026-11-29T03:48:05.429Z","numberMatched":0,"numberReturned":0,"links":[{"rel":"self","type":"application/geo+json","title":"This document as GeoJSON","href":"https://geodados-cml.hub.arcgis.com/api/search/v1/collections/all/items"},{"rel":"collection","type":"application/json","title":"All","href":"https://geodados-cml.hub.arcgis.com/api/search/v1/collections/all"}]}
