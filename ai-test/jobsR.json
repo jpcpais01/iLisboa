@@ -1,0 +1,182 @@
+[
+ {
+  "name": "R_joao_real_s1",
+  "endpoint": "google/nano-banana-2.1/edit",
+  "body": {
+   "prompt": "This is a 3D render of a real place in Lisbon, Portugal. Camera at 38.75401° N, 9.18104° W, 485 m above sea level, looking north-east (heading 23°), 29° below the horizon, vertical field of view 32°, centred on 38.76077° N, 9.17738° W in Lumiar, Lisbon, Portugal. Turn it into a real photograph of exactly this place as it really looks today, seen from this camera position and direction. Use what you know of the real buildings, monuments, façades, roofs, streets, squares and trees there, with their real shapes, colours and details: where the render's buildings are simplified or wrong, draw the real ones. Keep the camera position, direction, field of view, framing and horizon line of the render; do not zoom, crop or rotate. Keep the same time of day, sun direction, light, weather and season. Photorealistic and sharp, like a real photograph taken from there. The second image is the depth map of the render and the third its outlines: use them for the camera and the layout of the place.",
+   "image_urls": [
+    "@Rjoao_render.jpg",
+    "@Rjoao_depth.png",
+    "@Rjoao_edges.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "2K",
+   "thinking_level": "medium",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "seed": 1
+  }
+ },
+ {
+  "name": "R_joao_real_s2",
+  "endpoint": "google/nano-banana-2.1/edit",
+  "body": {
+   "prompt": "This is a 3D render of a real place in Lisbon, Portugal. Camera at 38.75401° N, 9.18104° W, 485 m above sea level, looking north-east (heading 23°), 29° below the horizon, vertical field of view 32°, centred on 38.76077° N, 9.17738° W in Lumiar, Lisbon, Portugal. Turn it into a real photograph of exactly this place as it really looks today, seen from this camera position and direction. Use what you know of the real buildings, monuments, façades, roofs, streets, squares and trees there, with their real shapes, colours and details: where the render's buildings are simplified or wrong, draw the real ones. Keep the camera position, direction, field of view, framing and horizon line of the render; do not zoom, crop or rotate. Keep the same time of day, sun direction, light, weather and season. Photorealistic and sharp, like a real photograph taken from there. The second image is the depth map of the render and the third its outlines: use them for the camera and the layout of the place.",
+   "image_urls": [
+    "@Rjoao_render.jpg",
+    "@Rjoao_depth.png",
+    "@Rjoao_edges.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "2K",
+   "thinking_level": "medium",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "seed": 2
+  }
+ },
+ {
+  "name": "R_joao_norm_s1",
+  "endpoint": "google/nano-banana-2.1/edit",
+  "body": {
+   "prompt": "Turn this 3D render of Lisbon, Portugal into a real photograph. It is a pixel-aligned retouch, not a new photo: same camera, same framing, same field of view and same horizon line. Do not zoom, crop, rotate or extend the view. Every building, roof, street, square, quay, bridge and the shoreline stay exactly where they are, with the same shapes and sizes. Do not add, remove, move or resize any building or landmark. Keep the same time of day, sun direction, light, weather and season as the render. Replace the flat 3D-render look with real-world materials: weathered terracotta roof tiles, limestone and painted plaster façades with real windows and shutters, Portuguese calçada pavement, real trees, real cars, natural water with reflections, light atmospheric haze. Photorealistic, sharp. The second image is the exact depth map of the first: the geometry must match it. The third image shows the exact outlines of every building, roof and street of the first: every edge must stay exactly where it is.",
+   "image_urls": [
+    "@Rjoao_render.jpg",
+    "@Rjoao_depth.png",
+    "@Rjoao_edges.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "2K",
+   "thinking_level": "medium",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "seed": 1
+  }
+ },
+ {
+  "name": "R_joao_norm_s2",
+  "endpoint": "google/nano-banana-2.1/edit",
+  "body": {
+   "prompt": "Turn this 3D render of Lisbon, Portugal into a real photograph. It is a pixel-aligned retouch, not a new photo: same camera, same framing, same field of view and same horizon line. Do not zoom, crop, rotate or extend the view. Every building, roof, street, square, quay, bridge and the shoreline stay exactly where they are, with the same shapes and sizes. Do not add, remove, move or resize any building or landmark. Keep the same time of day, sun direction, light, weather and season as the render. Replace the flat 3D-render look with real-world materials: weathered terracotta roof tiles, limestone and painted plaster façades with real windows and shutters, Portuguese calçada pavement, real trees, real cars, natural water with reflections, light atmospheric haze. Photorealistic, sharp. The second image is the exact depth map of the first: the geometry must match it. The third image shows the exact outlines of every building, roof and street of the first: every edge must stay exactly where it is.",
+   "image_urls": [
+    "@Rjoao_render.jpg",
+    "@Rjoao_depth.png",
+    "@Rjoao_edges.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "2K",
+   "thinking_level": "medium",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "seed": 2
+  }
+ },
+ {
+  "name": "R_street_real_s1",
+  "endpoint": "google/nano-banana-2.1/edit",
+  "body": {
+   "prompt": "This is a 3D render of a real place in Lisbon, Portugal. Camera at 38.70674° N, 9.13660° W, 51 m above sea level, looking north (heading 0°), 14° below the horizon, vertical field of view 35°, centred on 38.70840° N, 9.13660° W in Santa Maria Maior, Lisbon, Portugal. In view: Dom José I, Ministério da Justiça, Supremo Tribunal de Justiça, MUDE - Museu do Design, Arco do Triunfo da Rua Augusta, Martinho da Arcada. Turn it into a real photograph of exactly this place as it really looks today, seen from this camera position and direction. Use what you know of the real buildings, monuments, façades, roofs, streets, squares and trees there, with their real shapes, colours and details: where the render's buildings are simplified or wrong, draw the real ones. Keep the camera position, direction, field of view, framing and horizon line of the render; do not zoom, crop or rotate. Keep the same time of day, sun direction, light, weather and season. Photorealistic and sharp, like a real photograph taken from there. The second image is the depth map of the render and the third its outlines: use them for the camera and the layout of the place.",
+   "image_urls": [
+    "@Rstreet_render.jpg",
+    "@Rstreet_depth.png",
+    "@Rstreet_edges.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "2K",
+   "thinking_level": "medium",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "seed": 1
+  }
+ },
+ {
+  "name": "R_street_real_s2",
+  "endpoint": "google/nano-banana-2.1/edit",
+  "body": {
+   "prompt": "This is a 3D render of a real place in Lisbon, Portugal. Camera at 38.70674° N, 9.13660° W, 51 m above sea level, looking north (heading 0°), 14° below the horizon, vertical field of view 35°, centred on 38.70840° N, 9.13660° W in Santa Maria Maior, Lisbon, Portugal. In view: Dom José I, Ministério da Justiça, Supremo Tribunal de Justiça, MUDE - Museu do Design, Arco do Triunfo da Rua Augusta, Martinho da Arcada. Turn it into a real photograph of exactly this place as it really looks today, seen from this camera position and direction. Use what you know of the real buildings, monuments, façades, roofs, streets, squares and trees there, with their real shapes, colours and details: where the render's buildings are simplified or wrong, draw the real ones. Keep the camera position, direction, field of view, framing and horizon line of the render; do not zoom, crop or rotate. Keep the same time of day, sun direction, light, weather and season. Photorealistic and sharp, like a real photograph taken from there. The second image is the depth map of the render and the third its outlines: use them for the camera and the layout of the place.",
+   "image_urls": [
+    "@Rstreet_render.jpg",
+    "@Rstreet_depth.png",
+    "@Rstreet_edges.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "2K",
+   "thinking_level": "medium",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "seed": 2
+  }
+ },
+ {
+  "name": "R_street_norm_s1",
+  "endpoint": "google/nano-banana-2.1/edit",
+  "body": {
+   "prompt": "Turn this 3D render of Lisbon, Portugal into a real photograph. It is a pixel-aligned retouch, not a new photo: same camera, same framing, same field of view and same horizon line. Do not zoom, crop, rotate or extend the view. Every building, roof, street, square, quay, bridge and the shoreline stay exactly where they are, with the same shapes and sizes. Do not add, remove, move or resize any building or landmark. Keep the same time of day, sun direction, light, weather and season as the render. Replace the flat 3D-render look with real-world materials: weathered terracotta roof tiles, limestone and painted plaster façades with real windows and shutters, Portuguese calçada pavement, real trees, real cars, natural water with reflections, light atmospheric haze. Photorealistic, sharp. The second image is the exact depth map of the first: the geometry must match it. The third image shows the exact outlines of every building, roof and street of the first: every edge must stay exactly where it is.",
+   "image_urls": [
+    "@Rstreet_render.jpg",
+    "@Rstreet_depth.png",
+    "@Rstreet_edges.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "2K",
+   "thinking_level": "medium",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "seed": 1
+  }
+ },
+ {
+  "name": "R_alfama_real_s1",
+  "endpoint": "google/nano-banana-2.1/edit",
+  "body": {
+   "prompt": "This is a 3D render of a real place in Lisbon, Portugal. Camera at 38.70796° N, 9.12510° W, 289 m above sea level, looking north-west (heading 315°), 22° below the horizon, vertical field of view 35°, centred on 38.71180° N, 9.13000° W in Santa Maria Maior, Lisbon, Portugal. In view: Alfândega de Lisboa, Palácio do Salvador, Castelo de São Jorge, Igreja de São Miguel, Alcaçarias do Duque, Palácio Azurara. Turn it into a real photograph of exactly this place as it really looks today, seen from this camera position and direction. Use what you know of the real buildings, monuments, façades, roofs, streets, squares and trees there, with their real shapes, colours and details: where the render's buildings are simplified or wrong, draw the real ones. Keep the camera position, direction, field of view, framing and horizon line of the render; do not zoom, crop or rotate. Keep the same time of day, sun direction, light, weather and season. Photorealistic and sharp, like a real photograph taken from there. The second image is the depth map of the render and the third its outlines: use them for the camera and the layout of the place.",
+   "image_urls": [
+    "@Ralfama_render.jpg",
+    "@Ralfama_depth.png",
+    "@Ralfama_edges.png"
+   ],
+   "aspect_ratio": "9:16",
+   "resolution": "2K",
+   "thinking_level": "medium",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "seed": 1
+  }
+ },
+ {
+  "name": "R_alfama_real_s2",
+  "endpoint": "google/nano-banana-2.1/edit",
+  "body": {
+   "prompt": "This is a 3D render of a real place in Lisbon, Portugal. Camera at 38.70796° N, 9.12510° W, 289 m above sea level, looking north-west (heading 315°), 22° below the horizon, vertical field of view 35°, centred on 38.71180° N, 9.13000° W in Santa Maria Maior, Lisbon, Portugal. In view: Alfândega de Lisboa, Palácio do Salvador, Castelo de São Jorge, Igreja de São Miguel, Alcaçarias do Duque, Palácio Azurara. Turn it into a real photograph of exactly this place as it really looks today, seen from this camera position and direction. Use what you know of the real buildings, monuments, façades, roofs, streets, squares and trees there, with their real shapes, colours and details: where the render's buildings are simplified or wrong, draw the real ones. Keep the camera position, direction, field of view, framing and horizon line of the render; do not zoom, crop or rotate. Keep the same time of day, sun direction, light, weather and season. Photorealistic and sharp, like a real photograph taken from there. The second image is the depth map of the render and the third its outlines: use them for the camera and the layout of the place.",
+   "image_urls": [
+    "@Ralfama_render.jpg",
+    "@Ralfama_depth.png",
+    "@Ralfama_edges.png"
+   ],
+   "aspect_ratio": "9:16",
+   "resolution": "2K",
+   "thinking_level": "medium",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "seed": 2
+  }
+ },
+ {
+  "name": "R_alfama_norm_s1",
+  "endpoint": "google/nano-banana-2.1/edit",
+  "body": {
+   "prompt": "Turn this 3D render of Lisbon, Portugal into a real photograph. It is a pixel-aligned retouch, not a new photo: same camera, same framing, same field of view and same horizon line. Do not zoom, crop, rotate or extend the view. Every building, roof, street, square, quay, bridge and the shoreline stay exactly where they are, with the same shapes and sizes. Do not add, remove, move or resize any building or landmark. Keep the same time of day, sun direction, light, weather and season as the render. Replace the flat 3D-render look with real-world materials: weathered terracotta roof tiles, limestone and painted plaster façades with real windows and shutters, Portuguese calçada pavement, real trees, real cars, natural water with reflections, light atmospheric haze. Photorealistic, sharp. The second image is the exact depth map of the first: the geometry must match it. The third image shows the exact outlines of every building, roof and street of the first: every edge must stay exactly where it is.",
+   "image_urls": [
+    "@Ralfama_render.jpg",
+    "@Ralfama_depth.png",
+    "@Ralfama_edges.png"
+   ],
+   "aspect_ratio": "9:16",
+   "resolution": "2K",
+   "thinking_level": "medium",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "seed": 1
+  }
+ }
+]
