@@ -1,12 +1,13 @@
 HTTP/2 200 
 cache-control: no-store
 content-type: image/jpeg
-date: Sun, 29 Nov 2026 02:49:22 GMT
-etag: W/"185c58-S+aXoQlloePPt6WhCdaJ3IecKo4"
+date: Sun, 29 Nov 2026 04:34:36 GMT
+etag: W/"1aa2b1-nfW9J7XxxpEpYo04TstoAJGlcMo"
 server: Vercel
 strict-transport-security: max-age=63072000; includeSubDomains; preload
+x-mode: real
 x-model: google/nano-banana-2.1/edit
 x-vercel-cache: MISS
-x-vercel-id: iad1::iad1::9rrtq-1795920531111-20a9713ac35e
-content-length: 1596504
+x-vercel-id: pdx1::iad1::ttfcn-1795926850284-009d1266a34b
+content-length: 1745585
 
