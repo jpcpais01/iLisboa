@@ -58,7 +58,7 @@ body:has(.alf.open) .coords, body.driving .coords { opacity: 0; transform: trans
 .alf .alf-nest { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 68px); right: calc(max(16px, env(safe-area-inset-right)) + 8px); }
 
 /* compass: a glazed ring round the nest; the rose turns with the heading, a tap on it faces north */
-.alf-compass { position: absolute; left: 50%; top: 50%; width: 88px; height: 88px; margin: -44px 0 0 -44px; pointer-events: none; }
+.alf-compass { position: absolute; inset: -12px; pointer-events: none; }   /* 12 px of band round the nest, whatever its size */
 .alf-compass svg { width: 100%; height: 100%; overflow: visible; display: block; }
 .alf-compass .band {
   fill: none; stroke: color-mix(in srgb, var(--glaze) 78%, transparent); stroke-width: 13.6;

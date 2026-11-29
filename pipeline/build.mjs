@@ -56,8 +56,7 @@ const [, minY] = proj.fwd(S, lon0), [, maxY] = proj.fwd(N, lon0);
 log(`area ${AREA}: ${(maxX - minX).toFixed(0)} × ${(maxY - minY).toFixed(0)} m`);
 
 // ─── terrain (Copernicus GLO-30 DSM → bare-ground estimate) ─────────────
-async function loadDEM() {
-  const lat = Math.floor(S), lon = Math.floor(W);
+async function demTile(lat, lon) {
   const name = `Copernicus_DSM_COG_10_N${String(lat).padStart(2, '0')}_00_W${String(-lon).padStart(3, '0')}_00_DEM`;
   const file = path.join(ROOT, 'data/cache', `${name}.tif`);
   if (!fs.existsSync(file)) {
@@ -69,12 +68,27 @@ async function loadDEM() {
     const part = `${file}.${process.pid}.part`;
     fs.writeFileSync(part, Buffer.from(await r.arrayBuffer())); fs.renameSync(part, file);
   }
-  const img = await (await fromFile(file)).getImage();
-  const [ox, oy] = img.getOrigin(), [rx, ry] = img.getResolution();
+  return (await fromFile(file)).getImage();
+}
+async function loadDEM() {
   const pad = 0.004;
+  // The window is read from every 1° Copernicus tile it touches (areas straddling lon −9° need W010 and W009: reading
+  // past a tile's edge returns zeros, which became a 1 km strip of "sea" down column l)
+  const img = await demTile(Math.floor(S), Math.floor(W));
+  const [ox, oy] = img.getOrigin(), [rx, ry] = img.getResolution();
   const c0 = Math.floor((W - pad - ox) / rx), c1 = Math.ceil((E + pad - ox) / rx);
   const r0 = Math.floor((N + pad - oy) / ry), r1 = Math.ceil((S - pad - oy) / ry);
-  const [ras] = await img.readRasters({ window: [c0, r0, c1, r1] });
+  const ras = new Float32Array((c1 - c0) * (r1 - r0));
+  for (let la = Math.floor(S - pad); la <= Math.floor(N + pad); la++) for (let lo = Math.floor(W - pad); lo <= Math.floor(E + pad); lo++) {
+    const t = await demTile(la, lo);
+    const [tx, ty] = t.getOrigin(), [trx, try_] = t.getResolution();
+    if (Math.abs(trx - rx) > 1e-12 || Math.abs(try_ - ry) > 1e-12) throw new Error(`DEM tiles ${la},${lo} differ in resolution`);
+    const dc = Math.round((ox - tx) / rx), dr = Math.round((oy - ty) / ry);   // this tile's pixel = base pixel + (dc, dr)
+    const a0 = Math.max(c0 + dc, 0), a1 = Math.min(c1 + dc, t.getWidth()), b0 = Math.max(r0 + dr, 0), b1 = Math.min(r1 + dr, t.getHeight());
+    if (a1 <= a0 || b1 <= b0) continue;
+    const [part] = await t.readRasters({ window: [a0, b0, a1, b1] });
+    for (let y = b0; y < b1; y++) for (let x = a0; x < a1; x++) ras[(y - dr - r0) * (c1 - c0) + (x - dc - c0)] = part[(y - b0) * (a1 - a0) + (x - a0)];
+  }
   const w = c1 - c0, h = r1 - r0;
   const raw = Float32Array.from(ras);
   // DSM contains buildings & trees: erode (3×3 min over land) then smooth → ground surface.

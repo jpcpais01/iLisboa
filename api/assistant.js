@@ -1,8 +1,13 @@
 // POST /api/assistant — Alfacinha, the Lisbon guide in the corner. Streams Server-Sent Events:
 //   data: {"t":"text","d":"…"} | {"t":"tool","name","label"} | {"t":"action",…} | {"t":"sources","list"} | {"t":"done","usage"} | {"t":"error","msg"}
-// Body: { messages: [{role, content}], state: { view, hour, live, selected, following, layers, lang } }
+//         | {"t":"client","calls":[{id,name,input}],"token"} (browser tools: run them, then POST again with resume)
+// Body: { messages: [{role, content}], state: { view, hour, live, selected, following, layers, catalog, lang },
+//         tools?: [{ name, description, input_schema, label? }]   browser-side tools ("ask the map", from the layer registry)
+//         resume?: { token, results: [{ id, content, is_error? }] } }
 // Needs ANTHROPIC_API_KEY in the Vercel environment (never sent to the browser). ASSISTANT_MODEL overrides the model.
-import { runAssistant, DEFAULT_MODEL } from './_lib/assistant/agent.js';
+import { createHash } from 'node:crypto';
+import { runAssistant, openTrail, DEFAULT_MODEL } from './_lib/assistant/agent.js';
+import { TOOL_DEFS } from './_lib/assistant/tools.js';
 import { makeGetter } from './_lib/assistant/data.js';
 
 // ─── abuse limits (per warm instance; Vercel reuses instances, so this holds well for a single site) ───
@@ -32,14 +37,21 @@ export default async function handler(req, res) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return res.status(503).json({ error: 'not_configured', msg: 'ANTHROPIC_API_KEY is not set in the Vercel environment.' });
   const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '?').split(',')[0].trim();
-  const lim = limited(ip);
+  let body = req.body;
+  if (typeof body === 'string') try { body = JSON.parse(body); } catch { body = null; }
+  // a resumed turn (after browser tools) is the same question: signed, short-lived, at most 4 deep, so it isn't rate-counted
+  const secret = process.env.ASSISTANT_SECRET || createHash('sha256').update('alfacinha:' + key).digest();
+  let resume = null;
+  if (body?.resume) {
+    try { resume = openTrail(secret, body.resume.token); } catch { resume = null; }
+    if (!resume) return res.status(400).json({ error: 'resume expired' });
+    resume.results = (Array.isArray(body.resume.results) ? body.resume.results : []).slice(0, 8).map((r) => ({ id: String(r?.id || ''), content: typeof r?.content === 'string' ? r.content : JSON.stringify(r?.content ?? null), is_error: !!r?.is_error }));
+  }
+  const lim = resume ? null : limited(ip);
   if (lim) {
     res.setHeader('Retry-After', lim === 'minute' ? '60' : '3600');
     return res.status(429).json({ error: 'rate_limited', scope: lim });
   }
-
-  let body = req.body;
-  if (typeof body === 'string') try { body = JSON.parse(body); } catch { body = null; }
   const raw = Array.isArray(body?.messages) ? body.messages : [];
   // plain-text history, alternating, ending on the user; trimmed to the last turns and a size budget
   let msgs = raw.filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
@@ -55,9 +67,15 @@ export default async function handler(req, res) {
     hour: typeof s.hour === 'string' ? s.hour.slice(0, 5) : null, live: s.live !== false,
     selected: typeof s.selected === 'string' ? s.selected.slice(0, 120) : null,
     following: typeof s.following === 'string' ? s.following.slice(0, 120) : null,
-    layers: Array.isArray(s.layers) ? s.layers.filter((x) => typeof x === 'string').slice(0, 12).map((x) => x.slice(0, 20)) : [],
+    layers: Array.isArray(s.layers) ? s.layers.filter((x) => typeof x === 'string').slice(0, 24).map((x) => x.slice(0, 24)) : [],
+    catalog: Array.isArray(s.catalog) ? s.catalog.filter((l) => l && typeof l.id === 'string').slice(0, 40).map((l) => ({ id: l.id.slice(0, 24), label: String(l.label || '').slice(0, 40), about: String(l.about || '').slice(0, 240), status: String(l.status || '').slice(0, 80), on: !!l.on })) : [],
     lang: typeof s.lang === 'string' ? s.lang.slice(0, 12) : 'pt-PT',
   };
+
+  // browser tools: well-formed, small, and never shadowing a server tool
+  const taken = new Set([...TOOL_DEFS.map((t) => t.name), 'web_search']);
+  const clientTools = (Array.isArray(body.tools) ? body.tools : []).filter((t) => t && /^[a-z][a-z0-9_]{2,39}$/.test(t.name) && !taken.has(t.name) && typeof t.description === 'string' && t.input_schema?.type === 'object' && JSON.stringify(t.input_schema).length < 3000)
+    .slice(0, 24).map((t) => ({ name: t.name, description: t.description.slice(0, 900), input_schema: t.input_schema, label: Array.isArray(t.label) ? t.label.slice(0, 2).map((x) => String(x).slice(0, 40)) : undefined }));
 
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.flushHeaders?.();
@@ -68,7 +86,7 @@ export default async function handler(req, res) {
   const origin = process.env.ASSISTANT_DATA_ORIGIN || `${proto}://${host}`;
   try {
     // live state of the parish under the camera is cheap to add here, so the model doesn't need a tool for "aqui"
-    const r = await runAssistant({ apiKey: key, model: process.env.ASSISTANT_MODEL || DEFAULT_MODEL, effort: process.env.ASSISTANT_EFFORT || 'low', messages: msgs, state, signal: ac.signal, emit: send, ctx: { origin, get, now: () => new Date() } });
+    const r = await runAssistant({ apiKey: key, model: process.env.ASSISTANT_MODEL || DEFAULT_MODEL, effort: process.env.ASSISTANT_EFFORT || 'low', messages: msgs, state, signal: ac.signal, emit: send, clientTools, resume, secret, ctx: { origin, get, now: () => new Date(), layerIds: state.catalog.map((l) => l.id) } });
     console.log(JSON.stringify({ assistant: 1, ip: ip.replace(/\.\d+$/, '.x'), steps: r.usage.steps, tools: r.usage.tools.map((t) => t.name), in: r.usage.input, out: r.usage.output, ws: r.usage.web_searches }));
   } catch (e) {
     if (!ac.signal.aborted) { console.error('assistant', e?.status || '', e?.message || e); send({ t: 'error', msg: e?.status === 429 || e?.status === 529 ? 'busy' : 'failed' }); }

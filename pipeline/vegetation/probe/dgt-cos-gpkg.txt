@@ -1,0 +1,2 @@
+https://geo2.dgterritorio.gov.pt/cos/S2/COS2023/COS2023v1-S2-gpkg.zip
+ERR The operation was aborted due to timeout 

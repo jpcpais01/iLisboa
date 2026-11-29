@@ -2,8 +2,11 @@
 // façades) perches bottom right; a tap and it flies toward the middle and opens a calm chat. Answers stream from
 // /api/assistant (Claude with the app's own data as tools + web search); it can move the camera, switch layers and
 // follow vehicles, which happens here.
-//   initAssistant({ camera, controls, marks, live, hud, ll, mobile })
-import { setLayer, listLayers } from '../layers/registry.js';
+//   initAssistant({ camera, controls, canvas, marks, live, hud, ll, mobile })
+// "Ask the map": layers register analysis tools (registerLayer({ ask }) / registerAskTool, src/layers/registry.js); they're
+// sent with each question, and when the model calls one the turn pauses, the tool runs here and the turn resumes.
+import { setLayer, listLayers, listAskTools, getAskTool, geo } from '../layers/registry.js';
+import { createLabels } from '../layers/labels.js';
 import './assistant.css';
 
 const PT = !/^en/i.test(navigator.language || 'pt');
@@ -54,7 +57,7 @@ function md(src) {
 }
 
 const KEY = 'ilisboa.alfacinha';
-export function initAssistant({ camera, controls, marks, live, hud, ll, mobile }) {
+export function initAssistant({ camera, controls, canvas = document.querySelector('canvas'), marks, live, hud, ll, mobile }) {
   const root = document.createElement('div'); root.className = 'alf';
   root.innerHTML = `
     <button type="button" class="alf-nest" aria-label="${T.open}"><span class="alf-slot"></span></button>
@@ -213,11 +216,47 @@ export function initAssistant({ camera, controls, marks, live, hud, ll, mobile }
       live: hud.live(), hour: hud.live() ? null : hhmm(hud.hour()),
       selected: marks.selected?.name || null, following: f ? `${f.key} ${f.id}` : null,
       layers: listLayers().filter((l) => l.on).map((l) => l.id), lang: navigator.language || 'pt-PT',
+      catalog: listLayers().map((l) => ({ id: l.id, label: l.label, about: l.about || '', on: l.on, status: safe(l.status) })),
     };
+  }
+  const safe = (f) => { try { return String(f?.() || '').slice(0, 80); } catch { return ''; } };
+  const toolDefs = () => listAskTools().map(({ name, description, input_schema, label }) => ({ name, description, input_schema, label }));
+  async function runLocal(c) {   // a browser tool the model called: its result goes back as JSON
+    const t = getAskTool(c.name);
+    if (!t) return { id: c.id, content: JSON.stringify({ error: `no tool ${c.name} in this browser` }), is_error: true };
+    try {
+      if (t.layer) setLayer(t.layer, true);   // its data loads with the layer, and the user sees what is being measured
+      const r = await Promise.race([Promise.resolve().then(() => t.run(c.input || {})), new Promise((_, no) => setTimeout(() => no(new Error('timed out after 20 s')), 20000))]);
+      const out = JSON.stringify(r ?? null);
+      return { id: c.id, content: out.length > 12000 ? out.slice(0, 12000) + '…(cut)' : out, is_error: !!r?.error };
+    } catch (e) { return { id: c.id, content: JSON.stringify({ error: String(e?.message || e) }), is_error: true }; }
+  }
+
+  // ─── pins: numbered results of an analysis, standing on the ground ───
+  const pinLabels = createLabels(camera, canvas, 'alf-pins');
+  let pins = [], pinRaf = 0;
+  function setPins(list = []) {
+    pins = list;
+    pinLabels.set(list.map((p) => {
+      const v = ll(p.lat, p.lon), x = v.x, y = -v.z, z = (live.ground?.at?.(x, y) ?? 0) + 3;
+      return { x, y, z, maxD: 60000, cls: 'alf-pin', html: `<b>${p.n}</b><span>${esc(p.label)}</span>`, onClick: () => marks.flyTo(x, y, 450, { orbit: true }) };
+    }));
+    pinLabels.show(list.length > 0);
+    cancelAnimationFrame(pinRaf);
+    const tick = () => { pinLabels.update(); if (pins.length) pinRaf = requestAnimationFrame(tick); };
+    if (list.length) tick();
+  }
+  function framePins(list) {
+    const ps = list.map((p) => { const v = ll(p.lat, p.lon); return [v.x, -v.z]; });
+    const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const ext = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    marks.flyTo(cx, cy, Math.min(12000, Math.max(ps.length > 1 ? 700 : 450, ext * 1.25 + 300)), { orbit: true });
   }
   const o = ll(0, 0), e1 = ll(0, 0.01), n1 = ll(0.01, 0);   // the viewer's tangent plane, inverted from two probes
   const mLon = (e1.x - o.x) / 0.01, mLat = -(n1.z - o.z) / 0.01, lat0 = o.z / mLat, lon0 = -o.x / mLon;
   const toLatLon = (x, y) => [lat0 + y / mLat, lon0 + x / mLon].map((v) => Math.round(v * 1e5) / 1e5);
+  geo.toLatLon = toLatLon; geo.toLocal = (lat, lon) => { const v = ll(lat, lon); return [v.x, -v.z]; };
   const hhmm = (h) => { const H = Math.floor(h), M = Math.round((h - H) * 60); return `${String(H % 24).padStart(2, '0')}:${String(M % 60).padStart(2, '0')}`; };
 
   // ─── actions the assistant asks for ───
@@ -227,6 +266,9 @@ export function initAssistant({ camera, controls, marks, live, hud, ll, mobile }
       const ok = a.qid && marks.select(a.qid, { orbit: true });
       if (!ok && isFinite(a.lat)) { const p = ll(a.lat, a.lon); marks.flyTo(p.x, -p.z, SCALE[a.scale] || 1100, { orbit: true }); }
       peekAt(lastText() || a.label || '');
+    } else if (a.type === 'mark') {
+      setPins(a.places || []); if (a.places?.length) framePins(a.places);
+      peekAt(lastText() || a.title || '');
     } else if (a.type === 'layer') setLayer(a.layer, a.on);
     else if (a.type === 'follow') {
       if (a.kind !== 'planes') setLayer(a.kind, true);   // planes always fly; their toggle is only the markers
@@ -254,27 +296,38 @@ export function initAssistant({ camera, controls, marks, live, hud, ll, mobile }
       if (retry) el.querySelector('button').onclick = () => { el.remove(); msgs.pop(); log.lastElementChild?.remove(); ask(q); };
       msgs.pop(); save();
     };
+    setPins([]);
     try {
-      const r = await fetch('/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: msgs.map(({ role, content }) => ({ role, content })), state: state() }), signal: ctl.signal });
-      if (!r.ok) {
-        const j = await r.json().catch(() => ({}));
-        fail(r.status === 429 ? T[j.scope] || T.minute : r.status === 503 ? T.off : T.fail, r.status >= 500 && r.status !== 503);
-        return;
-      }
-      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
-      for (;;) {
-        const { value, done } = await rd.read(); if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let i;
-        while ((i = buf.indexOf('\n\n')) >= 0) {
-          const line = buf.slice(0, i).replace(/^data: /, ''); buf = buf.slice(i + 2);
-          let ev; try { ev = JSON.parse(line); } catch { continue; }
-          if (ev.t === 'text') { text += ev.d; gotText = true; pending = []; paint(); }
-          else if (ev.t === 'tool') { pending.push(ev.label); paint(); }
-          else if (ev.t === 'action') act(ev, () => text.trim());
-          else if (ev.t === 'sources') { sources = ev.list || []; paint(); }
-          else if (ev.t === 'error') { if (!text) { fail(ev.msg === 'busy' ? T.busy : T.fail, true); return; } }
+      const base = { messages: msgs.map(({ role, content }) => ({ role, content })), state: state(), tools: toolDefs() };
+      let body = base;
+      for (let hop = 0; hop < 5; hop++) {
+        const r = await fetch('/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+        if (!r.ok) {
+          const j = await r.json().catch(() => ({}));
+          fail(r.status === 429 ? T[j.scope] || T.minute : r.status === 503 ? T.off : T.fail, r.status >= 500 && r.status !== 503);
+          return;
         }
+        const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', pause = null;
+        for (;;) {
+          const { value, done } = await rd.read(); if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let i;
+          while ((i = buf.indexOf('\n\n')) >= 0) {
+            const line = buf.slice(0, i).replace(/^data: /, ''); buf = buf.slice(i + 2);
+            let ev; try { ev = JSON.parse(line); } catch { continue; }
+            if (ev.t === 'text') { text += ev.d; gotText = true; pending = []; paint(); }
+            else if (ev.t === 'tool') { pending.push(ev.label); paint(); }
+            else if (ev.t === 'action') act(ev, () => text.trim());
+            else if (ev.t === 'sources') { sources = ev.list || []; paint(); }
+            else if (ev.t === 'client') pause = ev;
+            else if (ev.t === 'error') { if (!text) { fail(ev.msg === 'busy' ? T.busy : T.fail, true); return; } }
+          }
+        }
+        if (!pause) break;
+        // the model asked for tools that run here, on the map's own data: run them, then let it carry on
+        const results = await Promise.all(pause.calls.map(runLocal));
+        if (text && !text.endsWith('\n')) text += '\n\n';
+        body = { ...base, state: state(), resume: { token: pause.token, results } };
       }
       if (!text.trim()) { fail(T.fail, true); return; }
       pending = []; paint(); el.classList.remove('live');

@@ -1,15 +1,16 @@
-// Map layers: weather (Temperatura, Vento, Chuva) and city (Freguesias, Densidade). Registered in the layer dock;
+// Map layers: weather (Temperatura, Vento, Chuva) and city (Nomes, Freguesias, Densidade). Registered in the layer dock;
 // each costs nothing until switched on. main.js calls update() on every rendered frame and keeps full frame rate
 // while busy (the wind and the rain move).
 import './overlay.js';
 import { overlayUniforms } from '../materials.js';
-import { registerLayer } from './registry.js';
+import { registerLayer, geo } from './registry.js';
 import { createWeather } from './weather.js';
 import { createLabels } from './labels.js';
 import { createTemperature, createHumidity } from './temperature.js';
 import { createWind } from './wind.js';
 import { createRain } from './rain.js';
 import { createRegions } from './freguesias.js';
+import { createPlaces } from './places.js';
 
 const ICON = {
   temp: '<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 11v6"/>',
@@ -17,10 +18,11 @@ const ICON = {
   wind: '<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h7"/>',
   rain: '<path d="M7 15a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 7.5a4 4 0 0 1-.5 7.5"/><path d="M9 17l-1 3M13 17l-1 3M17 17l-1 3"/>',
   frg: '<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/>',
+  names: '<path d="M12 3v18"/><path d="M5 5.5h11l2.5 2.5L16 10.5H5z"/><path d="M19 12.5H8L5.5 15 8 17.5h11z"/>',
   dens: '<circle cx="8" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="12" cy="15" r="2.2"/><path d="M4 20c.6-2 2-3 4-3M20 20c-.6-2-2-3-4-3"/>',
 };
 
-export function initLayers({ scene, camera, controls, canvas, ground, bounds, mobile, night = { value: 0 }, sky = null, hud = null, onCloud = () => {}, invalidate = () => {} }) {
+export function initLayers({ scene, camera, controls, canvas, ground, bounds, mobile, curve, night = { value: 0 }, sky = null, hud = null, onCloud = () => {}, invalidate = () => {} }) {
   const box = [-14500, -8800, 11000, 11600];   // the 36 areas and a margin, local metres
   const weather = createWeather(); weather.setGround(ground);
   const card = createCard();
@@ -31,14 +33,17 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   const rain = createRain({ ground, camera, controls, canvas, box, mobile }); rain.attach(scene);
   const regions = createRegions({ ground, camera, controls, canvas, labelsF: labels.f, labelsD: labels.d, box, mobile, card }); regions.attach(scene);
 
+  const places = createPlaces({ camera, canvas, ground, curve, bounds, mobile, invalidate });
+
   const h = {};
   const reg = (id, label, group, icon, l, extra = {}) => { h[id] = registerLayer({ id, label, group, icon, set: (v) => { l.set(v); invalidate(); }, status: l.status, legend: l.legend, ...extra }); };
-  reg('temperatura', 'Temperatura', 'weather', ICON.temp, temp, { exclusive: 'map' });
-  reg('humidade', 'Humidade', 'weather', ICON.hum, hum, { exclusive: 'map' });
-  reg('vento', 'Vento', 'weather', ICON.wind, wind);
-  reg('chuva', 'Chuva', 'weather', ICON.rain, rain, { exclusive: 'map' });
-  reg('freguesias', 'Freguesias', 'city', ICON.frg, regions.freguesias);
-  reg('densidade', 'Densidade', 'city', ICON.dens, regions.densidade, { exclusive: 'map' });
+  reg('temperatura', 'Temperatura', 'weather', ICON.temp, temp, { exclusive: 'map', about: 'Air temperature across the city as a colour map with values (Open-Meteo model grid; the slider hour)', ask: [fieldTool(weather, ground, box)] });
+  reg('humidade', 'Humidade', 'weather', ICON.hum, hum, { exclusive: 'map', about: 'Relative humidity across the city as a colour map (Open-Meteo model grid)' });
+  reg('vento', 'Vento', 'weather', ICON.wind, wind, { about: 'Wind as animated streaks over the city, speed and direction (Open-Meteo)' });
+  reg('chuva', 'Chuva', 'weather', ICON.rain, rain, { exclusive: 'map', about: 'Rain: precipitation radar/forecast over the city, with falling rain where it rains' });
+  reg('nomes', 'Nomes', 'city', ICON.names, places);
+  reg('freguesias', 'Freguesias', 'city', ICON.frg, regions.freguesias, { about: 'Parish (freguesia) and municipality borders with their names' });
+  reg('densidade', 'Densidade', 'city', ICON.dens, regions.densidade, { exclusive: 'map', about: 'Population density per parish (INE Census 2021) as a colour map with values' });
   weather.on(() => { for (const k in h) h[k].refresh(); });
 
   // the sky's clouds follow the real cloud cover: now when the clock is live, the forecast hour when the slider is moved
@@ -57,7 +62,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   }
   let st = 0;
   return {
-    weather,
+    weather, places,
     get busy() { return wind.busy || rain.busy; },
     update(dt, now) {
       overlayUniforms.uOvLift.value = night.value * 0.045;
@@ -73,7 +78,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
       }
       if (temp.tick()) h.temperatura.refresh();
       if (hum.tick()) h.humidade.refresh();
-      wind.update(dt); rain.update(dt); regions.update();
+      wind.update(dt); rain.update(dt); regions.update(); places.update(now);
       for (const l of Object.values(labels)) l.update();
       if (now - st > 3000) { st = now; h.chuva.refresh(); h.vento.refresh(); }
     },
@@ -102,5 +107,39 @@ function createCard() {
       el.querySelector('.x').onclick = () => { el.hidden = true; onClose?.(); };
     },
     hide() { el.hidden = true; },
+  };
+}
+
+// "ask the map": where is it warmest / coolest / most humid right now. Samples the same fields the maps draw (model lattice
+// brought onto the terrain by the lapse rate, corrected to the IPMA stations) on a 500 m grid over land.
+function fieldTool(weather, ground, box) {
+  return {
+    name: 'weather_extremes', label: ['a medir a temperatura no mapa', 'measuring temperature across the map'],
+    description: 'Where it is warmest, coolest, most or least humid RIGHT NOW across the 3D map, from the same field the Temperatura/Humidade maps draw: Open-Meteo model lattice corrected by terrain height (lapse rate) and by the measured IPMA stations, sampled every 500 m over land. Optionally only near a point. Returns the top spots with lat/lon and values, and the range.',
+    input_schema: { type: 'object', properties: {
+      field: { type: 'string', enum: ['temperature', 'humidity'] }, find: { type: 'string', enum: ['highest', 'lowest'] },
+      lat: { type: 'number' }, lon: { type: 'number' }, radius_m: { type: 'integer', description: 'Only within this distance of lat/lon (default whole map)' },
+    }, required: ['field', 'find'] },
+    run({ field, find, lat, lon, radius_m = 3000 }) {
+      if (!weather.ready()) return { error: 'Weather field not loaded yet (no model lattice from /api/weather).' };
+      if (field === 'humidity' && !weather.hasHumidity) return { error: 'No humidity field available right now.' };
+      const c = isFinite(lat) && isFinite(lon) ? geo.toLocal(lat, lon) : null, R = Math.max(500, Math.min(15000, radius_m));
+      const pts = [];
+      for (let x = box[0]; x <= box[2]; x += 500) for (let y = box[1]; y <= box[3]; y += 500) {
+        if (c && Math.hypot(x - c[0], y - c[1]) > R) continue;
+        const z = ground.at(x, y); if (!(z > 1)) continue;   // land only (the river and sea sit at 0)
+        pts.push({ x, y, v: field === 'humidity' ? weather.humidity(x, y, z) : weather.temp(x, y, z), z });
+      }
+      if (!pts.length) return { error: 'No land points in that area.' };
+      pts.sort((a, b) => (find === 'lowest' ? a.v - b.v : b.v - a.v));
+      const top = [];   // spread out: no two picks within 1.5 km
+      for (const p of pts) { if (top.every((q) => Math.hypot(q.x - p.x, q.y - p.y) > 1500)) top.push(p); if (top.length >= 6) break; }
+      const unit = field === 'humidity' ? '%' : '°C', r1 = (v) => Math.round(v * 10) / 10;
+      return {
+        field, find, unit, samples: pts.length, range: [r1(Math.min(...pts.map((p) => p.v))), r1(Math.max(...pts.map((p) => p.v)))],
+        spots: top.map((p) => { const [la, lo] = geo.toLatLon(p.x, p.y); return { lat: la, lon: lo, value: r1(p.v), elevation_m: Math.round(p.z) }; }),
+        stations_used: (weather.stations || []).length, source: 'Open-Meteo model lattice + IPMA stations (measured), interpolated; a model estimate between stations',
+      };
+    },
   };
 }
