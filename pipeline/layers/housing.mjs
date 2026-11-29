@@ -25,7 +25,9 @@ async function get(url, tries = 6) {
     try {
       const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(120000) });
       const t = await r.text();
-      if (r.status === 429 || r.status >= 500 || (r.status === 200 && !t.length)) { say('  retry', r.status, t.length, url.slice(0, 120)); await sleep(4000 * 2 ** k); continue; }
+      if (r.status === 429 || r.status >= 500) { say('  retry', r.status, url.slice(0, 120)); await sleep(4000 * 2 ** k); continue; }
+      // INE answers an empty 200 for a code that doesn't exist (and, now and then, under load): two quick tries, no more
+      if (r.status === 200 && !t.length && k < 2) { await sleep(2500); continue; }
       return { status: r.status, text: t };
     } catch (e) { say('  retry ERR', e.message); await sleep(4000 * 2 ** k); }
   }

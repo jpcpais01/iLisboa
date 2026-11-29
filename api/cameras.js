@@ -18,13 +18,19 @@ async function get(url, opt = {}, ms = 5000) {
 }
 
 // how old is the picture behind this URL (s), from Last-Modified; null if the server won't say
+// (HEAD first; some servers refuse HEAD, so then a 1-byte GET). ok:null = we couldn't ask (the browser may still load it)
 async function age(url) {
-  try {
-    const r = await get(url, { method: 'HEAD', cache: 'no-store' }, 4000);
-    if (!r.ok) return { ok: false, code: r.status };
-    const lm = Date.parse(r.headers.get('last-modified') || '');
-    return { ok: true, age: Number.isFinite(lm) ? Math.max(0, Math.round((Date.now() - lm) / 1000)) : null };
-  } catch (e) { return { ok: false, code: 0 }; }
+  for (const opt of [{ method: 'HEAD' }, { headers: { range: 'bytes=0-0' } }]) {
+    try {
+      const r = await get(url, { ...opt, cache: 'no-store' }, 4000);
+      try { await r.body?.cancel(); } catch { /* no body */ }
+      if (r.status === 404 || r.status === 410) return { ok: false, code: r.status };
+      if (!r.ok) continue;
+      const lm = Date.parse(r.headers.get('last-modified') || '');
+      return { ok: true, age: Number.isFinite(lm) ? Math.max(0, Math.round((Date.now() - lm) / 1000)) : null };
+    } catch { /* try the next way */ }
+  }
+  return { ok: null };
 }
 
 // where each motorway goes beyond our cameras: [_, road, _, lat, lon] — Lisbon ends (the bridge toll, Sacavém) and far ends
@@ -103,7 +109,8 @@ export default async function handler(req, res) {
   await Promise.all(official.map(async (c) => {
     const a = await age(c.img);
     c.age = a.ok ? a.age : null;
-    c.status = !a.ok ? 'down' : a.age == null || a.age < 15 * 60 ? 'live' : 'stale';
+    // unchecked: the operator's server wouldn't answer us (datacentre blocks); the viewer's browser loads it directly
+    c.status = a.ok === null ? 'unchecked' : !a.ok ? 'down' : a.age == null || a.age < 15 * 60 ? 'live' : 'stale';
   }));
   // a Windy listing of a camera we already show from its operator: keep the operator's
   const near = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 87) < 0.15;

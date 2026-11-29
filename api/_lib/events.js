@@ -68,7 +68,7 @@ export async function football(get, today, days = 21) {
     let r; try { r = await get(`https://site.api.espn.com/apis/site/v2/sports/soccer/${lg}/scoreboard?dates=${d}`); } catch (e) { fails++; why = String(e.message || e); return; }
     if (!r.ok) { fails++; why = `HTTP ${r.status}`; return; }
     for (const e of (await r.json()).events || []) {
-      const c = e.competitions?.[0], v = venueOf(c?.venue?.fullName);
+      const c = e.competitions?.[0], v = /est[aá]dio|stadium/i.test(c?.venue?.fullName || '') && /lisb|amadora|estoril|oeiras|cascais|odivelas|loures|almada/i.test(c?.venue?.address?.city || '') ? venueOf(c.venue.fullName) : null;   // "Coliseum" in Getafe is not our Coliseu
       if (!v || seen.has(e.id)) continue;
       seen.add(e.id);
       const home = c.competitors?.find((t) => t.homeAway === 'home')?.team?.displayName || '', away = c.competitors?.find((t) => t.homeAway === 'away')?.team?.displayName || '';
