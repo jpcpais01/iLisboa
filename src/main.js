@@ -273,7 +273,134 @@ function mergeFar(a, root) {
   a.farHide = H;   // from here on tiles flag themselves
   for (const t of tiles) if (t.a === a) showFar(t);
 }
+// ─── area loading in workers (src/areaworker.js) ───
+// The worker decodes the water mask, parses and merges the far level and draws the ground atlas; this thread only wraps the
+// arrays and bitmaps it sends back. Textures come at the coarsest level that draws identically from where the camera is (see
+// texLevel) and step finer as it comes closer. ?farw=0: the old main-thread path, for comparison.
+const FARW = Q.get('farw') !== '0' && typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && 'transferToImageBitmap' in OffscreenCanvas.prototype;
+const workers = [], wcalls = new Map(); let wid = 0;
+if (FARW) for (let k = 0; k < (isMobile ? 2 : Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 2))); k++) {
+  const w = new Worker(new URL('./areaworker.js', import.meta.url), { type: 'module' });
+  w.onmessage = ({ data }) => { const c = wcalls.get(data.id); if (!c) return; wcalls.delete(data.id); if (data.err) c.no(new Error(data.err)); else c.ok(data.res); };
+  workers.push(w);
+}
+const abs = (u) => new URL(u, location.href).href;
+const work = (a, op, args) => new Promise((ok, no) => { const id = ++wid; wcalls.set(id, { ok, no }); workers[AREAS.indexOf(a) % workers.length].postMessage({ id, op, ...args }); });
+// Texture level for an area: level L is the full image halved L times, i.e. the mip the GPU itself samples where one texel spans
+// 2^L screen pixels or more. Anisotropic filtering picks its mip from the pixel's short axis, which on the ground is never shorter
+// than d / f (d: distance to the area's nearest point, f: focal length in pixels); one level finer than that leaves margin for
+// slopes and the 2×2 derivative quads. So what the GPU samples is the same either way, without holding mips it never reads.
+const ATLAS_S = isMobile ? 0.5 : 1;   // phones: ~4 m a pixel (a quarter of the video memory); this ground is only seen past ~1 km
+const areaReach = (a) => { const b = a.bounds, c = camera.position; const dx = Math.max(b.minX - c.x, 0, c.x - b.maxX), dy = Math.max(b.minY + c.z, 0, -c.z - b.maxY), dz = Math.max(0, c.y - 650, -40 - c.y); return Math.hypot(dx, dy, dz); };
+const texLevel = (a, dens) => THREE.MathUtils.clamp(Math.floor(Math.log2(Math.max(1e-6, (areaReach(a) * dens) / px.f))) - 1, 0, 9);
+const atlasDens = (a) => (256 / 500) * ATLAS_S, maskDens = (a, W) => W / (a.bounds.maxX - a.bounds.minX);
+const MASK0 = [0, 255].map((v) => { const t = new THREE.DataTexture(new Uint8Array([v]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType); t.needsUpdate = true; return t; });
+function maskTex(M, prev) {   // a mask level as an R8 texture (an all-land or all-sea area: one shared texel)
+  if (M.uniform != null) return MASK0[M.uniform > 127 ? 1 : 0];
+  const t = prev || new THREE.DataTexture(null, 1, 1, THREE.RedFormat, THREE.UnsignedByteType);
+  if (prev) prev.dispose();   // (a new size needs new storage)
+  t.image = { data: M.r, width: M.W, height: M.H };
+  t.unpackAlignment = 1; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  t.userData.px = (M.W * M.H) / 4; t.userData.L = M.L;
+  return t;
+}
+function atlasTex(A, prev) {
+  const t = prev || new THREE.Texture();
+  if (prev) { prev.dispose(); prev.image?.close?.(); }
+  t.image = A.bitmap; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.userData.px = A.W * A.H; t.userData.L = A.L; t.needsUpdate = true;
+  return t;
+}
+// uploads wait their turn: at most ~6 Mpx of new textures a frame (a big atlas or mask is several ms of driver time each)
+const uploads = [];
+const upload = (fn, px) => new Promise((ok) => uploads.push({ fn, px, ok }));
+function pumpUploads() {
+  let budget = isMobile ? 3e6 : 6e6;
+  while (uploads.length && budget > 0) { const u = uploads.shift(); budget -= u.px; u.ok(u.fn()); }
+}
+const geo = (o, keep) => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(o.pos, 3));
+  if (keep.includes('normal')) g.setAttribute('normal', new THREE.BufferAttribute(o.nor, 3));
+  if (keep.includes('uv')) g.setAttribute('uv', new THREE.BufferAttribute(o.uv, 2));
+  if (keep.includes('color')) g.setAttribute('color', new THREE.BufferAttribute(o.col, 3, true));
+  g.setAttribute('aTile', new THREE.BufferAttribute(o.tile, 1));
+  g.setIndex(new THREE.BufferAttribute(o.index, 1));
+  if (o.groups) { g.addGroup(0, o.groups[0], 0); g.addGroup(o.groups[0], o.groups[1], 1); }
+  g.computeBoundingSphere();
+  return g;
+};
+async function baseW(a) {
+  const { minX, minY, maxX, maxY } = a.bounds;
+  const mUrl = abs(url(a, 'water.png'));
+  const M = await work(a, 'mask', { url: mUrl, L: 0 });   // (level 0 is cheap to ask for: the first answer decodes the image anyway)
+  const L0 = texLevel(a, maskDens(a, M.W));
+  const M2 = M.uniform == null && L0 > 0 ? await work(a, 'mask', { url: mUrl, L: L0 }) : M;
+  a.wet = { g: M.wet.g, gw: M.wet.gw, gh: M.wet.gh, sx: M.W / (maxX - minX) / 16, sy: M.H / (maxY - minY) / 16 };
+  a.maskW = M.W; a.mUrl = mUrl;
+  a.mask = await upload(() => { const t = maskTex(M2); if (t.image.data) renderer.initTexture(t); return t; }, M2.uniform == null ? M2.W * M2.H / 4 : 0);
+  if (a.stats.water !== 0) {
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(maxX - minX, maxY - minY, 1, 1).rotateX(-Math.PI / 2), waterMaterial(a.mask));
+    water.position.set((minX + maxX) / 2, a.waterY, -(minY + maxY) / 2);
+    water.receiveShadow = true;
+    a.waterMesh = water; scene.add(water);
+  }
+  const baseP = loader.loadAsync(url(a, 'base.glb')).then((g) => { g.scene.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }); }); return g.scene; }).catch(() => null);
+  try {
+    if (a.far) {
+      const ni = Math.max(...a.tiles.map((t) => t.i)) + 1, nj = Math.max(...a.tiles.map((t) => t.j)) + 1;
+      if (ni * nj > 64) throw new Error(`${a.area}: ${ni}×${nj} tiles, the far flags hold 64`);
+      const L = texLevel(a, atlasDens(a));
+      const R = await work(a, 'far', { url: abs(url(a, 'far.glb')), area: a.area, bounds: a.bounds, ni, S: ATLAS_S, L, maskUrl: mUrl, valid: a.tiles.map((t) => `${t.i}_${t.j}`) });
+      await upload(() => addFar(a, R, ni), R.atlas ? R.atlas.W * R.atlas.H : 0);
+    }
+  } finally {
+    const b = await baseP; if (b) scene.add(b);
+    country.reveal(a);
+  }
+}
+function addFar(a, R, ni) {
+  const H = { t: flags(), b: flags(), ni };
+  const add = (g, mat, name, U) => { const mesh = new THREE.Mesh(g, mat);
+    mesh.customDepthMaterial = hideable(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), U);
+    mesh.userData.hideU = U;
+    mesh.name = name; mesh.receiveShadow = true; mesh.castShadow = true; bigCaster(mesh); mesh.matrixAutoUpdate = false; mesh.userData.farMerged = true; scene.add(mesh); return mesh; };
+  if (R.t) {
+    const tex = atlasTex(R.atlas); renderer.initTexture(tex); a.atlas = tex;
+    const ftm = add(geo(R.t, ['normal', 'uv']), [hideable(terrainMaterial(tex, a.mask, a.bounds, false, false), H.t), hideable(terrainMaterial(tex, a.mask, a.bounds), H.t)], `ft_${a.area}`, H.t);
+    ftm.renderOrder = LEGACY ? 0 : 1;
+  }
+  if (R.b) add(geo(R.b, ['color']), hideable(farBuildingMaterial(), H.b), `fb_${a.area}`, H.b);
+  if (R.x) add(geo(R.x, ['color']), hideable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), H.b), `fx_${a.area}`, H.b);
+  a.farHide = H;
+  for (const t of tiles) if (t.a === a) showFar(t);
+}
+// texture levels follow the camera: finer as it comes closer (at once), coarser when it has moved well away (frees video memory)
+let relevelN = 0;
+function relevel() {
+  if (!workers.length || relevelN > 1) return;
+  const order = [];
+  for (const a of AREAS) {
+    if (a.atlas && !a.lvBusy) { const need = texLevel(a, atlasDens(a)), cur = a.atlas.userData.L; if (need < cur || need >= cur + 2) order.push([need < cur ? need - cur : 1, a, 'atlas', need]); }
+    if (a.mask && a.mask.image?.data && a.mask.userData.L != null && !a.lvBusy) { const need = texLevel(a, maskDens(a, a.maskW)), cur = a.mask.userData.L; if (need < cur || need >= cur + 2) order.push([need < cur ? need - cur : 1, a, 'mask', need]); }
+  }
+  order.sort((p, q) => p[0] - q[0] || areaReach(p[1]) - areaReach(q[1]));
+  for (const [, a, kind, L] of order) {
+    if (relevelN > 1) break;
+    if (a.lvBusy) continue;
+    a.lvBusy = true; relevelN++;
+    const done = () => { a.lvBusy = false; relevelN--; };
+    if (kind === 'atlas') work(a, 'atlas', { url: abs(url(a, 'far.glb')), S: ATLAS_S, L }).then((R) => upload(() => { atlasTex(R.atlas, a.atlas); renderer.initTexture(a.atlas); invalidate(); }, R.atlas.W * R.atlas.H)).catch((e) => console.warn('atlas level', a.area, e.message)).finally(done);
+    else work(a, 'mask', { url: a.mUrl, L }).then((M) => upload(() => { maskTex(M, a.mask); renderer.initTexture(a.mask); invalidate(); }, M.W * M.H / 4)).catch((e) => console.warn('mask level', a.area, e.message)).finally(done);
+  }
+}
+window.__levels = () => AREAS.filter((a) => a.atlas).map((a) => `${a.area}:${a.atlas.userData.L}/${a.mask?.userData?.L ?? 'u'}`);
 function base(a) {
+  if (a.base) return a.base;
+  if (workers.length) return (a.base = baseW(a).catch((e) => { console.warn('area worker', a.area, e.message); if (a.waterMesh) { scene.remove(a.waterMesh); a.waterMesh = null; } a.base = null; return baseOld(a); }));
+  return baseOld(a);
+}
+function baseOld(a) {
   if (a.base) return a.base;
   return (a.base = (async () => {
     a.mask = await loadMask(url(a, 'water.png'));
@@ -308,6 +435,7 @@ function wake(a) {
 
 const tiles = AREAS.flatMap((a) => a.tiles.map((t) => ({ a, t, b: t.bounds, state: 0, mode: null, obj: null, bal: null })));   // state 0 idle, 1 loading, 2 shown; mode 'full' (own ground) or 'mid' (buildings over the far ground)
 for (const t of tiles) tileAt.set(`${t.a.area}:${t.t.i}_${t.t.j}`, t);
+for (const a of AREAS) { a.tl = tiles.filter((t) => t.a === a); a.busy = true; }   // (busy: stream visits it once at least)
 // tiles that arrived before the landmark table: restyle them now
 lmReady.then(() => { for (const t of tiles) t.obj?.traverse((o) => { if (o.isMesh && o.name.startsWith('buildings')) restyle(o); }); try { invalidate(); } catch { /* not yet: the first frame draws it */ } });
 const areaDist = (a) => rectDist([a.bounds.minX, a.bounds.minY, a.bounds.maxX, a.bounds.maxY], controls.target.x, -controls.target.z);
@@ -384,8 +512,9 @@ function downgrade(tile) {
 function dropDetail(t) { if (t.detail) { scene.remove(t.detail); t.detail.traverse((m) => m.isMesh && m.geometry.dispose()); } t.detail = null; t.dstate = 0; }
 let DR = 900;   // façade relief and balconies: set per frame from the camera height (see stream)
 function detail(t, d) {
+  if (t.state !== 2) return;   // (first: this runs for all 20,000-odd tiles every stream)
   const lm = lmFile(t.a.area, t.t.i, t.t.j);   // landmark stonework (window surrounds, balconies, ridge and eave tiles): same range
-  if (t.state !== 2 || !(t.t.detail || t.t.balconies || lm)) return;
+  if (!(t.t.detail || t.t.balconies || lm)) return;
   if (!ready || inflight > 1) { if (d > DR + 400 && t.dstate) dropDetail(t); return; }   // near-only detail waits until the city is on screen and its tiles are in
   if (d > DR + 400) { if (t.dstate) dropDetail(t); return; }
   if (d > DR || t.dstate || (t.dfail || 0) >= 3) return;   // (three failed fetches: given up on, until a photo asks again)
@@ -439,7 +568,12 @@ function stream(force) {
   // they are woken by distance instead, so a forest seen from afar still stands
   if (!OLDLOD) for (const a of AREAS) if (!a.ready && a.far && rectDist([a.bounds.minX, a.bounds.minY, a.bounds.maxX, a.bounds.maxY], x, y) <= M + 900) wake(a).catch((e) => console.error(e));
   const want = [];
-  for (const t of tiles) {
+  for (const a of AREAS) {
+  // an area well out of reach with nothing loaded has nothing to do: skip its tiles (20,000-odd of them, every stream)
+  if (!a.busy && rectDist([a.bounds.minX, a.bounds.minY, a.bounds.maxX, a.bounds.maxY], x, y) > M + 900) continue;
+  let busy = false; const w0 = want.length;
+  for (const t of a.tl) {
+    busy ||= t.state !== 0 || !!t.detail || !!t.bal;
     const d = rectDist(t.b, x, y), dc = camDist(t.b);
     detail(t, rectDist(t.b, camera.position.x, -camera.position.z));
     if (t.state === 2 && (d > M + 900 || dc > MC * 1.2)) { dispose(t); continue; }
@@ -448,6 +582,8 @@ function stream(force) {
     if ((t.failed || 0) >= 3 || t.loading) continue;
     if (d <= R && dc <= FC && (t.state === 0 || (t.state === 2 && t.mode === 'mid'))) want.push([d, t, 'full']);
     else if (d <= M && dc <= MC && t.state === 0 && ((t.b[0] + t.b[2]) / 2 - cx) * fx + ((t.b[1] + t.b[3]) / 2 - cy) * fy > -400) want.push([d + 400, t, 'mid']);   // mid tiles only ahead of the camera
+  }
+  a.busy = busy || want.length > w0;
   }
   want.sort((p, q) => p[0] - q[0]);
   for (const [, t, mode] of want) {
@@ -467,7 +603,13 @@ function photoPending() {
   const wait = new Set();
   for (const [, t] of lastWant) if (seen(t)) wait.add(t);
   for (const t of tiles) if ((t.loading || t.dstate === 1) && seen(t)) wait.add(t);
-  return { n: wait.size, list: [...wait].map((t) => `${t.a.area}:${t.t.i}_${t.t.j} ${t.loading ? 'tile ' + t.loading : t.dstate === 1 ? 'relief' : 'queued'}`) };
+  const list = [...wait].map((t) => `${t.a.area}:${t.t.i}_${t.t.j} ${t.loading ? 'tile ' + t.loading : t.dstate === 1 ? 'relief' : 'queued'}`);
+  for (const a of AREAS) {   // textures still coarser than the photo's resolution asks for
+    const cur = (tx) => tx?.userData?.L;
+    if ((cur(a.atlas) ?? 0) > texLevel(a, atlasDens(a)) || (a.mask?.image?.data && (cur(a.mask) ?? 0) > texLevel(a, maskDens(a, a.maskW)))) list.push(`${a.area} texture level`);
+  }
+  relevel();
+  return { n: list.length, list };
 }
 window.__photoPending = photoPending;
 if (SHOW_STATS) window.__tiles = tiles;   // (checks)
@@ -940,7 +1082,7 @@ renderer.setAnimationLoop((now) => {
   if (driving) drive.afterCamera(dt);
   coords.update();
   // render on demand: full rate while anything moves or loads; when the view is still, a quarter rate keeps the river alive
-  const active = moved || introT < 1 || needRender > 0 || !ready || SHOW_STATS || !!live.busy || layers.busy || analysis.busy || reach.busy || infra.busy || rainK > 0;   // live layers that are on want every frame
+  const active = moved || introT < 1 || needRender > 0 || !ready || uploads.length > 0 || SHOW_STATS || !!live.busy || layers.busy || analysis.busy || reach.busy || infra.busy || rainK > 0;   // live layers that are on want every frame
   if (needRender > 0) needRender--;
   idleN = active ? 0 : idleN + 1;
   // motion resolution: while the view moves, draw at ~2/3 the pixel ratio (≈2.2× fewer pixels); full sharpness ~0.15 s after it settles
@@ -973,7 +1115,8 @@ renderer.setAnimationLoop((now) => {
     rain.amount = rainK; setTime(lastH); needRender = Math.max(needRender, 2);
   }
   if (rainK > 0) { _rainLight.copy(haze.color).multiplyScalar(1.6); rain.update(skyS, camera, live.ground.at(camera.position.x, -camera.position.z) || 0, _rainLight); }
-  if (++nf % (chase.active ? 4 : 12) === 0 || !ready) stream(!ready);   // a followed plane crosses a tile in seconds
+  if (++nf % (chase.active ? 4 : 12) === 0 || !ready) { stream(!ready); relevel(); }   // a followed plane crosses a tile in seconds
+  pumpUploads();   // (textures and far meshes the workers sent, a few per frame)
   for (const g of balconyChunks) g.visible = camera.position.distanceTo(g.userData.c) < DR;
   carU.uHiR.value = 180 * lodK;
   for (const c of carChunks) { const dd = camera.position.distanceTo(c.c) - c.r; c.mesh.visible = dd < 850 * lodK; c.hi.visible = dd < 180 * lodK; }
