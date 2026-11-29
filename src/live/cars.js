@@ -260,18 +260,35 @@ export function createCars(ctx) {
   // Far streets are stepped less often: a lane advances when its fastest car would have moved ~0.5 px on screen since its
   // last step (at most every 12th frame), so a city-wide view of 30k sub-pixel cars costs a fraction of the CPU with no
   // visible difference; near streets step every frame as before. Their cars keep the pose drawn at their last step.
-  let frame = 0;
+  let frame = 0, simT = 0;
   function cadence() {
     const f = canvas.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
     for (const l of lanes.values()) { const pxPerFrame = (l.v * 1.3 * f) / Math.max(1, l.d) / 60; l.k = Math.max(1, Math.min(12, Math.floor(0.5 / Math.max(1e-6, pxPerFrame)))); l.tiny = (CAR_L * f) / Math.max(1, l.d) < 2.5; }
   }
-  function step(dtF) {
-    frame++;
+  // Fixed slots (?carslots=0: off): a far lane (stepped every k-th frame, all its cars beyond NEAR) owns a range of the far
+  // buffer, so between its steps nothing about it is touched: no loop over its cars, no rewrite. Each frame visits only
+  // the lanes whose step falls on it (scheduled by frame), the lanes a car just turned into, and the near lanes. Same
+  // steps on the same frames, same poses, same boxes as before; spare slots hold a zero-scale car.
+  const SLOTS = !/[?&]carslots=0/.test(location.search);
+  let dynLanes = [], fixedLanes = [], fixedN = 0, fixedCars = 0, relayout = true, dirty = [], due = [];
+  const sched = new Map();
+  const schedule = (l, from) => { const r = (from + (l.key % 12)) % l.k; l.next = from + (r ? l.k - r : 0); let B = sched.get(l.next); if (!B) sched.set(l.next, (B = [])); B.push(l); };
+  function layout() {
+    relayout = false; dynLanes = []; fixedLanes = []; fixedN = 0; fixedCars = 0; sched.clear(); dirty = [];
     for (const l of lanes.values()) {
-      l.acc = (l.acc || 0) + dtF;
-      l.stepped = l.k <= 1 || (frame + (l.key % 12)) % l.k === 0;
-      if (!l.stepped) continue;
-      const dt = Math.min(0.25, l.acc); l.acc = 0;
+      const fix = SLOTS && !l.tunnel && l.k > 1 && l.d - info[l.e].rad > NEAR + 100;
+      if (fix) {
+        if (l.fs === undefined || l.fs < 0) l.tLast = simT - (l.acc || 0);
+        l.fs = fixedN; l.fc = l.cars.length + (l.cars.length ? 1 : 0); fixedN += l.fc;
+        fixedLanes.push(l); schedule(l, frame); l.mark = true; l.drawn = 0; dirty.push(l);
+      } else {
+        if (l.fs >= 0) l.acc = simT - l.tLast;
+        l.fs = -1; dynLanes.push(l);
+      }
+    }
+  }
+  const enter = (n) => { if (n.fs >= 0 && !n.mark) { n.mark = true; dirty.push(n); } };   // a car turned into a fixed lane between its steps
+  function stepLane(l, dt) {
       const cars = l.cars;
       // keep the lane near its target: top up gently (all at once when it first comes into view), thin the excess
       const deficit = l.target - cars.length;
@@ -304,9 +321,25 @@ export function createCars(ctx) {
           const px = l.pts[l.pts.length - 2], py = l.pts[l.pts.length - 1];
           c.s -= l.L; c.seg = 1; c.wait = 0;
           c.jx = px - n.pts[0]; c.jy = py - n.pts[1];
-          cars.splice(i, 1); n.cars.unshift(c);
+          cars.splice(i, 1); n.cars.unshift(c); enter(n);
         } else if (c.s > l.L) c.s = l.L;
       }
+  }
+  function step(dtF) {
+    frame++; simT += dtF;
+    if (relayout) layout();
+    for (const l of dynLanes) {
+      l.acc = (l.acc || 0) + dtF;
+      l.stepped = l.k <= 1 || (frame + (l.key % 12)) % l.k === 0;
+      if (!l.stepped) continue;
+      const dt = Math.min(0.25, l.acc); l.acc = 0;
+      stepLane(l, dt);
+    }
+    due = sched.get(frame) || []; sched.delete(frame);
+    for (const l of due) {
+      if (l.fs < 0 || lanes.get(l.key) !== l) continue;   // (left the view, or no longer fixed)
+      const dt = Math.min(0.25, simT - l.tLast); l.tLast = simT; l.stepped = true;
+      stepLane(l, dt); schedule(l, frame + 1);
     }
   }
 
@@ -323,10 +356,60 @@ export function createCars(ctx) {
     tmp.x = ax + (bx - ax) * f; tmp.y = ay + (by - ay) * f; tmp.hx = (bx - ax) / sl; tmp.hy = (by - ay) / sl;
     return tmp;
   }
+  // a car's pose now (x, height, z, heading, pitch) into tp
+  const tp = new Float32Array(5);
+  function pose(l, c) {
+    const a = at(l, c);
+    let x = a.x, y = a.y;
+    if (c.jx || c.jy) {
+      const k = Math.max(0, 1 - c.s / 10);
+      if (k <= 0) { c.jx = c.jy = 0; } else { x += c.jx * k * k; y += c.jy * k * k; }
+    }
+    let z, pitch = NaN;
+    if (l.deck) {   // up on a bridge deck or a walled ramp: its measured level (never below the ground under it)
+      const es = l.dir ? l.eL - (c.s / l.L) * l.eL : (c.s / l.L) * l.eL, dz = net.deckAt(l.e, es);
+      z = Number.isFinite(dz) ? Math.max(dz, ground.at(x, y) + (l.vg ? 7 : 0)) : ground.at(x, y);
+      if (Number.isFinite(dz)) { const f = net.deckAt(l.e, es + 2.5), b = net.deckAt(l.e, es - 2.5); if (Number.isFinite(f) && Number.isFinite(b)) pitch = Math.atan2((f - b) * (l.dir ? -1 : 1), 5); }
+    } else z = ground.at(x, y);
+    // pitch along the slope (Lisbon's hills), looked up 2.5 m ahead and behind
+    if (!Number.isFinite(pitch)) pitch = (l.deck && l.vg) || l.tiny ? 0 : Math.atan2(ground.at(x + a.hx * 2.5, y + a.hy * 2.5) - ground.at(x - a.hx * 2.5, y - a.hy * 2.5), 5);
+    tp[0] = x; tp[1] = z; tp[2] = -y; tp[3] = Math.atan2(a.hx, a.hy); tp[4] = pitch;
+    return tp;
+  }
+  // slot n of buffer T: a fresh pose (q = tp, remembered on far-cadence lanes) or the one its lane last drew (q = c.pose)
+  function put(T, n, l, c, q, fresh) {
+    const P = T.pose.array, X = T.ext.array, lift = fresh ? 0.05 : 0;   // (a remembered pose already has its 5 cm lift)
+    P[n * 4] = q[0]; P[n * 4 + 1] = q[1] + lift; P[n * 4 + 2] = q[2]; P[n * 4 + 3] = q[3];
+    X[n * 4] = q[4]; X[n * 4 + 1] = c.fade; X[n * 4 + 2] = c.kind; X[n * 4 + 3] = c.col;
+    if (!fresh) return;
+    if (l.k > 1) { const r = c.pose || (c.pose = new Float32Array(7)); r[0] = q[0]; r[1] = q[1] + 0.05; r[2] = q[2]; r[3] = q[3]; r[4] = q[4]; r[6] = T === near ? 1 : 0; } else c.pose = null;
+  }
+  let lo = 0, hi = 0;
   function draw() {
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
     let nn = 0, nf = 0;
-    for (const l of lanes.values()) {
+    // fixed lanes that stepped this frame, or that a car turned into: rewrite their own slots, nothing else
+    lo = Infinity; hi = -1;
+    const redo = (l, fresh) => {
+      l.mark = false;
+      if (l.fs < 0 || lanes.get(l.key) !== l) return;
+      const nc = l.cars.length, X = far.ext.array;
+      if (nc > l.fc) {   // outgrew its slots: a new range at the end of the fixed region (the old one goes blank)
+        for (let i = l.fs; i < l.fs + l.fc; i++) X[i * 4 + 1] = 0;
+        lo = Math.min(lo, l.fs); hi = Math.max(hi, l.fs + l.fc);
+        if (fixedN + nc + 2 > BUDGET * 0.9) { relayout = true; l.fs = fixedN; l.fc = 0; fixedCars -= l.drawn || 0; l.drawn = 0; return; }   // (full: packed afresh next frame)
+        l.fs = fixedN; l.fc = nc + 2; fixedN += l.fc;
+      }
+      for (let i = 0; i < nc; i++) { const c = l.cars[i]; if (!fresh && c.pose) put(far, l.fs + i, l, c, c.pose, false); else put(far, l.fs + i, l, c, pose(l, c), true); }
+      for (let i = l.fs + nc; i < l.fs + l.fc; i++) X[i * 4 + 1] = 0;
+      lo = Math.min(lo, l.fs); hi = Math.max(hi, l.fs + l.fc);
+      fixedCars += nc - (l.drawn || 0); l.drawn = nc;
+    };
+    for (const l of due) { if (l.stepped) { redo(l, true); l.stepped = false; } }
+    for (const l of dirty) if (l.mark) redo(l, false);
+    dirty.length = 0; due = [];
+    nf = fixedN;
+    for (const l of dynLanes) {
       if (l.tunnel) continue;
       // a far lane between steps whose cars sit in the same slots as last frame: they are already in the buffer
       const nc = l.cars.length;
@@ -334,39 +417,22 @@ export function createCars(ctx) {
       const nn0 = nn; l.at = nf; l.nc = nc;
       for (const c of l.cars) {
         if (nf >= BUDGET) break;
-        if (!l.stepped && c.pose) {   // (a far lane between its steps: the car stands where it was drawn)
-          const q = c.pose, T = q[6] && nn < NEAR_MAX ? near : far, n = T === near ? nn++ : nf++, P = T.pose.array, X = T.ext.array;
-          P[n * 4] = q[0]; P[n * 4 + 1] = q[1]; P[n * 4 + 2] = q[2]; P[n * 4 + 3] = q[3];
-          X[n * 4] = q[4]; X[n * 4 + 1] = c.fade; X[n * 4 + 2] = c.kind; X[n * 4 + 3] = c.col;
-          continue;
-        }
-        const a = at(l, c);
-        let x = a.x, y = a.y;
-        if (c.jx || c.jy) {
-          const k = Math.max(0, 1 - c.s / 10);
-          if (k <= 0) { c.jx = c.jy = 0; } else { x += c.jx * k * k; y += c.jy * k * k; }
-        }
-        let z, pitch = NaN;
-        if (l.deck) {   // up on a bridge deck or a walled ramp: its measured level (never below the ground under it)
-          const es = l.dir ? l.eL - (c.s / l.L) * l.eL : (c.s / l.L) * l.eL, dz = net.deckAt(l.e, es);
-          z = Number.isFinite(dz) ? Math.max(dz, ground.at(x, y) + (l.vg ? 7 : 0)) : ground.at(x, y);
-          if (Number.isFinite(dz)) { const f = net.deckAt(l.e, es + 2.5), b = net.deckAt(l.e, es - 2.5); if (Number.isFinite(f) && Number.isFinite(b)) pitch = Math.atan2((f - b) * (l.dir ? -1 : 1), 5); }
-        } else z = ground.at(x, y);
-        // pitch along the slope (Lisbon's hills), looked up 2.5 m ahead and behind
-        if (!Number.isFinite(pitch)) pitch = (l.deck && l.vg) || l.tiny ? 0 : Math.atan2(ground.at(x + a.hx * 2.5, y + a.hy * 2.5) - ground.at(x - a.hx * 2.5, y - a.hy * 2.5), 5);
-        const d = Math.hypot(x - cx, z - cy, -y - cz);
-        const T = d < NEAR && nn < NEAR_MAX ? near : far, n = T === near ? nn++ : nf++, P = T.pose.array, X = T.ext.array;
-        P[n * 4] = x; P[n * 4 + 1] = z + 0.05; P[n * 4 + 2] = -y; P[n * 4 + 3] = Math.atan2(a.hx, a.hy);
-        X[n * 4] = pitch; X[n * 4 + 1] = c.fade; X[n * 4 + 2] = c.kind; X[n * 4 + 3] = c.col;
-        if (l.k > 1) { const q = c.pose || (c.pose = new Float32Array(7)); q[0] = x; q[1] = z + 0.05; q[2] = -y; q[3] = P[n * 4 + 3]; q[4] = pitch; q[6] = T === near ? 1 : 0; } else c.pose = null;
+        if (!l.stepped && c.pose) { const T = c.pose[6] && nn < NEAR_MAX ? near : far; put(T, T === near ? nn++ : nf++, l, c, c.pose, false); continue; }
+        const q = pose(l, c), d = Math.hypot(q[0] - cx, q[1] - cy, q[2] - cz);
+        const T = d < NEAR && nn < NEAR_MAX ? near : far;
+        put(T, T === near ? nn++ : nf++, l, c, q, true);
       }
       l.allFar = nn === nn0 && l.k > 1;
     }
-    for (const [T, n] of [[near, nn], [far, nf]]) {
-      T.g.instanceCount = n;
-      for (const A of [T.pose, T.ext]) { A.clearUpdateRanges(); A.addUpdateRange(0, n * 4); A.needsUpdate = true; }
+    near.g.instanceCount = nn; far.g.instanceCount = nf;
+    for (const A of [near.pose, near.ext]) { A.clearUpdateRanges(); A.addUpdateRange(0, nn * 4); A.needsUpdate = true; }
+    for (const A of [far.pose, far.ext]) {
+      A.clearUpdateRanges();
+      if (hi > lo && lo < fixedN) A.addUpdateRange(lo * 4, (Math.min(hi, fixedN) - lo) * 4);
+      if (nf > fixedN) A.addUpdateRange(fixedN * 4, (nf - fixedN) * 4);
+      A.needsUpdate = true;
     }
-    return nn + nf;
+    return nn + nf - fixedN + fixedCars;
   }
 
   let shown = 0;
@@ -377,7 +443,7 @@ export function createCars(ctx) {
       // re-pick the streets in view twice a second, or at once after a big camera move
       // (a still camera re-picks every 4 s: the streets in view are the same, only demand drifts; a whole-city pick costs ~30 ms)
       const still = camera.position.distanceToSquared(lastCam) < 1 && camera.quaternion.angleTo(lastQ) < 1e-3;
-      if (now - lastActive > (still ? 4000 : 500) || camera.position.distanceToSquared(lastCam) > Math.max(400, camera.position.y * camera.position.y * 0.01)) { const ta = performance.now(); const keep = { stepMs: dbg.stepMs, drawMs: dbg.drawMs }; activate(now); cadence(); Object.assign(dbg, keep, { activateMs: +(performance.now() - ta).toFixed(1) }); }
+      if (now - lastActive > (still ? 4000 : 500) || camera.position.distanceToSquared(lastCam) > Math.max(400, camera.position.y * camera.position.y * 0.01)) { const ta = performance.now(); const keep = { stepMs: dbg.stepMs, drawMs: dbg.drawMs }; activate(now); cadence(); relayout = true; Object.assign(dbg, keep, { activateMs: +(performance.now() - ta).toFixed(1) }); }
       const t0 = performance.now(); step(dt); const t1 = performance.now();
       shown = draw(); const t2 = performance.now();
       dbg.stepMs = +(0.9 * (dbg.stepMs || 0) + 0.1 * (t1 - t0)).toFixed(2); dbg.drawMs = +(0.9 * (dbg.drawMs || 0) + 0.1 * (t2 - t1)).toFixed(2);   // (smoothed, for window.__live.cars.stats)

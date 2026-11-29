@@ -13,12 +13,15 @@ export function createGround(scene, bounds, res = 10) {
   const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   let version = 0, lastScan = -1e9;
 
-  function rasterise(mesh, p) {
+  // rasterised a slice at a time (the far ground of one area is ~100k triangles: 35–140 ms in one go was a visible hitch
+  // every time an area came in); returns where to resume, or -1 when the mesh is done. Same cells, same order, same result.
+  function rasterise(mesh, p, t0, deadline) {
     const g = mesh.geometry, P = g.attributes.position, I = g.index;
-    if (!P) return;
-    mesh.updateWorldMatrix(true, false);
+    if (!P) return -1;
+    if (t0 === 0) mesh.updateWorldMatrix(true, false);
     const M = mesh.matrixWorld, n = I ? I.count : P.count;
-    for (let t = 0; t < n; t += 3) {
+    for (let t = t0; t < n; t += 3) {
+      if ((t & 1023) === 0 && t > t0 && performance.now() > deadline) return t;
       for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(P, I ? I.getX(t + k) : t + k).applyMatrix4(M);
       // plan view: x east, y north (= -z)
       const ax = v[0].x, ay = -v[0].z, bx = v[1].x, by = -v[1].z, cx = v[2].x, cy = -v[2].z;
@@ -38,20 +41,31 @@ export function createGround(scene, bounds, res = 10) {
         }
       }
     }
+    return -1;
   }
 
+  // new ground meshes are found by a scene walk every 2 s and rasterised in order, ~3 ms of it a frame; the version (which
+  // re-drapes the road bands) moves when a batch is done, or every 2 s while a long one is under way
+  const gq = []; let finished = 0, lastBump = -1e9;
   function scan(now) {
-    if (now - lastScan < 2000) return false;
-    lastScan = now;
-    let added = 0;
-    scene.traverse((o) => {
-      if (!o.isMesh || seen.has(o)) return;
-      const far = o.name.startsWith('ft_'), near = o.name.startsWith('terrain');
-      if (!far && !near) return;
-      seen.add(o); rasterise(o, near ? 2 : 1); added++;
-    });
-    if (added) version++;
-    return added > 0;
+    if (now - lastScan >= 2000) {
+      lastScan = now;
+      scene.traverse((o) => {
+        if (!o.isMesh || seen.has(o)) return;
+        const far = o.name.startsWith('ft_'), near = o.name.startsWith('terrain');
+        if (!far && !near) return;
+        seen.add(o); gq.push({ o, p: near ? 2 : 1, t: 0 });
+      });
+    }
+    if (!gq.length) return false;
+    const deadline = performance.now() + 3;
+    while (gq.length && performance.now() < deadline) {
+      const q = gq[0];
+      q.t = rasterise(q.o, q.p, q.t, deadline);
+      if (q.t < 0) { gq.shift(); finished++; }
+    }
+    if (finished && (!gq.length || now - lastBump > 2000)) { version++; finished = 0; lastBump = now; return true; }
+    return false;
   }
 
   // bilinear over the cells that have ground; unknown cells (outside every tile) fall back to sea level

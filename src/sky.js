@@ -357,6 +357,7 @@ export function createSky(renderer, scene, { mobile = false } = {}) {
     vertexShader: 'varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: decode + fixLut(ENV_FRAG) });
   const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 48, 24), envMat));
   const pmrem = new THREE.PMREMGenerator(renderer);
+  const REUSE_ENV = !new URLSearchParams(location.search).has('envnew') && typeof pmrem._sceneToCubeUV === 'function';   // (?envnew: a new target per bake, as before)
   let envRT = null;
 
   const T = new THREE.Color(), Tc = new THREE.Color(), sunCol = new THREE.Color();
@@ -390,9 +391,19 @@ export function createSky(renderer, scene, { mobile = false } = {}) {
     const prev = renderer.getRenderTarget(), tm = renderer.toneMapping;
     renderer.setRenderTarget(lut); renderer.render(qScene, qCam); renderer.setRenderTarget(prev);
     renderer.toneMapping = THREE.NoToneMapping;
-    const rt = pmrem.fromScene(envScene, 0, 0.1, 1000);
+    if (!envRT || !REUSE_ENV) {   // the first bake allocates the target (and compiles the blur); later bakes redraw into it
+      const rt = pmrem.fromScene(envScene, 0, 0.1, 1000);
+      envRT?.dispose(); envRT = rt; scene.environment = rt.texture;
+    } else {
+      // same steps as PMREMGenerator.fromScene (three r170), into the same target: a fresh 768×1024 half-float target every
+      // clock tick (15 s) cost ~50 ms of main thread; the materials keep the same environment texture
+      pmrem._setSize(256); envRT.depthBuffer = true;
+      pmrem._sceneToCubeUV(envScene, 0.1, 1000, envRT);
+      pmrem._applyPMREM(envRT);
+      pmrem._cleanup(envRT);
+      renderer.setRenderTarget(prev);
+    }
     renderer.toneMapping = tm;
-    envRT?.dispose(); envRT = rt; scene.environment = rt.texture;
     return state;
   }
   return { update, dome, state, set clouds(v) { dome.material.uniforms.uCover.value = v; }, tick(t) { dome.material.uniforms.uTime.value = t; } };
