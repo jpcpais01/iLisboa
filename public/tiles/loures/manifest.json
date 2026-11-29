@@ -30,7 +30,7 @@
     -1391.694138263734,
     10407.642289048526
    ],
-   "bytes": 274056,
+   "bytes": 272900,
    "balconies": "bal_0_0.bin",
    "detail": "d_0_0.glb"
   },
@@ -72,7 +72,7 @@
     108.30586173626602,
     10407.642289048526
    ],
-   "bytes": 536220,
+   "bytes": 536164,
    "balconies": "bal_3_0.bin",
    "detail": "d_3_0.glb"
   },
@@ -100,7 +100,7 @@
     1108.305861736266,
     10407.642289048526
    ],
-   "bytes": 405724,
+   "bytes": 405292,
    "balconies": "bal_5_0.bin",
    "detail": "d_5_0.glb"
   },
@@ -380,7 +380,7 @@
     -891.694138263734,
     11907.642289048526
    ],
-   "bytes": 240908,
+   "bytes": 240224,
    "balconies": "bal_1_3.bin",
    "detail": "d_1_3.glb"
   },
@@ -422,7 +422,7 @@
     608.305861736266,
     11907.642289048526
    ],
-   "bytes": 274836,
+   "bytes": 274104,
    "balconies": "bal_4_3.bin",
    "detail": "d_4_3.glb"
   },
@@ -450,7 +450,7 @@
     1608.305861736266,
     11907.642289048526
    ],
-   "bytes": 633848,
+   "bytes": 633436,
    "balconies": "bal_6_3.bin",
    "detail": "d_6_3.glb"
   },
@@ -701,13 +701,13 @@
   "levels": 15,
   "estimated": 89,
   "planar": 1575,
-  "skeleton": 1218,
-  "flat": 1249,
-  "skeletonFail": 2,
+  "skeleton": 1212,
+  "flat": 1255,
+  "skeletonFail": 8,
   "parts": 0,
   "skippedOutlines": 0,
   "partyEdges": 3973,
-  "balconies": 22971,
+  "balconies": 22994,
   "statues": 1,
   "wallsM": 2261.2627646232054,
   "pillars": 0,
@@ -723,7 +723,7 @@
   "era5": 722,
   "era7": 752,
   "lidarChimneys": 264,
-  "rims": 665,
+  "rims": 663,
   "era6": 1542,
   "era4": 365,
   "era1": 308,
@@ -757,12 +757,12 @@
   "lamps": 4949,
   "cars": 10200,
   "water": 0.0024,
-  "bytes": 17666351,
-  "detailTris": 241896,
-  "triangles": 765226
+  "bytes": 17670179,
+  "detailTris": 242458,
+  "triangles": 765713
  },
  "attribution": "© OpenStreetMap contributors (ODbL) · Copernicus DEM GLO-30 © ESA/DLR/Airbus",
- "built": "2026-11-28T03:31:31.674Z",
+ "built": "2026-11-29T04:58:01.927Z",
  "far": {
   "bytes": 1004892,
   "tris": 84055

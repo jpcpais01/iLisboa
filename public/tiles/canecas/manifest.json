@@ -114,7 +114,7 @@
     -5958.470691318362,
     10407.642289048526
    ],
-   "bytes": 325452,
+   "bytes": 324952,
    "balconies": "bal_6_0.bin",
    "detail": "d_6_0.glb"
   },
@@ -254,7 +254,7 @@
     -8958.470691318362,
     11407.642289048526
    ],
-   "bytes": 268380,
+   "bytes": 268032,
    "balconies": "bal_0_2.bin",
    "detail": "d_0_2.glb"
   },
@@ -296,7 +296,7 @@
     -7458.470691318362,
     11407.642289048526
    ],
-   "bytes": 320900,
+   "bytes": 320716,
    "balconies": "bal_3_2.bin",
    "detail": "d_3_2.glb"
   },
@@ -310,7 +310,7 @@
     -6958.470691318362,
     11407.642289048526
    ],
-   "bytes": 287992,
+   "bytes": 287800,
    "balconies": "bal_4_2.bin",
    "detail": "d_4_2.glb"
   },
@@ -534,7 +534,7 @@
     -6958.470691318362,
     12407.642289048526
    ],
-   "bytes": 215748,
+   "bytes": 215340,
    "balconies": "bal_4_4.bin",
    "detail": "d_4_4.glb"
   },
@@ -701,13 +701,13 @@
   "levels": 5,
   "estimated": 560,
   "planar": 1862,
-  "skeleton": 1581,
-  "flat": 1785,
-  "skeletonFail": 1,
+  "skeleton": 1576,
+  "flat": 1790,
+  "skeletonFail": 6,
   "parts": 0,
   "skippedOutlines": 0,
   "partyEdges": 4485,
-  "balconies": 11998,
+  "balconies": 12088,
   "statues": 1,
   "wallsM": 6323.17277129939,
   "pillars": 0,
@@ -755,12 +755,12 @@
   "lamps": 4905,
   "cars": 12237,
   "water": 0,
-  "bytes": 17167487,
-  "detailTris": 203096,
-  "triangles": 746688
+  "bytes": 17161035,
+  "detailTris": 203332,
+  "triangles": 746930
  },
  "attribution": "© OpenStreetMap contributors (ODbL) · Copernicus DEM GLO-30 © ESA/DLR/Airbus",
- "built": "2026-11-28T01:56:18.054Z",
+ "built": "2026-11-29T04:52:14.599Z",
  "far": {
   "bytes": 1025976,
   "tris": 90862

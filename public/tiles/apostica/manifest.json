@@ -754,12 +754,12 @@
   "lamps": 4923,
   "cars": 13088,
   "water": 0,
-  "bytes": 8557399,
+  "bytes": 8549035,
   "detailTris": 5826,
   "triangles": 361617
  },
  "attribution": "© OpenStreetMap contributors (ODbL) · Copernicus DEM GLO-30 © ESA/DLR/Airbus",
- "built": "2026-11-28T02:42:26.150Z",
+ "built": "2026-11-29T05:05:46.128Z",
  "far": {
   "bytes": 523308,
   "tris": 36098

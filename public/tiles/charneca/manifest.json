@@ -30,7 +30,7 @@
     -1391.694138263734,
     7576.887349321052
    ],
-   "bytes": 426272,
+   "bytes": 425968,
    "balconies": "bal_0_0.bin",
    "detail": "d_0_0.glb"
   },
@@ -282,7 +282,7 @@
     -391.694138263734,
     8576.887349321052
    ],
-   "bytes": 355124,
+   "bytes": 354856,
    "balconies": "bal_2_2.bin",
    "detail": "d_2_2.glb"
   },
@@ -366,7 +366,7 @@
     -1391.694138263734,
     9076.887349321052
    ],
-   "bytes": 353668,
+   "bytes": 353596,
    "balconies": "bal_0_3.bin",
    "detail": "d_0_3.glb"
   },
@@ -380,7 +380,7 @@
     -891.694138263734,
     9076.887349321052
    ],
-   "bytes": 510244,
+   "bytes": 510100,
    "balconies": "bal_1_3.bin",
    "detail": "d_1_3.glb"
   },
@@ -450,7 +450,7 @@
     1608.305861736266,
     9076.887349321052
    ],
-   "bytes": 314620,
+   "bytes": 313876,
    "balconies": "bal_6_3.bin",
    "detail": "d_6_3.glb"
   },
@@ -618,7 +618,7 @@
     -391.694138263734,
     9907.642289048526
    ],
-   "bytes": 194000,
+   "bytes": 193868,
    "balconies": "bal_2_5.bin",
    "detail": "d_2_5.glb"
   },
@@ -660,7 +660,7 @@
     1108.305861736266,
     9907.642289048526
    ],
-   "bytes": 292488,
+   "bytes": 291508,
    "balconies": "bal_5_5.bin",
    "detail": "d_5_5.glb"
   },
@@ -701,13 +701,13 @@
   "levels": 4,
   "estimated": 162,
   "planar": 1234,
-  "skeleton": 1301,
-  "flat": 1886,
-  "skeletonFail": 4,
+  "skeleton": 1293,
+  "flat": 1894,
+  "skeletonFail": 12,
   "parts": 102,
   "skippedOutlines": 4,
   "partyEdges": 6171,
-  "balconies": 37245,
+  "balconies": 37348,
   "statues": 2,
   "wallsM": 18008.37464113907,
   "pillars": 0,
@@ -723,7 +723,7 @@
   "designSetBuildings": 1149,
   "gene": 4218,
   "era6": 1659,
-  "rims": 832,
+  "rims": 831,
   "era5": 955,
   "era1": 272,
   "roofBoxes": 309,
@@ -759,12 +759,12 @@
   "lamps": 6200,
   "cars": 11349,
   "water": 0,
-  "bytes": 18737711,
-  "detailTris": 193454,
-  "triangles": 741377
+  "bytes": 18746147,
+  "detailTris": 194228,
+  "triangles": 742141
  },
  "attribution": "© OpenStreetMap contributors (ODbL) · Copernicus DEM GLO-30 © ESA/DLR/Airbus",
- "built": "2026-11-28T03:33:15.127Z",
+ "built": "2026-11-29T04:50:03.129Z",
  "far": {
   "bytes": 1215476,
   "tris": 112524

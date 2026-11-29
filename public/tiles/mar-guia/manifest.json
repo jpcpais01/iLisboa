@@ -712,6 +712,8 @@
   "wallsM": 0,
   "pillars": 0,
   "chimneys": 0,
+  "designSets": 0,
+  "designSetBuildings": 0,
   "landmarks": 3,
   "trams": 0,
   "tramPoles": 0,
@@ -741,7 +743,7 @@
   "triangles": 383
  },
  "attribution": "© OpenStreetMap contributors (ODbL) · Copernicus DEM GLO-30 © ESA/DLR/Airbus",
- "built": "2026-11-27T22:13:37.143Z",
+ "built": "2026-11-29T05:39:33.335Z",
  "far": {
   "bytes": 57876,
   "tris": 96
