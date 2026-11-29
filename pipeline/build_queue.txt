@@ -1,17 +1,18 @@
 # Areas the build-tiles workflow rebuilds when this file changes on main (one per line, or 'all').
-# 2026-11-29 01:25: ring 5 next batch
-n6-c
-n6-d
-n6-e
-n6-f
-n6-g
-n6-h
-n6-i
-n6-j
-n6-k
-n6-l
-n6-m
-n6-n
-n6-o
-n6-p
-q-s9
+# 2026-11-29 01:58: ring 5 next batch
+q-s8
+q-s7
+q-s6
+q-s5
+q-s4
+q-s3
+q-s2
+q-s1
+q-r0
+q-r1
+q-r2
+q-r3
+q-r4
+q-r5
+q-n1
+q-n2
