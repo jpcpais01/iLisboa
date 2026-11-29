@@ -142,7 +142,7 @@ function publish() {
     files.push('tracks.json'); lastTracks = Date.now();
   }
   upload(files);
-  console.log(new Date().toISOString(), `${snap.s.length} ships (${snap.s.filter((r) => r[14]).length} stopped, ${snap.s.filter((r) => r[16]).length} flagged), ${stats.msgs} msgs`);
+  console.log(new Date().toISOString(), `${snap.s.length} ships (${snap.s.filter((r) => r[14]).length} stopped, ${snap.s.filter((r) => r[16]).length} flagged), ${ships.size} heard in all, ${stats.msgs} msgs, connection #${stats.conns}`);
 }
 
 // ─── the websocket, reconnecting forever ───
