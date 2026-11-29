@@ -35,26 +35,6 @@ const json = async (url) => { const r = await get(url); try { return JSON.parse(
 const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   .replace(/^uniao das freguesias (de |do |da |dos |das )?/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
-// ─── 1. find the indicators by title ───
-const WANT = {
-  sale: /valor mediano das vendas por m.? de alojamentos familiares nos .ltimos 12 meses/i,
-  nSale: /n.mero de vendas de alojamentos familiares nos .ltimos 12 meses/i,
-  rent: /valor mediano das rendas por m.? de novos contratos de arrendamento de alojamentos familiares nos .ltimos 12 meses/i,
-  nRent: /n.mero de novos contratos de arrendamento de alojamentos familiares nos .ltimos 12 meses/i,
-};
-const cat = await get(`${ROOT}/xml_indic.jsp?opc=3&lang=PT`);
-writeFileSync(`${PROBE}/housing-catalogue.txt`, `${cat.status} ${cat.text.length} bytes\n\n${cat.text.slice(0, 4000)}`);
-const found = [];
-// the catalogue is XML; take every indicator block's code and title without trusting the exact tag names
-for (const m of cat.text.matchAll(/<indicator\b[\s\S]*?<\/indicator>/gi)) {
-  const b = m[0], code = (b.match(/varcd>\s*(\d{7})/i) || b.match(/id="?(\d{7})/i) || b.match(/>(\d{7})</))?.[1];
-  const title = (b.match(/<title>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/title>/i) || b.match(/<(?:name|designacao|desc)[^>]*>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*</i))?.[1];
-  if (code && title) found.push({ code, title: title.replace(/\s+/g, ' ').trim() });
-}
-say('catalogue', cat.status, cat.text.length, 'bytes,', found.length, 'indicators');
-const hits = found.filter((f) => /por m.? |n.mero de (vendas|novos contratos)/i.test(f.title) && /alojamentos familiares/i.test(f.title));
-writeFileSync(`${PROBE}/housing-hits.txt`, hits.map((h) => `${h.code} ${h.title}`).join('\n'));
-
 // several series match a title (by NUTS version, parish level, category, period); keep those reaching freguesias and
 // rank by the most recent last period, the meta tells us
 const metaOf = new Map();
@@ -71,17 +51,40 @@ function periodsOf(m) {
   }
   return out.sort((a, b) => a.ord - b.ord);
 }
+// ─── 1. find the indicators by title ───
+const WANT = {
+  sale: /valor mediano das vendas por m.? de alojamentos familiares nos .ltimos 12 meses/i,
+  nSale: /n.mero de vendas de alojamentos familiares nos .ltimos 12 meses/i,
+  rent: /valor mediano das rendas por m.? de novos contratos de arrendamento de alojamentos familiares nos .ltimos 12 meses/i,
+  nRent: /n.mero de novos contratos de arrendamento de alojamentos familiares nos .ltimos 12 meses/i,
+};
+// INE's catalogue (xml_indic.jsp) answers empty to scripts, so scan the block of codes where the 2022-methodology local
+// housing series live (sale 0012234 is the anchor: 2019 T4 onwards, down to freguesia) and read each one's title
+const found = [];
+for (let c = 12224; c <= 12272; c++) {
+  const code = String(c).padStart(7, '0'), m = await meta(code);
+  if (m?.IndicadorNome) found.push({ code, title: m.IndicadorNome.replace(/\s+/g, ' ').trim() });
+}
+say('scanned', found.length, 'indicators');
+writeFileSync(`${PROBE}/housing-catalogue.txt`, found.map((h) => `${h.code} ${h.title}`).join('\n'));
+const hits = found.filter((f) => /por m.? |n.mero de (vendas|novos contratos)/i.test(f.title) && /alojamentos familiares/i.test(f.title));
+writeFileSync(`${PROBE}/housing-hits.txt`, hits.map((h) => `${h.code} ${h.title}`).join('\n'));
+
 const pick = {};
 for (const [key, re] of Object.entries(WANT)) {
-  const cands = hits.filter((h) => re.test(h.title) && /freguesia/i.test(h.title) && !/trimestre de refer|semestral/i.test(h.title));
+  const cands = hits.filter((h) => re.test(h.title) && !/tipologia|setor institucional|domic|nacionalidade|semestral|anual/i.test(h.title));
   say(key, 'candidates', cands.map((c) => c.code).join(' ') || 'none');
   let best = null;
-  for (const c of cands.slice(0, 6)) {
+  for (const c of cands.slice(0, 8)) {
     const m = await meta(c.code); if (!m) continue;
     const ps = periodsOf(m), last = ps.at(-1);
     say('  ', c.code, m.Periodic, m.PrimeiroPeriodo, '→', m.UltimoPeriodo, '|', m.DataUltimaAtualizacao, '|', (m.Dimensoes?.Descricao_Dim || []).map((d) => d.abrv).join(' / '));
     const quarterly = /trimestral/i.test(m.Periodic || '') || /trimestral/i.test(c.title);
-    const score = (last?.ord || 0) + (quarterly ? 1 : 0);
+    // a parish-level table lists thousands of places in its geography dimension
+    const nGeo = (m.Dimensoes?.Categoria_Dim || []).reduce((n, d) => n + Object.keys(d).filter((k) => k.startsWith('Dim_Num2_')).length, 0);
+    const nDims = (m.Dimensoes?.Descricao_Dim || []).length;
+    say('     geo', nGeo, 'dims', nDims, 'last', last?.label);
+    const score = (nGeo > 2500 ? 1e12 : 0) + (last?.ord || 0) * 10 + (quarterly ? 5 : 0) - nDims;
     if (!best || score > best.score) best = { ...c, m, ps, score };
   }
   if (best) pick[key] = best;
