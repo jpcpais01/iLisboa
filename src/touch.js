@@ -18,7 +18,7 @@ const FLING_WINDOW = 110;  // ms of motion used to measure release speed
 const FLING_STALE = 60;    // a finger resting this long before lift means no fling
 const TAP_MS = 260, TAP_PX = 10, DTAP_MS = 320, DTAP_PX = 45;
 
-export function initTouch({ camera, controls, canvas, onStart = () => {}, orbit = () => false, exclude = () => false }) {
+export function initTouch({ camera, controls, canvas, onStart = () => {}, orbit = () => false, exclude = () => false, noDoubleTap = () => false }) {
   const pts = new Map();             // pointerId → { x, y, x0, y0 }
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), dir = new THREE.Vector3();
   const W = new THREE.Vector3(), P = new THREE.Vector3(), d3 = new THREE.Vector3(), sph = new THREE.Spherical();
@@ -132,7 +132,7 @@ export function initTouch({ camera, controls, canvas, onStart = () => {}, orbit 
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
     maxN = Math.max(maxN, pts.size);
     if (pts.size === 2) twoDownT = e.timeStamp;
-    if (pts.size === 1 && lastTap && e.timeStamp - lastTap.t < DTAP_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < DTAP_PX) {
+    if (pts.size === 1 && lastTap && !noDoubleTap() && e.timeStamp - lastTap.t < DTAP_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < DTAP_PX) {
       mode = 'tapzoom'; tz = { y: e.clientY, y0: e.clientY, active: false }; ground(e.clientX, e.clientY, W); lastTap = null;
       return;
     }

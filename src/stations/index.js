@@ -136,7 +136,7 @@ export function initStations({ scene, camera, canvas, live, mobile = false, inva
     return best;
   }
   setProbe('stop', (x, y) => pick(x, y, false));
-  const blocked = () => live.following || document.body.classList.contains('driving');
+  const blocked = () => live.following || document.body.classList.contains('driving') || document.body.classList.contains('measuring');
   let down = null;
   canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
   canvas.addEventListener('pointermove', (e) => {

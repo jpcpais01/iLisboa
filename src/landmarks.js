@@ -161,7 +161,7 @@ export function initLandmarks({ scene, camera, controls, canvas, ground, chase, 
   // ─── state ───
   let hover = null, pressed = null, selected = null, ptr = null, ptrDirty = false, fly = null;
   let orbit = null;   // after an assistant fly-to: a slow turn around the place until the viewer takes the camera
-  const blocked = () => chase.active || drive.active;
+  const blocked = () => chase.active || drive.active || document.body.classList.contains('measuring');   // (Medir owns the taps)
   const setHover = (g) => {
     if (g === hover) return;
     if (hover && hover !== selected) unlight(hover);

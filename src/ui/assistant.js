@@ -174,6 +174,7 @@ export function initAssistant({ camera, controls, canvas = document.querySelecto
   $('.alf-reset').onclick = () => { if (busy) ctl?.abort(); msgs = []; save(); render(); ta.focus(); };
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && document.activeElement === ta) setOpen(false); });
   addEventListener('resize', () => { if (!flying) sit(); });
+  addEventListener('alf:resit', () => { if (!flying) sit(); });   // the nest moved (e.g. it rises above the Medir panel on phones)
   requestAnimationFrame(sit);
   // phones: when something is shown on the map, the sheet folds down to a peek so the city is visible
   function peekAt(text) {
