@@ -22,7 +22,8 @@ const inv = (x, y) => [LAT0 + y / M_LAT, LON0 + x / M_LON];
 const index = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/tiles/index.json')));
 let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
 for (const a of index.areas) { minX = Math.min(minX, a.bounds.minX); minY = Math.min(minY, a.bounds.minY); maxX = Math.max(maxX, a.bounds.maxX); maxY = Math.max(maxY, a.bounds.maxY); }
-const R = 20, W = Math.ceil((maxX - minX) / R), H = Math.ceil((maxY - minY) / R);
+// 20 m a pixel, coarser only if the map outgrows a 4096 texture (the WebGL limit on many phones)
+const R = Math.max(20, Math.ceil(Math.max(maxX - minX, maxY - minY) / 4096)), W = Math.ceil((maxX - minX) / R), H = Math.ceil((maxY - minY) / R);
 console.log(`river grid ${W}×${H} at ${R} m, x ${minX.toFixed(0)}…${maxX.toFixed(0)}, y ${minY.toFixed(0)}…${maxY.toFixed(0)}`);
 
 // ─── water fraction from the tiles' masks ───
