@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   schedule: [{ cron: "17 4 3 * *" }]
   push:
+    branches: [main]
     paths: [pipeline/places/**, .github/workflows/fetch-places.yml]
 concurrency: fetch-places
 permissions:

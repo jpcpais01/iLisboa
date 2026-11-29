@@ -80,7 +80,7 @@ const popOf = (t) => { const v = parseInt(String(t.population || '').replace(/[^
 
 for (const { name, t, lon, lat } of places) {
   const [x, y] = fwd(lat, lon), local = inB(LOCAL, lon, lat), pop = popOf(t);
-  if (/^cabo\s/i.test(name) && local && (t.place === 'locality' || t.natural === 'cape' || !t.place)) { if (!out.some((o) => o.n === name)) add(name, 'cape', x, y, 70000, 0, 55); continue; }
+  if (/^cabo\s/i.test(name) && local && (t.place === 'locality' || t.natural === 'cape')) { if (!out.some((o) => o.n === name)) add(name, 'cape', x, y, 70000, 0, 55); continue; }
   switch (t.place) {
     case 'city': {
       if (t.capital === 'yes' || t.capital === '2') add(name, 'cap', x, y, 700000, 9000, 100);
@@ -111,6 +111,7 @@ for (const { name, t, g } of areasNamed) {
   const p = biggest(g), [lon, lat] = (g.type === 'Polygon' ? g.coordinates : g.coordinates[0])[0][0];
   if (!p || !inB(LOCAL, lon, lat)) continue;
   const A = polyArea(p);
+  if (name.length > 38 || / - |\\/.test(name)) continue;   // management zones and stop names, not places
   const at = () => polylabel(p);
   if (t.place === 'square' || (t.highway === 'pedestrian' && A > 600 && !STREETY.test(name))) { const [x, y] = at(); add(name, 'sq', x, y, clamp(Math.sqrt(A) * 26, 1900, 4200), 0, 28 + Math.log10(A) * 1.2); }
   else if (t.natural === 'beach' && A > 3000) { const [x, y] = at(); add(name, 'beach', x, y, 7000, 0, 26); }
