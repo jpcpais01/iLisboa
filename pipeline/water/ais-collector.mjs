@@ -68,7 +68,7 @@ function take(m) {
   if (ty === 'PositionReport' || ty === 'StandardClassBPositionReport' || ty === 'ExtendedClassBPositionReport') {
     const lat = num(b.Latitude) ?? num(md.latitude), lon = num(b.Longitude) ?? num(md.longitude);
     if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
-    const t = now(), [x, y] = fwd(lat, lon), sog = (num(b.Sog) ?? 0) * 0.5144, nav = num(b.NavigationalStatus) ?? 15;
+    const t = now(), [x, y] = fwd(lat, lon), sog0 = num(b.Sog), sog = (sog0 != null && sog0 < 102 ? sog0 : 0) * 0.5144,   /* 102.3 kn = 'not available' */ nav = num(b.NavigationalStatus) ?? 15;
     Object.assign(s, { lat, lon, x, y, sog, cog: num(b.Cog), hdg: num(b.TrueHeading), nav, t });
     if (ty === 'ExtendedClassBPositionReport') { if (b.Name) s.name = b.Name.trim(); if (b.Type) s.type = b.Type; if (b.Dimension) s.dim = b.Dimension; }
     // track: a point every 25 m moved, or every 10 min

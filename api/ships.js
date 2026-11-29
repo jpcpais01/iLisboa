@@ -45,7 +45,7 @@ function take(m) {
   if (t === 'PositionReport' || t === 'StandardClassBPositionReport' || t === 'ExtendedClassBPositionReport') {
     const lat = num(b.Latitude) ?? num(md.latitude) ?? num(md.Latitude), lon = num(b.Longitude) ?? num(md.longitude) ?? num(md.Longitude);
     if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
-    mem.pos.set(mmsi, { lat, lon, sog: num(b.Sog) ?? 0, cog: num(b.Cog), hdg: num(b.TrueHeading), nav: num(b.NavigationalStatus) ?? 15, t: now });
+    mem.pos.set(mmsi, { lat, lon, sog: num(b.Sog) < 102 ? num(b.Sog) : 0, cog: num(b.Cog), hdg: num(b.TrueHeading), nav: num(b.NavigationalStatus) ?? 15, t: now });
     if (t === 'ExtendedClassBPositionReport') { if (b.Name) st.name = b.Name.trim(); if (b.Type) st.type = b.Type; if (b.Dimension) st.dim = b.Dimension; }
   } else if (t === 'ShipStaticData') {
     if (b.Name) st.name = b.Name.trim(); if (b.Type) st.type = b.Type; if (b.Dimension) st.dim = b.Dimension;
