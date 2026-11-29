@@ -175,8 +175,9 @@ function edgesPNG(depth) {
   ctx.putImageData(img, 0, 0); return c.toDataURL('image/png');
 }
 const dataURL = (b) => new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
-export async function enhance(prep, signal) {
-  const body = JSON.stringify({ image: await dataURL(prep.blob), depth: depthPNG(prep.depth), edges: edgesPNG(prep.depth), ratio: prep.ratio, aspect: prep.W / prep.H });
+export async function enhance(prep, signal, place = null) {   // place: "Lugar real" mode (src/ui/place.js)
+  const body = JSON.stringify({ image: await dataURL(prep.blob), depth: depthPNG(prep.depth), edges: edgesPNG(prep.depth), ratio: prep.ratio, aspect: prep.W / prep.H,
+    ...(place ? { mode: 'real', place: place.text } : {}) });
   const r = await fetch('/api/aiphoto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal });
   if (!r.ok) { let j = {}; try { j = await r.json(); } catch {} const e = new Error(j.error || `http ${r.status}`); e.code = j.error || r.status; e.scope = j.scope; throw e; }
   return await r.blob();
