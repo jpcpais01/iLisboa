@@ -194,6 +194,9 @@ function splitWet(geo, a, mw) {   // → [dry, wet] triangle counts; the index i
   return [dry.length / 3, wet.length / 3];
 }
 // every area starts with its water, its skirt and its far level of detail (a coarse terrain and plain blocks per tile)
+// static things (tiles, far level, trees, cars, lamps…: thousands of objects, most of them hidden) are placed once: their world
+// matrices are computed when they arrive and the per-frame scene walk skips them (it used to recompose ~8,000 matrices a frame)
+const still = (o) => { o.updateMatrixWorld(true); o.traverse((x) => { x.matrixAutoUpdate = false; x.matrixWorldAutoUpdate = false; }); return o; };
 const tileAt = new Map();
 
 // The far level of detail is one draw per area and kind, not ~100 small meshes: every tile's far ground goes into one mesh over an
@@ -242,7 +245,7 @@ function mergeFar(a, root) {
   const add = (geo, mat, name, U) => { const mesh = new THREE.Mesh(geo, mat);
     mesh.customDepthMaterial = hideable(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), U);   // hidden tiles cast no shadow either
     mesh.userData.hideU = U;   // (src/layers/sight.js draws the far level with the same per-tile flags)
-    mesh.name = name; mesh.receiveShadow = true; mesh.castShadow = true; bigCaster(mesh); mesh.matrixAutoUpdate = false; mesh.userData.farMerged = true; scene.add(mesh); return mesh; };
+    mesh.name = name; mesh.receiveShadow = true; mesh.castShadow = true; bigCaster(mesh); mesh.userData.farMerged = true; scene.add(still(mesh)); return mesh; };
   // ground: lay the tile images out edge to edge (each keeps its own size, so the atlas is simply the area's ground image)
   if (parts.t.length) {
     const colW = new Map(), rowH = new Map();
@@ -343,7 +346,7 @@ async function baseW(a) {
     const water = new THREE.Mesh(new THREE.PlaneGeometry(maxX - minX, maxY - minY, 1, 1).rotateX(-Math.PI / 2), waterMaterial(a.mask));
     water.position.set((minX + maxX) / 2, a.waterY, -(minY + maxY) / 2);
     water.receiveShadow = true;
-    a.waterMesh = water; scene.add(water);
+    a.waterMesh = water; scene.add(still(water));
   }
   const baseP = loader.loadAsync(url(a, 'base.glb')).then((g) => { g.scene.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }); }); return g.scene; }).catch(() => null);
   try {
@@ -355,7 +358,7 @@ async function baseW(a) {
       await upload(() => addFar(a, R, ni), R.atlas ? R.atlas.W * R.atlas.H : 0);
     }
   } finally {
-    const b = await baseP; if (b) scene.add(b);
+    const b = await baseP; if (b) scene.add(still(b));
     country.reveal(a);
   }
 }
@@ -364,16 +367,94 @@ function addFar(a, R, ni) {
   const add = (g, mat, name, U) => { const mesh = new THREE.Mesh(g, mat);
     mesh.customDepthMaterial = hideable(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), U);
     mesh.userData.hideU = U;
-    mesh.name = name; mesh.receiveShadow = true; mesh.castShadow = true; bigCaster(mesh); mesh.matrixAutoUpdate = false; mesh.userData.farMerged = true; scene.add(mesh); return mesh; };
+    mesh.name = name; mesh.receiveShadow = true; mesh.castShadow = true; bigCaster(mesh); mesh.userData.farMerged = true; scene.add(still(mesh)); return mesh; };
   if (R.t) {
     const tex = atlasTex(R.atlas); renderer.initTexture(tex); a.atlas = tex;
     const ftm = add(geo(R.t, ['normal', 'uv']), [hideable(terrainMaterial(tex, a.mask, a.bounds, false, false), H.t), hideable(terrainMaterial(tex, a.mask, a.bounds), H.t)], `ft_${a.area}`, H.t);
     ftm.renderOrder = LEGACY ? 0 : 1;
   }
-  if (R.b) add(geo(R.b, ['color']), hideable(farBuildingMaterial(), H.b), `fb_${a.area}`, H.b);
-  if (R.x) add(geo(R.x, ['color']), hideable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), H.b), `fx_${a.area}`, H.b);
+  if (BATCH) { for (const k of ['b', 'x']) if (R[k]) batchAppend(a, k, R[k]); }
+  else {
+    if (R.b) add(geo(R.b, ['color']), hideable(farBuildingMaterial(), H.b), `fb_${a.area}`, H.b);
+    if (R.x) add(geo(R.x, ['color']), hideable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), H.b), `fx_${a.area}`, H.b);
+  }
   a.farHide = H;
   for (const t of tiles) if (t.a === a) showFar(t);
+}
+// ─── far blocks and bridges, batched across areas ───
+// Each area used to draw its far blocks and its bridges as two meshes of their own, each with its own material: from high up that
+// was ~700 draws, each re-sending the whole light/shadow/fog uniform set. Now they go into a few dozen shared meshes (one per
+// 2×2 block of areas and kind) with one material for all, and a tile's "my own buildings are in" flag lives in one small texture
+// (a texel per tile, read in the vertex shader) instead of per-area uniform arrays. Same triangles, same shading. (2×2 areas a
+// batch: bigger ones cost the shadow cascades triangles they then cull per pixel.)
+// ?batch=0: one mesh per area as before.
+const BATCH = Q.get('batch') !== '0';
+let hideTex = null, hideDirty = false;
+const hideT = () => hideTex || (hideTex = (() => {
+  const W = 256, H = Math.ceil(tiles.length / W), t = new THREE.DataTexture(new Uint8Array(W * H * 2), W, H, THREE.RGFormat, THREE.UnsignedByteType);
+  t.unpackAlignment = 1; t.needsUpdate = true; return t;
+})());
+const hideTU = { value: null };
+function hideGlobal(mat, ch) {   // collapse the vertices of tiles whose flag (texel channel ch) is set
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  hideTU.value = hideT();
+  mat.onBeforeCompile = (s, r) => {
+    prev.call(mat, s, r); s.uniforms.uHideT = hideTU;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGid; uniform sampler2D uHideT;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n{ int g = int(aGid + .5); if (texelFetch(uHideT, ivec2(g & 255, g >> 8), 0).${ch} > .5) transformed = vec3(0.); }`);
+  };
+  mat.customProgramCacheKey = () => key + '-hideT' + ch;
+  return mat;
+}
+let batchMats = null;
+const batchMat = () => batchMats || (batchMats = {
+  b: hideGlobal(farBuildingMaterial(), 'g'), x: hideGlobal(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), 'g'),
+  depth: hideGlobal(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'g'),
+});
+const batches = new Map();
+const _bb = new THREE.Box3(), _bs = new THREE.Sphere();
+function batchAppend(a, kind, o) {
+  const a0 = AREAS[0].bounds, cw = a0.maxX - a0.minX, ch = a0.maxY - a0.minY;
+  const key = `${kind}${Math.floor(Math.round((a.bounds.minX - a0.minX) / cw) / 2)},${Math.floor(Math.round((a.bounds.minY - a0.minY) / ch) / 2)}`;
+  let B = batches.get(key);
+  const nv = o.pos.length / 3, ni = o.index.length;
+  const ni_ = Math.max(...a.tiles.map((q) => q.i)) + 1, gids = new Uint16Array(nv), base = a.tl[0].gid, H = new Map(a.tl.map((t) => [t.t.i + t.t.j * ni_, t.gid]));
+  for (let k = 0; k < nv; k++) gids[k] = H.get(o.tile[k]) ?? base;
+  const make = (cv, ci) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(cv * 3), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(cv * 3), 3, true));
+    g.setAttribute('aGid', new THREE.BufferAttribute(new Uint16Array(cv), 1));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(ci), 1));
+    g.userData.ver = 0;
+    return g;
+  };
+  if (!B) {
+    const M = batchMat(), mesh = new THREE.Mesh(make(Math.max(nv * 6, 1 << 16), Math.max(ni * 6, 1 << 17)), M[kind]);
+    mesh.customDepthMaterial = M.depth; mesh.userData.hideT = { tex: hideTU, ch: 'g' };
+    mesh.name = `f${kind}_batch_${key}`; mesh.receiveShadow = true; mesh.castShadow = true; bigCaster(mesh); mesh.userData.farMerged = true;
+    B = { mesh, nv: 0, ni: 0, box: new THREE.Box3() }; batches.set(key, B);
+    scene.add(still(mesh));
+  }
+  let g = B.mesh.geometry;
+  if (B.nv + nv > g.attributes.position.count || B.ni + ni > g.index.count) {   // grow ×2 (amortised: a batch is re-sent a few times in all)
+    const n = make(Math.max((B.nv + nv) * 2, g.attributes.position.count * 2), Math.max((B.ni + ni) * 2, g.index.count * 2));
+    for (const k of ['position', 'color', 'aGid']) n.attributes[k].array.set(g.attributes[k].array.subarray(0, B.nv * g.attributes[k].itemSize));
+    n.index.array.set(g.index.array.subarray(0, B.ni));
+    n.userData.ver = g.userData.ver + 1;
+    g.dispose(); B.mesh.geometry = g = n;
+  } else {
+    for (const k of ['position', 'color', 'aGid']) { const at = g.attributes[k]; at.addUpdateRange(B.nv * at.itemSize, nv * at.itemSize); }
+    g.index.addUpdateRange(B.ni, ni);
+    g.userData.ver++;
+  }
+  g.attributes.position.array.set(o.pos, B.nv * 3); g.attributes.color.array.set(o.col, B.nv * 3); g.attributes.aGid.array.set(gids, B.nv);
+  const ix = g.index.array; for (let k = 0; k < ni; k++) ix[B.ni + k] = o.index[k] + B.nv;
+  for (const k of ['position', 'color', 'aGid']) g.attributes[k].needsUpdate = true;
+  g.index.needsUpdate = true;
+  B.nv += nv; B.ni += ni; g.setDrawRange(0, B.ni);
+  B.box.union(_bb.setFromArray(o.pos)); g.boundingBox = B.box.clone(); g.boundingSphere = B.box.getBoundingSphere(_bs).clone();
+  g.boundsTree = undefined;   // (measure/drive rebuild their BVH from the grown geometry)
 }
 // texture levels follow the camera: finer as it comes closer (at once), coarser when it has moved well away (frees video memory)
 let relevelN = 0;
@@ -409,7 +490,7 @@ function baseOld(a) {
       const water = new THREE.Mesh(new THREE.PlaneGeometry(maxX - minX, maxY - minY, 1, 1).rotateX(-Math.PI / 2), waterMaterial(a.mask));
       water.position.set((minX + maxX) / 2, a.waterY, -(minY + maxY) / 2);
       water.receiveShadow = true;
-      scene.add(water);
+      scene.add(still(water));
     }
     const baseP = loader.loadAsync(url(a, 'base.glb')).then((g) => { g.scene.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }); }); return g.scene; }).catch(() => null);
     try {
@@ -418,7 +499,7 @@ function baseOld(a) {
         mergeFar(a, g.scene);
       }
     } finally {   // the base goes in with the far ground, not before it: until then the country's satellite placeholder stands in
-      const b = await baseP; if (b) scene.add(b);
+      const b = await baseP; if (b) scene.add(still(b));
       country.reveal(a);
     }
   })());
@@ -433,7 +514,8 @@ function wake(a) {
   })());
 }
 
-const tiles = AREAS.flatMap((a) => a.tiles.map((t) => ({ a, t, b: t.bounds, state: 0, mode: null, obj: null, bal: null })));   // state 0 idle, 1 loading, 2 shown; mode 'full' (own ground) or 'mid' (buildings over the far ground)
+const tiles = AREAS.flatMap((a) => a.tiles.map((t) => ({ a, t, b: t.bounds, state: 0, mode: null, obj: null, bal: null })));
+tiles.forEach((t, k) => { t.gid = k; });   // (the far batches' hide texture: a texel per tile)   // state 0 idle, 1 loading, 2 shown; mode 'full' (own ground) or 'mid' (buildings over the far ground)
 for (const t of tiles) tileAt.set(`${t.a.area}:${t.t.i}_${t.t.j}`, t);
 for (const a of AREAS) { a.tl = tiles.filter((t) => t.a === a); a.busy = true; }   // (busy: stream visits it once at least)
 // tiles that arrived before the landmark table: restyle them now
@@ -443,7 +525,8 @@ let farReady = null;   // started once the camera is placed: nearest area first,
 const startFar = () => { const order = [...AREAS].sort((p, q) => areaDist(p) - areaDist(q)); farReady = base(order[0]).catch((e) => console.error(e)); const rest = order.slice(1); for (let w = 0; w < (isMobile ? 2 : 4); w++) (async () => { while (rest.length) await base(rest.shift()).catch((e) => console.error(e)); })(); };   // (a few at a time: from 100 km up all 200-odd areas are in view at once)
 // a tile's far ground hides under its own full ground; its far blocks hide once its real buildings are in
 const showFar = (t) => { const H = t.a.farHide; if (!H) return; const k = t.t.i + t.t.j * H.ni;
-  H.t.value[k >> 2].setComponent(k & 3, t.state === 2 && t.mode === 'full' ? 1 : 0); H.b.value[k >> 2].setComponent(k & 3, t.state === 2 ? 1 : 0); };
+  H.t.value[k >> 2].setComponent(k & 3, t.state === 2 && t.mode === 'full' ? 1 : 0); H.b.value[k >> 2].setComponent(k & 3, t.state === 2 ? 1 : 0);
+  if (BATCH) { const d = hideT().image.data; d[t.gid * 2] = t.state === 2 && t.mode === 'full' ? 255 : 0; d[t.gid * 2 + 1] = t.state === 2 ? 255 : 0; hideDirty = true; } };
 function adopt(tile, gltf, mode) {
   const { a } = tile, strip = [];
   gltf.scene.traverse((o) => {
@@ -496,8 +579,12 @@ async function load(tile, mode) {
     const gltf = await loader.loadAsync(url(tile.a, tile.t.file));
     if (tile.gen !== gen || tile.state === 0) { drop(gltf.scene); return; }   // dropped or superseded while in flight
     const obj = adopt(tile, gltf, mode);
+    // its ground image goes to the GPU in the upload queue's turn (a 0.5 m tile ground is 4 MB: several ms of driver time)
+    const texs = new Set(); obj.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.map?.image) texs.add(m.map); });
+    if (texs.size) await upload(() => { for (const t of texs) renderer.initTexture(t); }, [...texs].reduce((n, t) => n + t.image.width * t.image.height, 0));
+    if (tile.gen !== gen || tile.state === 0) { drop(obj); return; }   // (dropped while it waited its turn)
     if (tile.obj) { scene.remove(tile.obj); drop(tile.obj); }
-    tile.obj = obj; scene.add(obj);
+    tile.obj = obj; scene.add(still(obj));
     tile.state = 2; tile.mode = mode; showFar(tile);
   } catch (e) { console.error(e); if (tile.gen === gen && !upgrade) tile.state = 0; tile.failed = (tile.failed || 0) + 1; }
   finally { if (tile.gen === gen) tile.loading = null; }
@@ -530,8 +617,8 @@ function detail(t, d) {
       return;
     }
     if (lg) { lg.scene.traverse((m) => { if (m.isMesh) { m.material = matDetail; m.receiveShadow = true; m.castShadow = !isMobile; } }); if (g) g.scene.add(lg.scene); else g = lg; }
-    if (g) { g.scene.traverse((m) => { if (m.isMesh && m.material !== matDetail) { m.material = matDetail; m.receiveShadow = true; } }); t.detail = g.scene; scene.add(g.scene); }
-    if (bal && !t.bal) { t.bal = balconies(bal); scene.add(t.bal); balconyChunks.push(t.bal); }
+    if (g) { g.scene.traverse((m) => { if (m.isMesh && m.material !== matDetail) { m.material = matDetail; m.receiveShadow = true; } }); t.detail = g.scene; scene.add(still(g.scene)); }
+    if (bal && !t.bal) { t.bal = balconies(bal); scene.add(still(t.bal)); balconyChunks.push(t.bal); }
     t.dstate = 2;
   }).catch((e) => { if (t.dreq === req && t.dstate === 1) { t.dstate = 0; t.dfail = (t.dfail || 0) + 1; console.warn('relief', t.a.area, t.t.i, t.t.j, e?.message || e); } });
 }
@@ -547,7 +634,11 @@ const midR = (dist) => THREE.MathUtils.clamp(dist * 1.3 + 700, 1450, 5600) * (is
 // ground (~2 m a texel, 4 m on phones) only while a pixel covers less than that; a full building (pitched roofs, window grids,
 // exact outlines) beats its far block only while a pixel covers less than ~2.5 m (?lodpx= to tune). Bigger screens keep more.
 const px = { f: 1000 }, LOD_PX = +Q.get('lodpx') || 2.5, OLDLOD = Q.get('lodv') !== '2', LEGACY = Q.get('lodv') === '1';   // (full detail by default, João 2026-11-27: the far blocks read too plain; ?lodv=2 = screen-space LOD test, ?lodv=1 = all as before 2026-11-27. Was: ?lodv=0 = distance LOD only, ?lodv=1 = all as before 2026-11-27)
-const fullCap = () => OLDLOD ? Infinity : px.f * (isMobile ? 3.2 : 1.6), midCap = () => OLDLOD ? Infinity : px.f * LOD_PX;
+// Sub-pixel cap (2026-11-29): past where one pixel spans SUB_PX metres (12: a whole house is a pixel or less) a tile's own buildings
+// and ground draw the same pixels as the far level under them, so they are not loaded there (from 60 km up the view used to hold
+// ~90 tiles, 8 M triangles, at the target alone). ?subpx=12 to test.
+const SUB_PX = +Q.get('subpx') || Infinity;   // off by default: tested 2026-11-29 at 16 km, the far blocks read lighter than the real roofs (Baixa), so not invisible
+const fullCap = () => OLDLOD ? px.f * SUB_PX : px.f * (isMobile ? 3.2 : 1.6), midCap = () => OLDLOD ? px.f * SUB_PX : px.f * LOD_PX;
 const camDist = (b) => Math.hypot(rectDist(b, camera.position.x, -camera.position.z), Math.max(0, camera.position.y - 40));   // (−40: ground is rarely lower; errs towards detail)
 const _fwd = new THREE.Vector3();
 window.__stream = () => stream(true);   // for checks: stream without waiting for frames
@@ -566,7 +657,7 @@ function stream(force) {
   const FC = fullCap(), MC = midCap();
   // an area's trees, parked cars and lamps come with its first tile; past the tiles' reach (far views draw only the far level)
   // they are woken by distance instead, so a forest seen from afar still stands
-  if (!OLDLOD) for (const a of AREAS) if (!a.ready && a.far && rectDist([a.bounds.minX, a.bounds.minY, a.bounds.maxX, a.bounds.maxY], x, y) <= M + 900) wake(a).catch((e) => console.error(e));
+  for (const a of AREAS) if (!a.ready && a.far && rectDist([a.bounds.minX, a.bounds.minY, a.bounds.maxX, a.bounds.maxY], x, y) <= M + 900) wake(a).catch((e) => console.error(e));   // (also where the sub-pixel cap keeps tiles away: forests must stand)
   const want = [];
   for (const a of AREAS) {
   // an area well out of reach with nothing loaded has nothing to do: skip its tiles (20,000-odd of them, every stream)
@@ -634,7 +725,7 @@ function addTrees(buf) {
     m.compose(p.set(d[i * 4], d[i * 4 + 1] - 0.2, d[i * 4 + 2]), q, s);
     for (const mesh of meshes) { mesh.setMatrixAt(j, m); mesh.setColorAt(j, col.setHex(K.greens[Math.floor(Math.abs(r) * K.greens.length) % K.greens.length])); }
   });
-  const fin = (mesh) => { mesh.castShadow = true; mesh.receiveShadow = true; mesh.computeBoundingSphere(); scene.add(mesh); return mesh; };
+  const fin = (mesh) => { mesh.castShadow = true; mesh.receiveShadow = true; mesh.computeBoundingSphere(); scene.add(still(mesh)); return mesh; };
   const chunks = [];
   for (const { kind, ids } of cellsOf(600)) {
     const K = KINDS[kind], near = new THREE.InstancedMesh(K.near, K.mat, ids.length), lo = new THREE.InstancedMesh(K.far, K.mat, ids.length);
@@ -790,7 +881,7 @@ function addCars(buf) {
       col.setHex(pick((d[o + 5] * 7.31) % 1)); mesh.setColorAt(j, col); hi.setColorAt(j, col);
       drive?.addParked(d[o], d[o + 1], d[o + 2], d[o + 3]);
     });
-    for (const x of [mesh, hi]) { x.castShadow = x === mesh; x.receiveShadow = true; x.computeBoundingSphere(); x.visible = false; scene.add(x); }
+    for (const x of [mesh, hi]) { x.castShadow = x === mesh; x.receiveShadow = true; x.computeBoundingSphere(); x.visible = false; scene.add(still(x)); }
     carChunks.push({ mesh, hi, c: mesh.boundingSphere.center.clone(), r: mesh.boundingSphere.radius });
   }
 }
@@ -813,7 +904,7 @@ function addLamps(buf) {
         gl_FragColor = vec4(vec3(1., .74, .42) * (core * 1.3 + halo) * uNight, 1.); }`,
   });
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 2;
-  scene.add(pts); lampPoints.push(pts);
+  scene.add(still(pts)); lampPoints.push(pts);
   // the posts themselves (Lisbon's dark-green cast-iron candelabra with a four-sided lantern), drawn near the camera
   if (!LAMP) LAMP = lampPost();
   const d = new Float32Array(buf), n = d.length / 3, CH = 300, cells = new Map(), m = new THREE.Matrix4();
@@ -821,7 +912,7 @@ function addLamps(buf) {
   for (const ids of cells.values()) {
     const mesh = new THREE.InstancedMesh(LAMP.geo, LAMP.mat, ids.length);
     ids.forEach((i, j) => mesh.setMatrixAt(j, m.makeRotationY((i * 2.399) % 6.283).setPosition(d[i * 3], d[i * 3 + 1] - 4.6, d[i * 3 + 2])));
-    mesh.castShadow = false; mesh.computeBoundingSphere(); mesh.visible = false; scene.add(mesh);
+    mesh.castShadow = false; mesh.computeBoundingSphere(); mesh.visible = false; scene.add(still(mesh));
     lampPosts.push({ mesh, c: mesh.boundingSphere.center.clone(), r: mesh.boundingSphere.radius });
   }
 }
@@ -1117,6 +1208,7 @@ renderer.setAnimationLoop((now) => {
   if (rainK > 0) { _rainLight.copy(haze.color).multiplyScalar(1.6); rain.update(skyS, camera, live.ground.at(camera.position.x, -camera.position.z) || 0, _rainLight); }
   if (++nf % (chase.active ? 4 : 12) === 0 || !ready) { stream(!ready); relevel(); }   // a followed plane crosses a tile in seconds
   pumpUploads();   // (textures and far meshes the workers sent, a few per frame)
+  if (hideDirty) { hideDirty = false; hideTex.needsUpdate = true; }
   for (const g of balconyChunks) g.visible = camera.position.distanceTo(g.userData.c) < DR;
   carU.uHiR.value = 180 * lodK;
   for (const c of carChunks) { const dd = camera.position.distanceTo(c.c) - c.r; c.mesh.visible = dd < 850 * lodK; c.hi.visible = dd < 180 * lodK; }

@@ -63,13 +63,14 @@ export function initMeasure({ scene, camera, canvas, farHidden = () => false, gr
     scene.traverse((o) => {
       if (!o.isMesh || o.isInstancedMesh || !PICK.test(o.name) || !shown(o)) return;
       let e = info.get(o);
+      if (e && (e.geo !== o.geometry || e.ver !== o.geometry.userData.ver)) e = null;   // (a far batch grew: new box, new BVH)
       if (!e) {
         const g = o.geometry;
         if (!g.attributes.position) return;
         if (!g.boundingBox) g.computeBoundingBox();
         o.updateWorldMatrix(true, false);
         const far = /^f([tbx])_/.exec(o.name);
-        e = { mesh: o, ground: GROUND.test(o.name), far: far ? 'f' + far[1] : null, box: g.boundingBox.clone().applyMatrix4(o.matrixWorld), bvh: null, inv: new THREE.Matrix4() };
+        e = { mesh: o, geo: g, ver: g.userData.ver, ground: GROUND.test(o.name), far: far ? 'f' + far[1] : null, box: g.boundingBox.clone().applyMatrix4(o.matrixWorld), bvh: null, inv: new THREE.Matrix4() };
         info.set(o, e);
       }
       next.push(e);

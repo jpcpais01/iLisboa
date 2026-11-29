@@ -101,10 +101,16 @@ varying vec3 vW;
 #ifdef HIDE
 attribute float aTile; uniform vec4 uHide[16];
 #endif
+#ifdef HIDET
+attribute float aGid; uniform sampler2D uHideT;
+#endif
 void main() {
   vec3 p = position;
 #ifdef HIDE
   { int k = int(aTile + .5); if (uHide[k >> 2][k & 3] > .5) p = vec3(0.); }
+#endif
+#ifdef HIDET
+  { int g = int(aGid + .5); if (texelFetch(uHideT, ivec2(g & 255, g >> 8), 0).g > .5) p = vec3(0.); }
 #endif
   vec4 w = modelMatrix * vec4(p, 1.);
   vW = w.xyz;
@@ -139,11 +145,12 @@ export function initSight({ renderer, scene, camera, controls, canvas, ground, m
   const AS = mobile ? 256 : 384;   // area pass resolution
   let atlas = null, areaRT = null, rayRT = null;
   const uni = { uVsObs: U.uVsObs, uVsP: U.uVsP, uVsQ: U.uVsQ, uVsMap: U.uVsMap };
-  const mk = (frag, hide, bend) => new THREE.ShaderMaterial({ vertexShader: OCC_VERT, fragmentShader: frag, uniforms: { ...uni, ...(hide ? { uHide: hide } : {}) },
-    defines: { ...(hide ? { HIDE: 1 } : {}), ...(bend ? { BEND: 1 } : {}) }, side: THREE.DoubleSide, fog: false });
+  const mk = (frag, hide, bend, hideT) => new THREE.ShaderMaterial({ vertexShader: OCC_VERT, fragmentShader: frag, uniforms: { ...uni, ...(hide ? { uHide: hide } : {}), ...(hideT ? { uHideT: hideT } : {}) },
+    defines: { ...(hide ? { HIDE: 1 } : {}), ...(hideT ? { HIDET: 1 } : {}), ...(bend ? { BEND: 1 } : {}) }, side: THREE.DoubleSide, fog: false });
   const distMat = mk(DIST_FRAG, null, true), areaMat = mk(AREA_FRAG, null, false);
   const hideMats = new WeakMap();   // far merged meshes: their own per-tile flags (main.js keeps them in userData.hideU)
   const matFor = (o, kind) => {
+    if (o.userData.hideT) { const T = o.userData.hideT.tex; let m = hideMats.get(T); if (!m) hideMats.set(T, (m = { d: mk(DIST_FRAG, null, true, T), a: mk(AREA_FRAG, null, false, T) })); return m[kind]; }   // far batches (main.js): flags in a texture
     const H = o.userData.hideU; if (!H) return kind === 'd' ? distMat : areaMat;
     let m = hideMats.get(H); if (!m) hideMats.set(H, (m = { d: mk(DIST_FRAG, H, true), a: mk(AREA_FRAG, H, false) }));
     return m[kind];
