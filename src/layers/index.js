@@ -12,6 +12,7 @@ import { createWind } from './wind.js';
 import { createRain } from './rain.js';
 import { createRegions } from './freguesias.js';
 import { createPlaces } from './places.js';
+import { createFlood } from './flood.js';
 import { initEmergency } from '../analysis/emergency.js';
 import { createVegetation } from './veg/index.js';
 import { createAir, BANDS, bandOf } from './air.js';
@@ -35,10 +36,11 @@ const ICON = {
   change: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7"/><path d="M20 4v4.7h-4.7"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.3"/><path d="M4 20v-4.7h4.7"/>',
   heat: '<path d="M12 3c1 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-2.4 1.2-3.8 2.3-5 .3 1.6 1 2.6 2.2 3.1C11.6 8.6 11.3 5.6 12 3z"/>',
   hab: '<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M5.5 10v10h13V10"/><path d="M14.2 12.6a2.6 2.6 0 1 0 0 4.3M9.6 14h3.6M9.6 15.6h3.2"/>',
+  flood: '<path d="M3 17c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1"/><path d="M3 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1"/><path d="M12 3c2.2 2.8 3.6 4.8 3.6 6.6a3.6 3.6 0 0 1-7.2 0C8.4 7.8 9.8 5.8 12 3z"/>',
   dens: '<circle cx="8" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="12" cy="15" r="2.2"/><path d="M4 20c.6-2 2-3 4-3M20 20c-.6-2-2-3-4-3"/>',
 };
 
-export function initLayers({ scene, camera, controls, canvas, ground, bounds, mobile, curve, night = { value: 0 }, sky = null, hud = null, onCloud = () => {}, invalidate = () => {} }) {
+export function initLayers({ renderer, scene, camera, controls, canvas, ground, bounds, mobile, curve, night = { value: 0 }, sky = null, hud = null, onCloud = () => {}, invalidate = () => {} }) {
   const box = [-14500, -8800, 11000, 11600];   // the 36 areas and a margin, local metres
   const weather = createWeather(); weather.setGround(ground);
   const card = createCard();
@@ -52,6 +54,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   const air = createAir({ ground, bounds, labels: labels.a, card, hud, mobile, box: [-15000, -8500, 13500, 13300], onChange: () => { h.ar?.refresh(); invalidate(); } });
   airTaps({ air, canvas, camera, ground });
 
+  const flood = createFlood({ renderer, camera, controls, canvas, ground, mobile, rain, card, invalidate });
   const places = createPlaces({ camera, canvas, ground, curve, bounds, mobile, invalidate });
   const crowds = createCrowds({ ground, camera, canvas, labels: labels.c, card, hud, mobile });
 
@@ -82,6 +85,8 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
     reg('habitacao', 'Habitação', 'city', ICON.hab, regions.habitacao, { exclusive: 'map', about: 'Housing prices per parish: median € per m² of homes sold and of new rental contracts over the last 12 months (INE), as a colour map with values; tap a parish for its card and Comparar to set two side by side', ask: [regions.habitacao.tool] });
     regions.habitacao.onChange(() => { h.habitacao.refresh(); invalidate(); });
   });
+  reg('cheias', 'Cheias', 'analysis', ICON.flood, flood, { about: 'Flood runoff: a live shallow-water simulation of where rain runs and pools on the real ground (DGT 2024 LiDAR, 4–16 m cells; roofs drain to the street, drains take ~30 mm/h), driven by the radar of the last 2 h or a design/historic storm, with the Tagus level (tide, surge, 2100 sea-level rise)', ask: [flood.tool] });
+  flood.bind(h.cheias); window.__flood = flood;
   weather.on(() => { for (const k in h) h[k].refresh(); });
   const seismic = initSeismic({ scene, camera, controls, canvas, ground, mobile, invalidate, registerLayer });
 
@@ -102,7 +107,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   let st = 0;
   return {
     weather, places,
-    get busy() { return wind.busy || rain.busy; },
+    get busy() { return flood.busy || wind.busy || rain.busy; },
     update(dt, now) {
       overlayUniforms.uOvLift.value = night.value * 0.045;
       if (sky && !pinned && now - coverT > 500) {
@@ -119,7 +124,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
       if (hum.tick()) h.humidade.refresh();
       if (crowds.tick(now)) h.pessoas.refresh();
       if (air.tick()) { h.ar.refresh(); invalidate(); }
-      wind.update(dt); rain.update(dt); regions.update(); places.update(now); emg.update(); veg.update(); pat.update(); seismic.update();
+      wind.update(dt); rain.update(dt); flood.update(dt); regions.update(); places.update(now); emg.update(); veg.update(); pat.update(); seismic.update();
       for (const l of Object.values(labels)) l.update();
       if (now - st > 3000) { st = now; h.chuva.refresh(); h.vento.refresh(); }
     },

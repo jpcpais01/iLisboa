@@ -1033,3 +1033,21 @@ body.driving .seis-stack, body.driving .seis-card { display: none !important; }
 .seis-card dt { flex: 0 0 auto; }
 .seis-card dd { text-align: right; }
 @media (max-width: 600px) { body.seis-card-open .seis-stack { display: none; } }
+/* Cheias (src/layers/flood.js): the run's controls live in its legend */
+.wx-legend.fl-legend { gap: 5px; min-width: 230px; max-width: 280px; }
+.fl-legend .fl-row { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 11px; }
+.fl-legend .fl-row > span { flex: 0 0 56px; color: var(--muted); }
+.fl-legend select { flex: 1; min-width: 0; font: inherit; font-size: 11px; color: var(--ink); background: rgba(255, 255, 255, 0.6); border: 1px solid var(--line); border-radius: 8px; padding: 3px 4px; }
+.fl-legend input[type=range] { flex: 1; min-width: 0; accent-color: var(--azul, #1b4c9c); }
+.fl-legend .fl-row b { flex: 0 0 54px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.fl-legend .fl-ctl { flex-wrap: wrap; }
+.fl-legend .fl-ctl button { border: 1px solid var(--line); background: rgba(255, 255, 255, 0.6); color: var(--ink); border-radius: 8px; min-width: 30px; height: 26px; font-size: 12px; cursor: pointer; }
+.fl-legend .fl-ctl .fl-mode { padding: 0 8px; }
+.fl-legend .fl-ctl .fl-mode.on { background: var(--azul, #1b4c9c); color: #fff; border-color: transparent; }
+.fl-legend .fl-clock { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+.fl-legend .fl-custom[hidden], .fl-legend .fl-bar[hidden] { display: none; }
+@media (max-width: 600px) {
+  .dock .legend.wx-legend.fl-legend { min-width: 0; width: min(300px, calc(100vw - 24px)); max-width: none; }
+  .fl-legend small.fl-note { display: block; }
+  .fl-legend .fl-row > span { flex-basis: 50px; }
+}

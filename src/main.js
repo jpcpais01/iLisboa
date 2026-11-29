@@ -866,7 +866,7 @@ controls.addEventListener('end', () => {
 // live layers (traffic, transport, planes): separate module, off until toggled
 const live = initLive({ scene, camera, renderer, canvas, ll, bounds: { minX, minY, maxX, maxY }, chase, night: cityUniforms.uNight, mobile: isMobile, lod: () => lodK }); window.__live = live;
 // map layers (weather: temperature, wind, rain; city: freguesias, density): src/layers, off until toggled
-const layers = initLayers({ scene, camera, controls, canvas, ground: live.ground, curve: country.curve, bounds: { minX, minY, maxX, maxY }, mobile: isMobile, night: cityUniforms.uNight, sky, hud, onCloud: setOvercast, invalidate }); window.__layers = layers;
+const layers = initLayers({ renderer, scene, camera, controls, canvas, ground: live.ground, curve: country.curve, bounds: { minX, minY, maxX, maxY }, mobile: isMobile, night: cityUniforms.uNight, sky, hud, onCloud: setOvercast, invalidate }); window.__layers = layers;
 // Análise: sun hours and rooftop solar, from the drawn city (src/analysis): what it draws its shadows from
 const analysis = initAnalysis({ renderer, scene, camera, controls, canvas, hud, ground: live.ground, invalidate, mobile: isMobile, collect: () => {
   const build = [], ground = [], trees = [];

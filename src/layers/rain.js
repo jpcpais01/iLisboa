@@ -107,6 +107,9 @@ export function createRain({ ground, camera, controls, canvas, box, mobile }) {
       else ov.hide(api);
     },
     get busy() { return on && fields.length > 0 && maxNow > 0.1; },
+    // the radar's last 2 h as rain rates (mm/h) on the overlay grid, for Cheias (src/layers/flood.js)
+    ensure: () => (fields.length && performance.now() - loadedAt < 5 * 60e3 ? Promise.resolve() : load()),
+    radar: () => ({ frames, fields, W: ov.W, H: ov.H, box }),
     update(dt) {
       if (!on || !fields.length) return;
       if (performance.now() - loadedAt > 10 * 60e3) load();
