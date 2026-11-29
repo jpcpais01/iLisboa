@@ -731,3 +731,18 @@ body.driving .measure, body.driving .measure-layer { display: none !important; }
   .measure footer { margin-top: 8px; }
   body.measuring #attrib { display: none; }
 }
+/* ─── vegetation legend: lens switch + swatches (src/layers/veg) ─── */
+.veg-legend .lens { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: rgba(0, 0, 0, 0.06); margin-bottom: 3px; }
+.veg-legend .lens button { flex: 1; border: 0; background: none; font: 600 10.5px/1 inherit; font-family: inherit; color: var(--muted); padding: 5px 2px; border-radius: 7px; cursor: pointer; }
+.veg-legend .lens button[aria-checked="true"] { background: var(--glass, #fff); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14); }
+.veg-legend .keys { display: grid; grid-template-columns: 1fr; gap: 2px; color: var(--ink); }
+.veg-legend .keys.ramp { display: block; }
+.veg-legend .keys span { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; }
+.veg-legend .keys span b { margin-left: auto; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.veg-legend .keys i { flex: none; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.35); }
+@media (max-width: 600px) {
+  .veg-legend .keys span b { display: none; }
+  .veg-legend .keys span:nth-child(n+7) { display: none; }
+}
+.veg-legend .lens button { min-width: 0; }
+@media (max-width: 600px) { .veg-legend .lens button { font-size: 9.5px; padding: 5px 0; letter-spacing: -0.2px; } }

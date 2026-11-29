@@ -12,6 +12,7 @@ import { createRain } from './rain.js';
 import { createRegions } from './freguesias.js';
 import { createPlaces } from './places.js';
 import { initEmergency } from '../analysis/emergency.js';
+import { createVegetation } from './veg/index.js';
 
 const ICON = {
   temp: '<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 11v6"/>',
@@ -20,6 +21,8 @@ const ICON = {
   rain: '<path d="M7 15a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 7.5a4 4 0 0 1-.5 7.5"/><path d="M9 17l-1 3M13 17l-1 3M17 17l-1 3"/>',
   frg: '<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/>',
   names: '<path d="M12 3v18"/><path d="M5 5.5h11l2.5 2.5L16 10.5H5z"/><path d="M19 12.5H8L5.5 15 8 17.5h11z"/>',
+  veg: '<path d="M12 21v-7"/><path d="M12 14c-4 0-7-2.6-7-6.2C5 5 7.6 3 12 3s7 2 7 4.8C19 11.4 16 14 12 14z"/><path d="M9.5 9.5L12 12l3-3.5"/>',
+  ndvi: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17" opacity=".35"/><path d="M8 15c0-3.5 2-6 6-7-0.5 4-2.5 6.5-6 7z"/>',
   dens: '<circle cx="8" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="12" cy="15" r="2.2"/><path d="M4 20c.6-2 2-3 4-3M20 20c-.6-2-2-3-4-3"/>',
 };
 
@@ -33,6 +36,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   const wind = createWind({ weather, ground, camera, controls, canvas, mobile }); wind.attach(scene);
   const rain = createRain({ ground, camera, controls, canvas, box, mobile }); rain.attach(scene);
   const regions = createRegions({ ground, camera, controls, canvas, labelsF: labels.f, labelsD: labels.d, box, mobile, card }); regions.attach(scene);
+  const veg = createVegetation({ scene, camera, controls, canvas, ground, mobile, card }); window.__veg = veg.debug;
 
   const places = createPlaces({ camera, canvas, ground, curve, bounds, mobile, invalidate });
 
@@ -44,6 +48,8 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   reg('chuva', 'Chuva', 'weather', ICON.rain, rain, { exclusive: 'map', about: 'Rain: precipitation radar/forecast over the city, with falling rain where it rains' });
   reg('nomes', 'Nomes', 'city', ICON.names, places);
   reg('freguesias', 'Freguesias', 'city', ICON.frg, regions.freguesias, { about: 'Parish (freguesia) and municipality borders with their names' });
+  reg('vegetacao', 'Vegetação', 'analysis', ICON.veg, veg.vegetacao, { exclusive: 'map', about: veg.vegetacao.about, ask: veg.vegetacao.ask });
+  reg('ndvi', 'Vigor (NDVI)', 'analysis', ICON.ndvi, veg.ndvi, { exclusive: 'map', about: veg.ndvi.about, ask: veg.ndvi.ask });
   reg('densidade', 'Densidade', 'city', ICON.dens, regions.densidade, { exclusive: 'map', about: 'Population density per parish (INE Census 2021) as a colour map with values' });
   const emg = initEmergency({ scene, ground, camera, canvas, bounds, mobile, card, invalidate });   // Análise: Emergência
   weather.on(() => { for (const k in h) h[k].refresh(); });
@@ -80,7 +86,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
       }
       if (temp.tick()) h.temperatura.refresh();
       if (hum.tick()) h.humidade.refresh();
-      wind.update(dt); rain.update(dt); regions.update(); places.update(now); emg.update();
+      wind.update(dt); rain.update(dt); regions.update(); places.update(now); emg.update(); veg.update();
       for (const l of Object.values(labels)) l.update();
       if (now - st > 3000) { st = now; h.chuva.refresh(); h.vento.refresh(); }
     },
