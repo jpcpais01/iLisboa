@@ -53,18 +53,11 @@ function periodsOf(m) {
   }
   return out.sort((a, b) => a.ord - b.ord);
 }
-// ─── 0. what INE answers this runner (empty bodies since 2026-11-29); dados.gov.pt mirrors INE's datasets ───
-for (const u of [
-  `${ROOT}/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT`,
-  `${ROOT}/json_indicador/pindica.jsp?op=2&varcd=0012234&Dim1=S5A20252&lang=PT`,
-  'https://dados.gov.pt/api/1/datasets/?q=valor%20mediano%20das%20vendas%20por%20m2&page_size=10',
-  'https://dados.gov.pt/api/1/datasets/?q=valor%20mediano%20das%20rendas%20por%20m2&page_size=10',
-]) {
-  try {
-    const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(120000) }), t = await r.text();
-    say('diag', r.status, t.length, r.headers.get('content-type'), u, '\n   ', JSON.stringify(t.slice(0, 3000)));
-  } catch (e) { say('diag ERR', e.message, u); }
-  await sleep(2000);
+// ─── 0. is INE's JSON API answering at all? (on 2026-11-29 it returned empty 200s to everyone for hours) ───
+{
+  const r = await get(`${ROOT}/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT`);
+  say('INE check', r.status, r.text.length, 'bytes');
+  if (!r.text.length) { say('INE API answers empty: keeping the current housing.json'); writeFileSync(`${PROBE}/housing-log.txt`, log.join('\n')); process.exit(0); }
 }
 // ─── 1. find the indicators by title ───
 const WANT = {
