@@ -15,7 +15,7 @@ import { overlayUniforms as U } from '../materials.js';
 
 THREE.ShaderChunk.fog_pars_fragment += /* glsl */`
 #ifdef USE_FOG
-uniform sampler2D uOv, uOvPal; uniform vec4 uOvBox; uniform float uOvK, uOvLev, uOvMode, uOvLift, uOvCut;
+uniform sampler2D uOv, uOvPal, uOvH; uniform vec4 uOvBox; uniform float uOvK, uOvLev, uOvMode, uOvLift, uOvCut, uOvHk, uOvPaint;
 #endif`;
 THREE.ShaderChunk.tonemapping_fragment = /* glsl */`
 #ifdef USE_FOG
@@ -26,10 +26,14 @@ if (uOvK > 0.) {
   if (uOvMode > 3.5) o = texture2D(uOvPal, vec2(o.r * (255. / 256.) + .5 / 256., .5));
   float inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
   float w = (uOvMode > 3.5 ? o.a : uOvMode > 2.5 ? 1. - smoothstep(uOvCut - .006, uOvCut, o.a) : uOvMode > 1.5 ? smoothstep(0., .1, max(o.r, max(o.g, o.b))) : uOvMode > .5 ? o.a : 1.) * inside * uOvK;
+  // a map of the top surfaces only (src/analysis): uOvH holds their height, so walls under a roof keep their own colour
+  if (uOvHk > 0.) w *= 1. - smoothstep(1.2, 2.8, abs(wp.y - texture2D(uOvH, clamp(uv, 0., 1.)).r));
   float L = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722));
   // colourise: the overlay's hue and saturation at the city's own brightness, so light and shade survive
   // (a lit wall stays brighter than a shaded one); a floor that rises after dusk keeps the map readable at night
   vec3 tint = o.rgb / max(dot(o.rgb, vec3(.2126, .7152, .0722)), .04) * (L * .92 + .012 + uOvLift);
+  // paint: the map's own colour, only shaded by the light (a pale yellow stays yellow on a dark terracotta roof)
+  if (uOvPaint > 0.) tint = mix(tint, o.rgb * (clamp(L * 3.2, .42, 1.12) + uOvLift * 4.), uOvPaint);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, tint, w);
   if (uOvLev > 0. && abs(uOvMode - 1.) > .5) {   // contour lines (isotherms, isochrones)
     float s = o.a * uOvLev, f = abs(fract(s + .5) - .5) / max(fwidth(s), 1e-4);
@@ -56,7 +60,7 @@ export function createOverlay(box, W, H) {
     y: (j) => box[1] + ((j + 0.5) / H) * (box[3] - box[1]),
     // a layer takes the overlay (one at a time; the last one switched on wins)
     show(who, { k = 0.72, lev = 0, mode = 0 } = {}) {
-      owner = who; U.uOvBox.value.set(...box); U.uOv.value = tex; U.uOvK.value = k; U.uOvLev.value = lev; U.uOvMode.value = mode;
+      owner = who; U.uOvBox.value.set(...box); U.uOv.value = tex; U.uOvK.value = k; U.uOvLev.value = lev; U.uOvMode.value = mode; U.uOvHk.value = 0; U.uOvPaint.value = 0;
     },
     hide(who) { if (owner !== who) return; owner = null; U.uOvK.value = 0; },
     owns: (who) => owner === who,
@@ -80,7 +84,7 @@ export function createIndexOverlay(box, W, H, { nearest = false } = {}) {
   return {
     W, H, data, pal, box,
     show(who, { k = 0.8 } = {}) {
-      owner = who; U.uOvBox.value.set(...box); U.uOv.value = tex; U.uOvPal.value = ptex; U.uOvK.value = k; U.uOvLev.value = 0; U.uOvMode.value = 4;
+      owner = who; U.uOvBox.value.set(...box); U.uOv.value = tex; U.uOvPal.value = ptex; U.uOvK.value = k; U.uOvLev.value = 0; U.uOvMode.value = 4; U.uOvHk.value = 0; U.uOvPaint.value = 0;
     },
     hide(who) { if (owner !== who) return; owner = null; U.uOvK.value = 0; },
     owns: (who) => owner === who,
@@ -88,3 +92,11 @@ export function createIndexOverlay(box, W, H, { nearest = false } = {}) {
     uploadPalette() { ptex.needsUpdate = true; },
   };
 }
+
+// a texture someone else renders (the analysis layers draw theirs on the GPU): same ownership as createOverlay's
+// height: optional float texture over the same box whose R is the top surface's height (walls below it stay untinted)
+export function showTexture(who, tex, box, { k = 0.8, mode = 1, height = null, paint = 0 } = {}) {
+  owner = who; U.uOv.value = tex; U.uOvBox.value.set(...box); U.uOvK.value = k; U.uOvLev.value = 0; U.uOvMode.value = mode;
+  U.uOvH.value = height; U.uOvHk.value = height ? 1 : 0; U.uOvPaint.value = paint;
+}
+export function hideOverlay(who) { if (owner !== who) return; owner = null; U.uOvK.value = 0; U.uOvHk.value = 0; U.uOvPaint.value = 0; }

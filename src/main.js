@@ -14,6 +14,7 @@ import { createSky, AO } from './sky.js';
 import { createRain } from './weatherfx.js';
 import { initLive } from './live/index.js';
 import { initLayers } from './layers/index.js';
+import { initAnalysis } from './analysis/index.js';
 import { carGeometries, carPaint } from './cars.js';
 import { initDrive } from './drive/index.js';
 import { initLandmarks } from './landmarks.js';
@@ -863,6 +864,13 @@ controls.addEventListener('end', () => {
 const live = initLive({ scene, camera, renderer, canvas, ll, bounds: { minX, minY, maxX, maxY }, chase, night: cityUniforms.uNight, mobile: isMobile, lod: () => lodK }); window.__live = live;
 // map layers (weather: temperature, wind, rain; city: freguesias, density): src/layers, off until toggled
 const layers = initLayers({ scene, camera, controls, canvas, ground: live.ground, curve: country.curve, bounds: { minX, minY, maxX, maxY }, mobile: isMobile, night: cityUniforms.uNight, sky, hud, onCloud: setOvercast, invalidate }); window.__layers = layers;
+// Análise: sun hours and rooftop solar, from the drawn city (src/analysis): what it draws its shadows from
+const analysis = initAnalysis({ renderer, scene, camera, controls, canvas, hud, ground: live.ground, invalidate, mobile: isMobile, collect: () => {
+  const build = [], ground = [], trees = [];
+  for (const t of tiles) if (t.state === 2 && t.obj) t.obj.traverse((o) => { if (!o.isMesh) return; if (o.name.startsWith('buildings')) build.push(o); else if (o.name.startsWith('terrain')) ground.push(o); });
+  for (const c of treeChunks) if (c.min) trees.push(c.min);
+  return { build, ground, trees };
+} }); window.__analysis = analysis;
 // drive mode: a car on the real streets (src/drive), filmed by the shared chase camera (or from the bonnet)
 const drive = initDrive({ scene, camera, controls, canvas, chase, live, waterY: manifest.waterY, uNight: cityUniforms.uNight, home: ll(38.7086, -9.1366), ll }); window.__drive = drive;
 // bus stops + Metro stations: tap one for the next arrivals per line (src/stations); before the landmarks so a stop pin wins the tap
@@ -924,7 +932,7 @@ renderer.setAnimationLoop((now) => {
   if (driving) drive.afterCamera(dt);
   coords.update();
   // render on demand: full rate while anything moves or loads; when the view is still, a quarter rate keeps the river alive
-  const active = moved || introT < 1 || needRender > 0 || !ready || SHOW_STATS || !!live.busy || layers.busy || reach.busy || rainK > 0;   // live layers that are on want every frame
+  const active = moved || introT < 1 || needRender > 0 || !ready || SHOW_STATS || !!live.busy || layers.busy || analysis.busy || reach.busy || rainK > 0;   // live layers that are on want every frame
   if (needRender > 0) needRender--;
   idleN = active ? 0 : idleN + 1;
   // motion resolution: while the view moves, draw at ~2/3 the pixel ratio (≈2.2× fewer pixels); full sharpness ~0.15 s after it settles
@@ -980,7 +988,7 @@ renderer.setAnimationLoop((now) => {
   events.update();
   reach.update();
   cams.update();
-  layers.update(dt, now);
+  layers.update(dt, now); analysis.update(now);
   if (shotDraw) { const d = shotDraw; shotDraw = null; d(); wasActive = false; last = performance.now(); needRender = 2; return; }   // (a photo frame is slow by design: not timed)
   renderer.render(scene, camera);
 
