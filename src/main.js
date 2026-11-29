@@ -6,7 +6,7 @@ import { initTouch } from './touch.js';
 import { createChase } from './chase.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addOcean } from './water.js';
-import { initCountry, COUNTRY_ATTRIB } from './country.js';
+import { initCountry } from './country.js';
 import { buildingMaterial, farBuildingMaterial, waterMaterial, terrainMaterial, waterUniformTime, cityUniforms, balconyGeometry, railingMaterial } from './materials.js';
 import { sunDirection } from './sun.js';
 import { createSky, AO } from './sky.js';
@@ -17,12 +17,14 @@ import { carGeometries, carPaint } from './cars.js';
 import { initDrive } from './drive/index.js';
 import { initLandmarks } from './landmarks.js';
 import { initStations } from './stations/index.js';
+import { initEvents } from './events/index.js';
 import { initReach } from './reach/index.js';
 import { initCameras } from './cameras/index.js';
 import { lmReady, lmFile, restyle } from './lmdetail.js';
 import { initHud } from './ui/hud.js';
 import { initDock } from './ui/dock.js';
 import { initAssistant } from './ui/assistant.js';
+import { initCoords } from './ui/coords.js';
 import { initPhoto } from './ui/photo.js';
 import { beaconUniforms } from './live/beacons.js';
 
@@ -110,7 +112,6 @@ const size = Math.hypot(maxX - minX, maxY - minY);
 const country = initCountry({ scene, camera, origin: manifest.origin, areas: AREAS, mobile: isMobile, invalidate: () => invalidate(), focal: () => px.f });
 window.__country = country;
 oceanP.then((m) => { country.bend(m); invalidate(); });   // (on the Earth's curve with the country)
-document.getElementById('attrib').textContent = `${manifest.attribution} · ${COUNTRY_ATTRIB}`;
 
 const matBuildings = buildingMaterial();
 const matDetail = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
@@ -859,11 +860,13 @@ controls.addEventListener('end', () => {
 // live layers (traffic, transport, planes): separate module, off until toggled
 const live = initLive({ scene, camera, renderer, canvas, ll, bounds: { minX, minY, maxX, maxY }, chase, night: cityUniforms.uNight, mobile: isMobile, lod: () => lodK }); window.__live = live;
 // map layers (weather: temperature, wind, rain; city: freguesias, density): src/layers, off until toggled
-const layers = initLayers({ scene, camera, controls, canvas, ground: live.ground, bounds: { minX, minY, maxX, maxY }, mobile: isMobile, night: cityUniforms.uNight, sky, hud, onCloud: setOvercast, invalidate }); window.__layers = layers;
+const layers = initLayers({ scene, camera, controls, canvas, ground: live.ground, curve: country.curve, bounds: { minX, minY, maxX, maxY }, mobile: isMobile, night: cityUniforms.uNight, sky, hud, onCloud: setOvercast, invalidate }); window.__layers = layers;
 // drive mode: a car on the real streets (src/drive), filmed by the shared chase camera (or from the bonnet)
 const drive = initDrive({ scene, camera, controls, canvas, chase, live, waterY: manifest.waterY, uNight: cityUniforms.uNight, home: ll(38.7086, -9.1366), ll }); window.__drive = drive;
 // bus stops + Metro stations: tap one for the next arrivals per line (src/stations); before the landmarks so a stop pin wins the tap
 const stations = initStations({ scene, camera, canvas, live, mobile: isMobile, invalidate }); window.__stations = stations;
+// events + closures (src/events): pins with crowd and traffic impact; before the landmarks so a pin on a stadium opens the event
+const events = initEvents({ scene, camera, canvas, live, hud, mobile: isMobile, invalidate, marks: { flyTo: (...a) => window.__marks?.flyTo(...a), select: (...a) => window.__marks?.select(...a) } }); window.__events = events;
 // Alcance: tap a place, the city colours by minutes away on foot, by transit (timetables at the clock's time) or by car (src/reach)
 const reach = initReach({ scene, camera, canvas, ground: live.ground, hud, mobile: isMobile, invalidate }); window.__reach = reach;
 // public road + city cameras (Lusoponte, Brisa, Windy): pins, view wedges, a card with the live picture (src/cameras)
@@ -872,6 +875,8 @@ const cams = initCameras({ scene, camera, canvas, live, mobile: isMobile, invali
 const marks = initLandmarks({ scene, camera, controls, canvas, ground: live.ground, chase, drive, invalidate, mobile: isMobile }); window.__marks = marks;
 // Alfacinha, the Lisbon guide: a swallow in the corner that opens a chat (src/ui/assistant.js → /api/assistant)
 window.__alf = initAssistant({ camera, controls, canvas, marks, live, hud, ll, mobile: isMobile });
+// the corner: live lat/lon · altitude · heading · tilt (a tap copies it with a view link), data credits behind ⓘ, compass round the nest
+const coords = initCoords({ camera, controls, canvas, origin: manifest.origin, waterY: manifest.waterY, curve: country.curve, invalidate, busy: () => chase.busy || drive.active }); window.__coords = coords;
 // photo mode (src/ui/photo.js): while a photo is being made, streaming and pixel-sized things see the photo's resolution
 let shotF = 0, shotDraw = null, shotLod = 0;
 const tanHalf = () => Math.tan((camera.fov * Math.PI) / 360);
@@ -912,6 +917,7 @@ renderer.setAnimationLoop((now) => {
   const moved = controls.update(dt) || touching || driving || flying;
   if (chase.busy) { introT = 1; chase.update(dt); }   // after the controls: the chase keeps their orbit and carries it along
   if (driving) drive.afterCamera(dt);
+  coords.update();
   // render on demand: full rate while anything moves or loads; when the view is still, a quarter rate keeps the river alive
   const active = moved || introT < 1 || needRender > 0 || !ready || SHOW_STATS || !!live.busy || layers.busy || reach.busy || rainK > 0;   // live layers that are on want every frame
   if (needRender > 0) needRender--;
@@ -966,6 +972,7 @@ renderer.setAnimationLoop((now) => {
   { lampUniforms.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360)); }
   live.update(dt, now);
   stations.update();
+  events.update();
   reach.update();
   cams.update();
   layers.update(dt, now);

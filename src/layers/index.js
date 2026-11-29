@@ -1,4 +1,4 @@
-// Map layers: weather (Temperatura, Vento, Chuva) and city (Freguesias, Densidade). Registered in the layer dock;
+// Map layers: weather (Temperatura, Vento, Chuva) and city (Nomes, Freguesias, Densidade). Registered in the layer dock;
 // each costs nothing until switched on. main.js calls update() on every rendered frame and keeps full frame rate
 // while busy (the wind and the rain move).
 import './overlay.js';
@@ -10,6 +10,8 @@ import { createTemperature, createHumidity } from './temperature.js';
 import { createWind } from './wind.js';
 import { createRain } from './rain.js';
 import { createRegions } from './freguesias.js';
+import { createPlaces } from './places.js';
+import { initEmergency } from '../analysis/emergency.js';
 
 const ICON = {
   temp: '<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 11v6"/>',
@@ -17,10 +19,11 @@ const ICON = {
   wind: '<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h7"/>',
   rain: '<path d="M7 15a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 7.5a4 4 0 0 1-.5 7.5"/><path d="M9 17l-1 3M13 17l-1 3M17 17l-1 3"/>',
   frg: '<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/>',
+  names: '<path d="M12 3v18"/><path d="M5 5.5h11l2.5 2.5L16 10.5H5z"/><path d="M19 12.5H8L5.5 15 8 17.5h11z"/>',
   dens: '<circle cx="8" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="12" cy="15" r="2.2"/><path d="M4 20c.6-2 2-3 4-3M20 20c-.6-2-2-3-4-3"/>',
 };
 
-export function initLayers({ scene, camera, controls, canvas, ground, bounds, mobile, night = { value: 0 }, sky = null, hud = null, onCloud = () => {}, invalidate = () => {} }) {
+export function initLayers({ scene, camera, controls, canvas, ground, bounds, mobile, curve, night = { value: 0 }, sky = null, hud = null, onCloud = () => {}, invalidate = () => {} }) {
   const box = [-14500, -8800, 11000, 11600];   // the 36 areas and a margin, local metres
   const weather = createWeather(); weather.setGround(ground);
   const card = createCard();
@@ -31,14 +34,18 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   const rain = createRain({ ground, camera, controls, canvas, box, mobile }); rain.attach(scene);
   const regions = createRegions({ ground, camera, controls, canvas, labelsF: labels.f, labelsD: labels.d, box, mobile, card }); regions.attach(scene);
 
+  const places = createPlaces({ camera, canvas, ground, curve, bounds, mobile, invalidate });
+
   const h = {};
   const reg = (id, label, group, icon, l, extra = {}) => { h[id] = registerLayer({ id, label, group, icon, set: (v) => { l.set(v); invalidate(); }, status: l.status, legend: l.legend, ...extra }); };
   reg('temperatura', 'Temperatura', 'weather', ICON.temp, temp, { exclusive: 'map', about: 'Air temperature across the city as a colour map with values (Open-Meteo model grid; the slider hour)', ask: [fieldTool(weather, ground, box)] });
   reg('humidade', 'Humidade', 'weather', ICON.hum, hum, { exclusive: 'map', about: 'Relative humidity across the city as a colour map (Open-Meteo model grid)' });
   reg('vento', 'Vento', 'weather', ICON.wind, wind, { about: 'Wind as animated streaks over the city, speed and direction (Open-Meteo)' });
   reg('chuva', 'Chuva', 'weather', ICON.rain, rain, { exclusive: 'map', about: 'Rain: precipitation radar/forecast over the city, with falling rain where it rains' });
+  reg('nomes', 'Nomes', 'city', ICON.names, places);
   reg('freguesias', 'Freguesias', 'city', ICON.frg, regions.freguesias, { about: 'Parish (freguesia) and municipality borders with their names' });
   reg('densidade', 'Densidade', 'city', ICON.dens, regions.densidade, { exclusive: 'map', about: 'Population density per parish (INE Census 2021) as a colour map with values' });
+  const emg = initEmergency({ scene, ground, camera, canvas, bounds, mobile, card, invalidate });   // Análise: Emergência
   weather.on(() => { for (const k in h) h[k].refresh(); });
 
   // the sky's clouds follow the real cloud cover: now when the clock is live, the forecast hour when the slider is moved
@@ -57,7 +64,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   }
   let st = 0;
   return {
-    weather,
+    weather, places,
     get busy() { return wind.busy || rain.busy; },
     update(dt, now) {
       overlayUniforms.uOvLift.value = night.value * 0.045;
@@ -73,7 +80,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
       }
       if (temp.tick()) h.temperatura.refresh();
       if (hum.tick()) h.humidade.refresh();
-      wind.update(dt); rain.update(dt); regions.update();
+      wind.update(dt); rain.update(dt); regions.update(); places.update(now); emg.update();
       for (const l of Object.values(labels)) l.update();
       if (now - st > 3000) { st = now; h.chuva.refresh(); h.vento.refresh(); }
     },

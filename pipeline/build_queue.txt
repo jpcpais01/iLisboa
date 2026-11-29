@@ -1,23 +1,20 @@
 # Areas the build-tiles workflow rebuilds when this file changes on main (one per line, or 'all').
-# 2026-11-29 03:48: column l straddles lon -9°: rebuild with both DEM sheets (was a 1 km strip of false sea)
-tejo-nordeste
-moita
-rosario
-samouco
-alcochete-sul
-tejo-este
-tejo-leste-norte
-alhos-vedros
-penteado
-coina-este
-conde-este
-n2-l
-n3-l
-s9-l
-s8-l
-s7-l
-s6-l
-s5-l
-n4-l
-n5-l
-n6-l
+# 2026-11-29 04:09: ring 5 next batch
+t-s7
+t-s5
+t-s4
+t-s3
+t-s2
+t-s1
+t-r0
+t-r1
+t-r2
+t-r3
+t-r4
+t-r5
+t-n1
+t-n2
+t-n3
+t-n4
+t-n5
+t-n6

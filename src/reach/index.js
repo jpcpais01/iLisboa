@@ -106,8 +106,7 @@ export function initReach({ scene, camera, canvas, ground, hud, mobile, invalida
       D[q + 3] = Math.round((t / maxT) * 254);
     }
     o.upload();
-    if (ov) ov.dispose?.();
-    ov = o; ov.show(owner, { k: 0.78, lev: g.maxMin / 15, mode: 2 });
+    const old = ov; ov = o; if (on) ov.show(owner, { k: 0.78, lev: g.maxMin / 15, mode: 3 }); old?.dispose?.();
     reveal = 0; revealT0 = performance.now();
   }
   const owner = {};
@@ -202,7 +201,7 @@ export function initReach({ scene, camera, canvas, ground, hud, mobile, invalida
     id: 'alcance', label: 'Alcance', group: 'analysis', icon: ICON, legend: ui,
     set(v) {
       on = v; pinA.hidden = pinB.hidden = true;
-      if (v) { if (grid && ov) { ov.show(owner, { k: 0.78, lev: grid.maxMin / 15, mode: 2 }); reveal = 1; } else if (!origin) picking = true; sync(); }
+      if (v) { if (grid && ov) { ov.show(owner, { k: 0.78, lev: grid.maxMin / 15, mode: 3 }); reveal = 1; } else if (!origin) picking = true; sync(); }
       else { hide(); clearPath(); picking = false; }
       invalidate();
     },
