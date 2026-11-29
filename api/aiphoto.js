@@ -71,7 +71,7 @@ export default async function handler(req, res) {
     if (!r.ok || !url) { console.error('aiphoto', r.status, JSON.stringify(j).slice(0, 300)); return res.status(502).json({ error: r.status === 422 ? 'refused' : 'failed' }); }
     const img = Buffer.from(await (await fetch(url, { signal: AbortSignal.timeout(20000) })).arrayBuffer());
     console.log(JSON.stringify({ aiphoto: 1, ip: ip.replace(/\.\d+$/, '.x'), ms: Date.now() - t0, ratio, real: !!place, bytes: img.length }));
-    res.setHeader('Content-Type', 'image/jpeg'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Model', MODEL);
+    res.setHeader('Content-Type', 'image/jpeg'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Model', MODEL); res.setHeader('X-Mode', place ? 'real' : 'normal');
     return res.status(200).send(img);
   } catch (e) {
     console.error('aiphoto', e?.name, e?.message);
