@@ -17,6 +17,7 @@ import { createAir, BANDS, bandOf } from './air.js';
 import * as THREE from 'three';
 import { createCrowds } from './crowds.js';
 import { createSatellite } from './satellite.js';
+import { initPattern } from '../analysis/pattern.js';
 
 const ICON = {
   temp: '<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 11v6"/>',
@@ -71,6 +72,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   reg('calor', 'Calor', 'analysis', ICON.heat, sat.calor, { exclusive: 'map', about: 'Urban heat islands: Landsat 8/9 summer midday land-surface temperature, as degrees above/below the city median (surface, not air temperature)', ask: sat.ask.calor });
   sat.hooks(invalidate, () => { h.mudanca.refresh(); h.calor.refresh(); });
   window.__sat = sat;
+  const pat = initPattern({ scene, ground, camera, canvas, bounds, mobile, invalidate });   // Análise: Padrões (pattern of life)
   weather.on(() => { for (const k in h) h[k].refresh(); });
 
   // the sky's clouds follow the real cloud cover: now when the clock is live, the forecast hour when the slider is moved
@@ -107,7 +109,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
       if (hum.tick()) h.humidade.refresh();
       if (crowds.tick(now)) h.pessoas.refresh();
       if (air.tick()) { h.ar.refresh(); invalidate(); }
-      wind.update(dt); rain.update(dt); regions.update(); places.update(now); emg.update(); veg.update();
+      wind.update(dt); rain.update(dt); regions.update(); places.update(now); emg.update(); veg.update(); pat.update();
       for (const l of Object.values(labels)) l.update();
       if (now - st > 3000) { st = now; h.chuva.refresh(); h.vento.refresh(); }
     },

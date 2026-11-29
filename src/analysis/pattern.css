@@ -1,0 +1,44 @@
+/* Padrões (pattern of life): event pills on the map, legend summary, the event card with today vs normal */
+.maplabel.pat-pin { flex-direction: row; gap: 5px; padding: 3px 9px 3px 5px; border-radius: 999px; background: var(--glass, rgba(255, 252, 246, 0.85));
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.1)); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.22); font: 650 11.5px/1.1 system-ui, sans-serif; color: var(--ink); backdrop-filter: blur(6px); }
+.maplabel.pat-pin i { position: relative; width: 10px; height: 10px; border-radius: 50%; background: var(--pc); }
+.maplabel.pat-pin i::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--pc); animation: pat-pulse 1.8s ease-out infinite; }
+.maplabel.pat-pin.s0 { --pc: #e0a100; } .maplabel.pat-pin.s1 { --pc: #ef6c00; } .maplabel.pat-pin.s2 { --pc: #c62828; }
+.maplabel.pat-pin.learning, .maplabel.pat-pin.stale { opacity: 0.72; }
+.maplabel.pat-pin.learning i::after, .maplabel.pat-pin.stale i::after { animation: none; opacity: 0.4; }
+.maplabel.pat-pin.sel { outline: 2px solid var(--azul, #1b4c9c); outline-offset: 1px; }
+@keyframes pat-pulse { from { transform: scale(0.5); opacity: 0.9; } to { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .maplabel.pat-pin i::after { animation: none; opacity: 0.4; } }
+
+.pat-legend .pat-h { color: var(--ink); font-size: 11.5px; }
+.pat-legend .pat-ends { display: flex; justify-content: space-between; gap: 6px; }
+.pat-legend small { font-size: 10px; line-height: 1.3; }
+.pat-list-btn { align-self: flex-start; margin-top: 2px; font: 600 10.5px/1 system-ui, sans-serif; color: var(--ink); background: transparent; border: 1px solid currentColor;
+  border-radius: 999px; padding: 5px 10px; cursor: pointer; pointer-events: auto; }
+
+.map-card.pat-card { width: min(360px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow-y: auto; }
+.pat-sev { display: inline-block; font: 700 9.5px/1 system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.06em; color: #fff;
+  padding: 3px 7px; border-radius: 999px; margin-bottom: 4px; }
+.pat-sev.s0 { background: #c08a00; } .pat-sev.s1 { background: #ef6c00; } .pat-sev.s2 { background: #c62828; }
+.pat-why { margin: 8px 0 4px; padding-left: 16px; font-size: 12.5px; line-height: 1.35; }
+.pat-why li + li { margin-top: 2px; }
+.pat-why.none { padding: 0; color: var(--muted); font-size: 12px; }
+.pat-spark { width: 100%; height: auto; margin-top: 6px; overflow: visible; }
+.pat-spark .band { fill: rgba(90, 140, 220, 0.22); }
+.pat-spark .mean { fill: none; stroke: rgba(90, 140, 220, 0.8); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.pat-spark .obs { fill: none; stroke: #c62828; stroke-width: 2; stroke-linejoin: round; }
+.pat-spark circle { fill: #c62828; stroke: #fff; stroke-width: 1.5; }
+.pat-spark text { font: 9px system-ui, sans-serif; fill: var(--muted); text-anchor: middle; }
+.pat-key { display: flex; gap: 12px; font-size: 10.5px; color: var(--muted); }
+.pat-key span::before { content: ''; display: inline-block; width: 12px; height: 3px; margin-right: 4px; vertical-align: middle; border-radius: 2px; }
+.pat-key .k-obs::before { background: #c62828; } .pat-key .k-band::before { height: 8px; background: rgba(90, 140, 220, 0.3); }
+.pat-rows { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.pat-sub { margin-top: 8px !important; }
+.pat-row { display: flex; gap: 8px; align-items: flex-start; text-align: left; background: none; border: 0; border-radius: 8px; padding: 6px 4px; cursor: pointer; color: var(--ink); font: inherit; }
+.pat-row:hover { background: rgba(27, 76, 156, 0.07); }
+.pat-row i { flex: none; width: 9px; height: 9px; border-radius: 50%; margin-top: 4px; background: #e0a100; }
+.pat-row.s1 i { background: #ef6c00; } .pat-row.s2 i { background: #c62828; }
+.pat-row b { display: block; font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+.pat-row small { margin: 0 !important; }
+body.driving .pat-card { display: none !important; }
+@media (max-width: 600px) { .pat-legend .pat-ends span:nth-child(2) { display: none; } }
