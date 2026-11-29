@@ -1120,12 +1120,15 @@ function addBuilding(p) {
 const balcRow = (k, fl, d) => (((k * k * 31 + k * 73 + fl * 151 + d * 37 + 11) % 97) + 97) % 97 / 97;   // same rule as the shader's (materials.js)
 const balcCol = (k, d) => (((k * k * 31 + k * 73 + d * 37 + 5) % 97) + 97) % 97 / 97;
 const GENE_DUMP = []; process.on('exit', () => { if (process.env.DUMP_GENE) fs.writeFileSync(process.env.DUMP_GENE, JSON.stringify(GENE_DUMP)); });
+const SET_WALL = new Map();
 function applyGene(p, s) {
   if (NO_GENE || s.src === 'authored' || !s.floorH || s.hall || s.church || s.palace || s.monument || s.stone || s.castle || ![0, 1, 2, 3, 8].includes(s.variant) || s.kind === 'roof') return null;
   const set = GROUPS.get(p.mass ? p.mass.parent.id : p.id) || (p.mass ? p.mass.parent.id : p.id);
   const era = GENOME.eraOf(p, s, null, set);
   const g = GENOME.geneOf(p, s, { era, design: set, shops: shopsAt(p) });
-  if (!s.wallData) s.wall = srgb(GENOME.eraWall(era, set));
+  // wall colour: keep the district/era palette calibrated against Earth (ilisboa-facade-colours: not mostly white); a design set
+  // (row or estate built together) shares one colour, taken from its first member
+  if (!s.wallData) { if (SET_WALL.has(set)) s.wall = SET_WALL.get(set); else SET_WALL.set(set, s.wall); }
   s.bayW *= 0.92 + 0.16 * hash(set + 'bw');
   if (era <= ERA.GAIO && s.bayW > 3.1) s.bayW = 2.6 + 0.4 * hash(set + 'bw2');
   // balconies drawn as geometry (bal_*.bin): the same bays the shader opens as balcony doors (balcRow / balcCol)

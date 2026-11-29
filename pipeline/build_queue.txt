@@ -1,3 +1,3 @@
 # Areas the build-tiles workflow rebuilds when this file changes on main (one per line, or 'all').
-# 2026-11-29 04:45: citywide façade-genome pass over all 420 areas (also clears old skirt walls)
+# 2026-11-29 07:40: restore the Earth-calibrated wall palettes under the façade genome
 all
