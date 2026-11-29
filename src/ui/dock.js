@@ -1,5 +1,6 @@
-// The layer dock: every layer in src/layers/registry.js, grouped (Ao vivo · Tempo · Cidade · Análise), plus the actions
-// (Conduzir, Fotografia). Built to stay calm at 25+ layers:
+// The layer dock: every layer in src/layers/registry.js, grouped (Ao vivo · Tempo · Cidade · Análise). The actions
+// (Fotografia, Conduzir) are modes, not layers, so they get their own round buttons beside the "Camadas" pill
+// (desktop: a row to its left; phones: a column under it, in thumb reach on the right edge). Built to stay calm at 25+ layers:
 //   · groups fold (remembered); a folded group's header still shows how many of its layers are on, with their icons
 //   · a search field finds a layer by name or by what it shows (accent-insensitive, PT or EN words from `about`)
 //   · off layers are compact three-across tiles; a layer that is on becomes a full-width row with its status line
@@ -17,7 +18,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) ?? 'nul
 export function initDock() {
   const nav = document.createElement('nav');
   nav.className = 'dock'; nav.setAttribute('aria-label', 'Camadas');
-  nav.innerHTML = `<button type="button" class="dock-toggle" aria-expanded="false" aria-controls="dock-panel">${svg(ICON_LAYERS)}<span>Camadas</span><b class="n" hidden></b><i class="chev"></i></button>
+  nav.innerHTML = `<div class="dock-bar"><div class="quick" role="group" aria-label="Modos"></div><button type="button" class="dock-toggle" aria-expanded="false" aria-controls="dock-panel">${svg(ICON_LAYERS)}<span>Camadas</span><b class="n" hidden></b><i class="chev"></i></button></div>
     <div class="dock-panel" id="dock-panel" role="region" aria-label="Camadas do mapa">
       <div class="dock-head"><i class="grab" aria-hidden="true"></i>
         <label class="dock-search">${svg(ICON_SEARCH)}<input type="search" placeholder="Procurar camada" aria-label="Procurar camada" enterkeyhint="search" autocomplete="off" spellcheck="false"><button type="button" class="clr" aria-label="Limpar" hidden>×</button></label>
@@ -25,13 +26,12 @@ export function initDock() {
       </div>
       <div class="dock-body"></div>
       <p class="dock-none" hidden>Nenhuma camada com esse nome.</p>
-      <div class="actions" hidden></div>
     </div>
     <div class="dock-legends"></div>`;
   document.body.appendChild(nav);
   const $ = (s) => nav.querySelector(s);
   const toggle = $('.dock-toggle'), panel = $('.dock-panel'), body = $('.dock-body'), legends = $('.dock-legends');
-  const search = $('.dock-search input'), clr = $('.dock-search .clr'), none = $('.dock-none'), offAll = $('.dock-off'), actionsRow = $('.actions');
+  const search = $('.dock-search input'), clr = $('.dock-search .clr'), none = $('.dock-none'), offAll = $('.dock-off'), quick = $('.quick');
 
   // ─── open / closed ───
   const narrow = matchMedia('(max-width: 600px)');
@@ -142,15 +142,15 @@ export function initDock() {
     none.hidden = !query || shown > 0;
     offAll.hidden = n < 2 || !!query;
     nav.classList.toggle('many', all.length > 12);
-    const acts = listActions();
-    actionsRow.hidden = !acts.length || !!query;
-    for (const a of acts) {
-      let b = actionsRow.querySelector(`[data-a="${a.id}"]`);
+    // modes (photo, drive): standalone buttons, always one tap away whatever the panel is doing
+    for (const a of listActions()) {
+      let b = quick.querySelector(`[data-a="${a.id}"]`);
       if (!b) {
         b = document.createElement('button'); b.type = 'button'; b.dataset.a = a.id;
-        b.innerHTML = `${svg(a.icon)}<span>${a.label}</span>`;
-        b.addEventListener('click', () => { a.run(); if (narrow.matches) setOpen(false, false); });
-        actionsRow.appendChild(b);
+        b.innerHTML = svg(a.icon);
+        b.title = a.key ? `${a.label} (${a.key})` : a.label; b.setAttribute('aria-label', a.label);
+        b.addEventListener('click', () => { if (narrow.matches && open) setOpen(false, false); a.run(); });
+        quick.appendChild(b);
       }
       b.setAttribute('aria-pressed', String(!!a.active));
     }

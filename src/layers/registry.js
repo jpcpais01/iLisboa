@@ -50,7 +50,8 @@ export const listLayers = () => [...layers.values()];
 export const getLayer = (id) => layers.get(id);
 export function onLayersChange(cb) { subs.add(cb); return () => subs.delete(cb); }
 
-// Actions (e.g. "Conduzir") sit in the dock next to the layers but are buttons, not on/off state that persists.
+// Actions ("Fotografia", "Conduzir") are modes, not layers: each gets its own round button beside the dock's "Camadas"
+// pill (src/ui/dock.js), lit while active; no state persists. { id, label, icon (svg inner), run, key? (shortcut hint) }
 const actions = new Map();
 export function registerAction(def) {
   const a = { icon: '', active: false, ...def };

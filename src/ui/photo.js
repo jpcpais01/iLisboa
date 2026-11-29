@@ -63,7 +63,7 @@ export function initPhoto({ renderer, camera, canvas, controls, mobile, hooks })
     if (!on) return; cancel(); closeDone(); showViews(false); on = false;
     document.body.classList.remove('photo'); ui.hidden = true; btn.setActive(false); hooks.invalidate();
   }
-  const btn = registerAction({ id: 'photo', label: 'Fotografia', icon: ICON, run: () => (on ? exit() : enter()) });
+  const btn = registerAction({ id: 'photo', label: 'Fotografia', key: 'P', icon: ICON, run: () => (on ? exit() : enter()) });
   addEventListener('photo', () => (on ? exit() : enter()));   // other UI (the drive HUD) asks for it with an event
   addEventListener('resize', () => on && paintSizes());
   addEventListener('keydown', (e) => {

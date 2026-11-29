@@ -420,17 +420,23 @@ body.night .dock .tile { background: rgba(255, 255, 255, 0.06); }
 body.night .dock .tile[aria-pressed="true"] { background: #3c6fd0; }
 .dock-none { margin: 10px 4px 6px; font-size: 12.5px; color: var(--muted); text-align: center; }
 .dock-none[hidden] { display: none; }
-.dock .actions { flex: none; display: flex; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
-.dock .actions[hidden] { display: none; }
-.dock .actions button {
-  flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; border-radius: 12px; border: 0;
-  background: var(--terracotta); color: #fff; font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer;
+.dock-bar { display: flex; align-items: center; gap: 8px; }
+/* modes (Fotografia, Conduzir): round glass buttons beside the pill, terracotta like the city's tiles, azul while on */
+.quick { display: flex; gap: 8px; }
+.quick:empty { display: none; }
+.quick button {
+  display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 50%;
+  background: var(--glass); border: 1px solid var(--line); color: var(--terracotta); cursor: pointer;
+  backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2); box-shadow: 0 2px 10px rgba(40, 30, 20, 0.08);
+  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.12s;
 }
-.dock .actions button + button { background: color-mix(in srgb, var(--terracotta) 14%, transparent); color: var(--terracotta); }
-body.night .dock .actions button + button { color: #f0a587; }
-.dock .actions button[aria-pressed="true"] { background: var(--azul-deep); color: #fff; }
-.dock .actions button svg { width: 19px; height: 19px; }
-.dock .actions button:active { transform: scale(0.98); }
+body.night .quick button { color: #f0a587; }
+.quick button svg { width: 20px; height: 20px; }
+.quick button:hover { border-color: color-mix(in srgb, var(--terracotta) 50%, transparent); }
+.quick button:active { transform: scale(0.94); }
+.quick button:focus-visible, .dock-toggle:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.quick button[aria-pressed="true"] { background: var(--azul-deep); border-color: transparent; color: #fff; box-shadow: 0 3px 10px rgba(18, 58, 125, 0.3); }
+body.night .quick button[aria-pressed="true"] { background: #3c6fd0; }
 .dock-legends { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .dock-legends:empty { display: none; }
 .dock .legend {
@@ -469,7 +475,10 @@ body.night .dock .actions button + button { color: #f0a587; }
   .dock .gh { height: 40px; }
   .dock .grid { grid-template-columns: repeat(4, 1fr); }
   .dock .tile { min-height: 64px; }
-  .dock .actions button { height: 44px; }
+  /* phones: the modes stack under the pill, down the right edge where the thumb is */
+  .dock-bar { flex-direction: column; align-items: flex-end; }
+  .quick { flex-direction: column; order: 1; }
+  .quick button { width: 40px; height: 40px; }
 }
 @media (max-width: 380px) { .hud-line .hud-day { display: none; } .hud-line .hud-time + .hud-wx .dot-sep, .hud-line > .dot-sep:first-of-type { display: none; } }
 
