@@ -24,7 +24,7 @@ async function ipma() {
       const lat = num(e.lat), lon = num(e.lon), m = num(e.magnitud), mag = m != null && m > -9 ? m : null, t = iso(e.time);   // −99 = not yet computed; times are UTC
       if (lat == null || lon == null || t == null) continue;
       out.push({ id: `ipma:${e.sismoId || `${t}:${lat}`}`, t, lat, lon, depth: num(e.depth), mag, magType: e.magType ? `M${String(e.magType).toLowerCase()}` : 'M',
-        place: e.obsRegion || e.local || '', felt: e.sensed === true || e.sensed === 'true' ? (e.degree || true) : null,   // degree: the felt intensity as IPMA writes it ('III') src: 'IPMA',
+        place: e.obsRegion || e.local || '', felt: e.sensed === true || e.sensed === 'true' ? (e.degree || true) : null, src: 'IPMA',   // felt: IPMA's degree ('III')
         url: e.shakemapref || null });
     }
   }
