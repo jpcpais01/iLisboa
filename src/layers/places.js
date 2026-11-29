@@ -29,7 +29,7 @@ export function createPlaces({ camera, canvas, ground, curve = () => 0, bounds, 
   const cells = new Map();   // street cell key → { state: 0 loading | 1 ready, labels }
   const live = new Set();    // labels with an element (shown or fading out)
   const v = new THREE.Vector3(), v2 = new THREE.Vector3(), lastM = new THREE.Matrix4();
-  let lastSel = 0, dirty = true, groundVer = -1, settled = false;
+  let stats = null, lastSel = 0, dirty = true, groundVer = -1, settled = false;
   const CAP = mobile ? 46 : 110, PAD = mobile ? 5 : 7;
 
   const measure = (l) => {
@@ -96,11 +96,15 @@ export function createPlaces({ camera, canvas, ground, curve = () => 0, bounds, 
   const place = (l, out) => out.set(l.x, heightOf(l) - curve(l.x, l.y) + (l.k === 'st' ? 2.5 : l.k === 'peak' ? 25 : 6), -l.y);
 
   // a name at street level hidden behind a building steps aside: march the sight line over the roof grid
+  // (tested from a point ~12 m over the street: a narrow street's floor is always behind its own façades from above, but its
+  // name, like a sign, reads as long as the gap between the roofs is in view)
   function hidden(l, P, cam) {
     if (!ground?.roofAt) return false;
+    const py = P.y + 12;
+    let n = 0;
     for (let i = 1; i < 12; i++) {
-      const t = i / 12, x = P.x + (cam.x - P.x) * t, z = P.y + (cam.y - P.y) * t, y = -(P.z + (cam.z - P.z) * t);
-      if (ground.roofAt(x, y) > z + 1.5) return true;
+      const t = i / 12, x = P.x + (cam.x - P.x) * t, z = py + (cam.y - py) * t, y = -(P.z + (cam.z - P.z) * t);
+      if (ground.roofAt(x, y) > z + 2 && ++n >= 2) return true;
     }
     return false;
   }
@@ -130,6 +134,7 @@ export function createPlaces({ camera, canvas, ground, curve = () => 0, bounds, 
 
     // the HUD, the dock, the slider and cards are obstacles too: no name hides under them
     const boxes = [], keep = new Set(), low = hAbove < 260;
+    const st = (stats = { cand: cand.length, short: 0, edge: 0, hit: 0, hidden: 0, hAbove: Math.round(hAbove), K: +K.toFixed(2) });
     for (const el of document.querySelectorAll(UI)) { const r = el.getBoundingClientRect(); if (r.width && r.height) boxes.push([r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]); }
     const hit = (x0, y0, x1, y1) => { for (const b of boxes) if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) return true; return false; };
     for (const c of cand) {
@@ -139,14 +144,14 @@ export function createPlaces({ camera, canvas, ground, curve = () => 0, bounds, 
       if (l.k === 'st' || l.a != null) {
         const sp = streetScreen(l, W, H);
         if (!sp) continue;
-        if (l.k === 'st' && sp.len < w + 10) continue;   // the street, as drawn, is shorter than its name
+        if (l.k === 'st' && sp.len < w + 10) { st.short++; continue; }   // the street, as drawn, is shorter than its name
         ang = sp.ang;
       }
       const cs = Math.abs(Math.cos(ang)), sn = Math.abs(Math.sin(ang)), bw = w * cs + h * sn, bh = w * sn + h * cs;
       const x0 = c.X - bw / 2 - PAD, y0 = c.Y - bh / 2 - PAD * 0.6, x1 = c.X + bw / 2 + PAD, y1 = c.Y + bh / 2 + PAD * 0.6;
-      if (x0 < 2 || y0 < 2 || x1 > W - 2 || y1 > H - 2) continue;
-      if (hit(x0, y0, x1, y1)) continue;
-      if (low && c.D < 1400 && (l.k === 'st' || l.k === 'sq' || l.k === 'nbh' || l.k === 'loc') && hidden(l, place(l, v2), cp)) continue;
+      if (x0 < 2 || y0 < 2 || x1 > W - 2 || y1 > H - 2) { st.edge++; continue; }
+      if (hit(x0, y0, x1, y1)) { st.hit++; continue; }
+      if (low && c.D < 1400 && (l.k === 'st' || l.k === 'sq' || l.k === 'nbh' || l.k === 'loc') && hidden(l, place(l, v2), cp)) { st.hidden++; continue; }
       boxes.push([x0, y0, x1, y1]); keep.add(l);
       l.fade = c.fade; l.ang = ang;
     }
@@ -214,6 +219,7 @@ export function createPlaces({ camera, canvas, ground, curve = () => 0, bounds, 
       if (dirty || (moved && now - lastSel > 90) || (!moved && !settled && now - lastSel > 120)) { select(now); if (!moved) settled = true; }
     },
     get count() { return live.size; },
+    get stats() { return stats; },
     get fontsOk() { return fontsOk; },
   };
 }

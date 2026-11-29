@@ -11,16 +11,17 @@ import { football, meoArena, agendaLx, ocupacoes, obras, tomtomIncidents, lisbon
 
 const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; iLisboa/1.0; +https://i-lisboa.vercel.app)', Accept: 'application/json, text/html;q=0.9, */*;q=0.5', 'Accept-Language': 'pt-PT,pt;q=0.9' };
 const get = (url, ms = 12000) => fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) });
+const plain = (url, ms = 12000) => fetch(url, { signal: AbortSignal.timeout(ms) });   // JSON APIs: no browser-ish headers
 
 export default async function handler(req, res) {
   const today = lisbonDate(Date.now() / 1000);
   const key = process.env.TOMTOM_KEY?.trim();
   const jobs = {
-    ocupacoes: () => ocupacoes(get, today),
-    obras: () => obras(get, today),
+    ocupacoes: () => ocupacoes(plain, today),
+    obras: () => obras(plain, today),
     agenda: () => agendaLx(get, today),
     arena: () => meoArena(get, today),
-    futebol: () => football(get, today),
+    futebol: () => football(plain, today),
     transito: () => (key ? tomtomIncidents(get, key, BBOX) : Promise.resolve([])),
   };
   const sources = {}, ev = [];

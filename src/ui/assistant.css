@@ -19,27 +19,111 @@
   cursor: pointer; filter: drop-shadow(0 3px 4px rgba(20, 28, 60, 0.28)); -webkit-tap-highlight-color: transparent;
 }
 .alf-svg { width: 100%; height: 100%; overflow: visible; animation: alf-bob 3.6s ease-in-out infinite; transform-origin: 50% 80%; }
-.alf-svg .body, .alf-svg .wing-b path { fill: #1f2a52; }
-.alf-svg .wing path:first-child { fill: #18224a; }
-.alf-svg .tail { fill: #1a2349; }
-.alf-svg .belly { fill: #fbf8f1; }
-.alf-svg .throat { fill: #c4603f; }
-.alf-svg .beak { fill: #e8a23c; }
-.alf-svg .blush { fill: #f08f86; opacity: 0.55; }
 .alf-svg .eye-w { fill: #fbf8f1; }
 .alf-svg .eye { fill: #121733; }
 .alf-svg .glint { fill: #fff; }
+.alf-svg .blush { fill: #f08f86; opacity: 0.55; }
 .alf-svg .feather { fill: none; stroke: #3b4a85; stroke-width: 1.2; stroke-linecap: round; }
 .alf-svg .shine { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.6; stroke-linecap: round; }
 .alf-svg .shine.s2 { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1.3; }
 .alf-svg .foot { stroke: #c98d52; stroke-width: 1.6; stroke-linecap: round; }
-.alf-svg .wing { transform-origin: 30px 30px; animation: alf-preen 7s ease-in-out infinite; }
-.alf-svg .wing-b { transform-origin: 36px 31px; opacity: 0; }
-.alf-svg .eye, .alf-svg .glint { transform-origin: 18.4px 24.3px; animation: alf-blink 5.2s infinite; }
+/* Lisboa: the swallow — glazed navy back, white belly, terracotta throat, amber beak */
+.m-lisboa .body, .m-lisboa .wing-b path { fill: #1f2a52; }
+.m-lisboa .wing path:first-child { fill: #18224a; }
+.m-lisboa .tail { fill: #1a2349; }
+.m-lisboa .belly { fill: #fbf8f1; }
+.m-lisboa .throat { fill: #c4603f; }
+.m-lisboa .beak { fill: #e8a23c; }
+/* Sintra: the Pena dragon — palace red, ochre-yellow belly and spikes, cream horns */
+.m-sintra .d-body { fill: #b9403a; }
+.m-sintra .d-tail { fill: none; stroke: #b9403a; stroke-width: 5.4; stroke-linecap: round; }
+.m-sintra .d-tip, .m-sintra .d-spike { fill: #eab443; }
+.m-sintra .d-belly { fill: #f3cf6a; }
+.m-sintra .d-band { fill: none; stroke: #d39a36; stroke-width: 1.1; stroke-linecap: round; }
+.m-sintra .d-horn { fill: #f6e2ad; stroke: #d39a36; stroke-width: 0.8; stroke-linejoin: round; }
+.m-sintra .d-snout { fill: #cc5a48; }
+.m-sintra .d-nostril { fill: #6e1f1d; }
+.m-sintra .d-mouth { fill: none; stroke: #6e1f1d; stroke-width: 1.2; stroke-linecap: round; }
+.m-sintra .wing path:first-child { fill: #e3a63c; }
+.m-sintra .wing-b path { fill: #c48a2c; }
+.m-sintra .feather { stroke: #b06c22; }
+.m-sintra .foot { stroke: #8e2e2a; stroke-width: 2.6; }
+.m-sintra .wing { transform-origin: 35px 32px; }
+.m-sintra .wing-b { transform-origin: 38px 27px; }
+/* Cascais: sailor gull — white glaze, dove-grey wings with navy tips, yellow beak with the red spot, sailor's cap */
+.m-cascais .g-body { fill: #fbf8f1; stroke: #cdd3dc; stroke-width: 0.8; }
+.m-cascais .g-tail, .m-cascais .wing path:first-child, .m-cascais .wing-b path:first-child { fill: #a3aec0; }
+.m-cascais .g-tip, .m-cascais .g-tipw, .m-cascais .g-tipb { fill: #1f2a52; }
+.m-cascais .g-beak { fill: #f0b53a; }
+.m-cascais .g-spot { fill: #d2473a; }
+.m-cascais .g-crown { fill: #ffffff; stroke: #aab4c3; stroke-width: 1; }
+.m-cascais .g-band, .m-cascais .g-ribbon { fill: #1f2a52; }
+.m-cascais .g-anchor { fill: none; stroke: #e8b443; stroke-width: 1.2; stroke-linecap: round; }
+.m-cascais .feather { stroke: #7d8aa0; }
+.m-cascais .shine { stroke: rgba(255, 255, 255, 0.9); }
+.m-cascais .foot { stroke: #e8903c; }
+/* Setúbal: Sado dolphin — blue-grey glaze, pale belly, a cobalt splash */
+.m-setubal .p-body { fill: #6c88a6; }
+.m-setubal .p-fin, .m-setubal .p-fluke, .m-setubal .wing path { fill: #4f6787; }
+.m-setubal .p-belly { fill: #eef2f3; }
+.m-setubal .p-mouth { fill: none; stroke: #33415c; stroke-width: 1.1; stroke-linecap: round; }
+.m-setubal .p-wave { fill: none; stroke: #1b4c9c; stroke-width: 2.2; stroke-linecap: round; }
+.m-setubal .p-drop { fill: #1b4c9c; stroke: none; }
+.m-setubal .wing { transform-origin: 30px 38px; }
+/* Barreiro: little steam engine — railway green boiler, terracotta cab, brass dome, top-hat chimney */
+.m-barreiro .t-boiler { fill: #2f6150; }
+.m-barreiro .t-hoop { fill: none; stroke: #d6a446; stroke-width: 1.3; }
+.m-barreiro .t-cab { fill: #b9473a; }
+.m-barreiro .t-roof, .m-barreiro .t-hat, .m-barreiro .t-brim { fill: #1d2236; }
+.m-barreiro .t-hatband { fill: #b9473a; }
+.m-barreiro .t-window { fill: #f4ecdc; }
+.m-barreiro .t-dome { fill: #d9a441; }
+.m-barreiro .t-front { fill: #3a4256; }
+.m-barreiro .t-face { fill: #f4ecdc; }
+.m-barreiro .t-beam { fill: #b9473a; }
+.m-barreiro .t-mouth { fill: none; stroke: #3a2a2a; stroke-width: 1.2; stroke-linecap: round; }
+.m-barreiro .t-steam { fill: #fbf8f1; stroke: #cfd5de; stroke-width: 0.8; }
+.m-barreiro .t-wheel { fill: #1d2236; stroke: none; }
+.m-barreiro .t-hub { fill: #b9473a; stroke: none; }
+.m-barreiro .t-rod { stroke: #c9ccd4; stroke-width: 1.6; }
+.m-barreiro .wing { transform-origin: 26px 12px; animation: alf-puff 2.6s ease-in-out infinite; }
+/* Ericeira: surfing sea urchin — violet glaze, a cream board with cobalt stripes, an Atlantic wave */
+.m-ericeira .u-spine { fill: #3b2652; stroke: #3b2652; stroke-width: 0.8; stroke-linejoin: round; }
+.m-ericeira .u-body { fill: #5b3a7a; }
+.m-ericeira .u-dots { stroke: #c3a6de; stroke-width: 1.8; stroke-linecap: round; }
+.m-ericeira .u-board { fill: #f6efe0; stroke: #d8cdb6; stroke-width: 0.8; }
+.m-ericeira .u-stripe { fill: none; stroke: #1b4c9c; stroke-width: 1.6; stroke-linecap: round; }
+.m-ericeira .u-stripe2 { fill: none; stroke: #c4603f; stroke-width: 1; stroke-linecap: round; }
+.m-ericeira .u-wave { fill: #1b4c9c; }
+.m-ericeira .u-foam { fill: #fbf8f1; }
+.m-ericeira .u-mouth { fill: none; stroke: #241631; stroke-width: 1.2; stroke-linecap: round; }
+.m-ericeira .u-spray { stroke: #1b4c9c; stroke-width: 1.3; }
+.m-ericeira .wing { transform-origin: 60px 48px; animation: alf-swell 3.2s ease-in-out infinite; }
+.m-ericeira.alf-svg { animation-name: alf-surf; }
+/* Loures: saloio donkey — warm grey coat, cream muzzle, black felt hat, red striped alforge */
+.m-loures .b-body, .m-loures .b-ear, .m-loures .b-ear2 { fill: #8f8580; }
+.m-loures .b-leg { fill: none; stroke: #8f8580; stroke-width: 4; stroke-linecap: round; }
+.m-loures .b-hoof { fill: #3a302c; stroke: none; }
+.m-loures .b-tail { fill: none; stroke: #8f8580; stroke-width: 2; stroke-linecap: round; }
+.m-loures .b-tuft, .m-loures .b-mane { fill: #3f3532; }
+.m-loures .b-muzzle { fill: #eee4d4; }
+.m-loures .b-inner { fill: #e9b2a6; }
+.m-loures .b-nostril { fill: #5a4842; }
+.m-loures .b-mouth { fill: none; stroke: #5a4842; stroke-width: 1.1; stroke-linecap: round; }
+.m-loures .b-blanket { fill: #b9473a; }
+.m-loures .b-stripe { fill: none; stroke: #1b4c9c; stroke-width: 1.8; }
+.m-loures .b-fringe { stroke: #e8b443; stroke-width: 1.2; stroke-linecap: round; }
+.m-loures .b-brim, .m-loures .b-crown { fill: #1d1d24; }
+.m-loures .b-band { fill: #b9473a; }
+.m-loures .wing { transform-origin: 19px 18px; animation: alf-ear 6s ease-in-out infinite; }
+:where(.alf-svg) .wing { transform-origin: 30px 30px; animation: alf-preen 7s ease-in-out infinite; }
+:where(.alf-svg) .wing-b { transform-origin: 36px 31px; } .alf-svg .wing-b { opacity: 0; }
+.alf-svg .eye, .alf-svg .glint { transform-box: fill-box; transform-origin: center; animation: alf-blink 5.2s infinite; }
 .alf-bird.fly .alf-svg { animation: none; }
 .alf-bird.fly .wing { animation: alf-flap 0.2s ease-in-out infinite alternate; }
 .alf-bird.fly .wing-b { opacity: 1; animation: alf-flap-b 0.2s ease-in-out infinite alternate; }
 .alf-bird.fly .foot { opacity: 0; }
+.alf-bird.fly .m-barreiro .wing, .alf-bird.fly .m-ericeira .wing { animation: alf-puff 0.35s ease-in-out infinite; }
 .alf-bird.east .alf-svg { transform: scaleX(-1); }
 .alf.busy .alf-bird .alf-svg { animation: alf-hop 0.9s ease-in-out infinite; }
 @keyframes alf-bob { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-2.5px) rotate(-2deg); } }
@@ -47,6 +131,10 @@
 @keyframes alf-preen { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(-16deg); } 94% { transform: rotate(-4deg); } }
 @keyframes alf-flap { from { transform: rotate(8deg) scaleY(0.9); } to { transform: rotate(-38deg) scaleY(1.06); } }
 @keyframes alf-flap-b { from { transform: rotate(18deg); } to { transform: rotate(-24deg); } }
+@keyframes alf-puff { 0%, 100% { transform: translate(0, 0) scale(1); opacity: 1; } 50% { transform: translate(1.5px, -2px) scale(1.12); opacity: 0.8; } }
+@keyframes alf-swell { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-5deg) scaleY(1.06); } }
+@keyframes alf-surf { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-2px) rotate(3deg); } }
+@keyframes alf-ear { 0%, 82%, 100% { transform: rotate(0); } 86% { transform: rotate(-14deg); } 90% { transform: rotate(4deg); } 94% { transform: rotate(-6deg); } }
 @keyframes alf-blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
 
 /* the chat: glazed panel with an azulejo frieze along the top */
@@ -187,3 +275,10 @@ body.driving .alf, body.driving .alf-bird { display: none !important; }
 @keyframes alf-pin-in { from { opacity: 0; } }   /* opacity only: the label layer owns transform */
 .maplabel.alf-pin b { animation: alf-pin-pop 0.45s cubic-bezier(.2, .9, .3, 1.3) both; }
 @keyframes alf-pin-pop { from { transform: scale(0.4); } }
+
+/* the guide's look follows the region in view (src/ui/mascots.js): the swap pops through a ring of glaze */
+.alf-who { width: 100%; height: 100%; transform-origin: 50% 70%; }
+.alf-poof {
+  position: absolute; left: 50%; top: 55%; width: 70px; height: 70px; border-radius: 50%; pointer-events: none; opacity: 0;
+  border: 2.5px dotted color-mix(in srgb, var(--azul, #1b4c9c) 80%, white); box-shadow: 0 0 0 4px color-mix(in srgb, var(--glaze, #f7f3ea) 60%, transparent) inset;
+}
