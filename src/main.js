@@ -22,6 +22,7 @@ import { initLandmarks } from './landmarks.js';
 import { initStations } from './stations/index.js';
 import { initEvents } from './events/index.js';
 import { initReach } from './reach/index.js';
+import { initInfra } from './infra/index.js';
 import { initCameras } from './cameras/index.js';
 import { lmReady, lmFile, restyle } from './lmdetail.js';
 import { initHud } from './ui/hud.js';
@@ -882,6 +883,8 @@ const stations = initStations({ scene, camera, canvas, live, mobile: isMobile, i
 const events = initEvents({ scene, camera, canvas, live, hud, mobile: isMobile, invalidate, marks: { flyTo: (...a) => window.__marks?.flyTo(...a), select: (...a) => window.__marks?.select(...a) } }); window.__events = events;
 // Alcance: tap a place, the city colours by minutes away on foot, by transit (timetables at the clock's time) or by car (src/reach)
 const reach = initReach({ scene, camera, canvas, ground: live.ground, hud, mobile: isMobile, invalidate }); window.__reach = reach;
+// Infraestrutura (Análise): the power grid in 3D and what depends on it, plus the cascade simulator (src/infra)
+const infra = initInfra({ scene, camera, controls, canvas, live, mobile: isMobile, invalidate, night: cityUniforms.uNight }); window.__infra = infra;
 // public road + city cameras (Lusoponte, Brisa, Windy): pins, view wedges, a card with the live picture (src/cameras)
 const cams = initCameras({ scene, camera, canvas, live, mobile: isMobile, invalidate }); window.__cams = cams;
 // landmarks: hover lights a famous building, a tap flies to it and opens its Wikipedia card (src/landmarks.js)
@@ -937,7 +940,7 @@ renderer.setAnimationLoop((now) => {
   if (driving) drive.afterCamera(dt);
   coords.update();
   // render on demand: full rate while anything moves or loads; when the view is still, a quarter rate keeps the river alive
-  const active = moved || introT < 1 || needRender > 0 || !ready || SHOW_STATS || !!live.busy || layers.busy || analysis.busy || reach.busy || rainK > 0;   // live layers that are on want every frame
+  const active = moved || introT < 1 || needRender > 0 || !ready || SHOW_STATS || !!live.busy || layers.busy || analysis.busy || reach.busy || infra.busy || rainK > 0;   // live layers that are on want every frame
   if (needRender > 0) needRender--;
   idleN = active ? 0 : idleN + 1;
   // motion resolution: while the view moves, draw at ~2/3 the pixel ratio (≈2.2× fewer pixels); full sharpness ~0.15 s after it settles
@@ -992,6 +995,7 @@ renderer.setAnimationLoop((now) => {
   stations.update();
   events.update();
   reach.update();
+  infra.update(dt, now);
   cams.update();
   layers.update(dt, now); analysis.update(now);
   if (shotDraw) { const d = shotDraw; shotDraw = null; d(); wasActive = false; last = performance.now(); needRender = 2; return; }   // (a photo frame is slow by design: not timed)

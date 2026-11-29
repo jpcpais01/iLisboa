@@ -10,6 +10,7 @@
 // (src/reach) reveals itself by raising uOvCut from 0 to 1.
 // mode 4 (createIndexOverlay): a one-byte index raster looked up in a 256-entry RGBA palette (colour + weight), so a layer
 // can re-colour or filter the whole map (a year range, a class) by rewriting 1 KB instead of the raster (Mudança, Calor).
+// mode 5: impact layers in R, G, B (blackout, slower response, a highlighted area), see the shader.
 import * as THREE from 'three';
 import { overlayUniforms as U } from '../materials.js';
 
@@ -19,7 +20,19 @@ uniform sampler2D uOv, uOvPal, uOvH; uniform vec4 uOvBox; uniform float uOvK, uO
 #endif`;
 THREE.ShaderChunk.tonemapping_fragment = /* glsl */`
 #ifdef USE_FOG
-if (uOvK > 0.) {
+if (uOvK > 0. && uOvMode > 4.5) {
+  // mode 5, impact (src/infra cascades): R = blackout (the city goes dark: lit windows and all, a cold grey by day),
+  // G = slower emergency response (violet wash), B = the selected service area (a soft blue)
+  vec3 wp = cameraPosition + vFogRel;
+  vec2 uv = (vec2(wp.x, -wp.z) - uOvBox.xy) / (uOvBox.zw - uOvBox.xy);
+  vec4 o = texture2D(uOv, clamp(uv, 0., 1.)) * step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.) * uOvK;
+  vec3 c = gl_FragColor.rgb; float L = dot(c, vec3(.2126, .7152, .0722));
+  c = mix(c, vec3(.62, .68, .82) * min(L, .5) * .2 + .004, o.r * .94);
+  float L2 = dot(c, vec3(.2126, .7152, .0722));
+  c = mix(c, vec3(.62, .28, .86) * (L2 * 2.2 + .02 + uOvLift), o.g * .7);
+  c = mix(c, vec3(.25, .55, 1.) * (L2 * 2. + .02 + uOvLift), o.b * .55);
+  gl_FragColor.rgb = c;
+} else if (uOvK > 0.) {
   vec3 wp = cameraPosition + vFogRel;
   vec2 uv = (vec2(wp.x, -wp.z) - uOvBox.xy) / (uOvBox.zw - uOvBox.xy);
   vec4 o = texture2D(uOv, clamp(uv, 0., 1.));
