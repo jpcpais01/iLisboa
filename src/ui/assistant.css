@@ -176,3 +176,14 @@ body.night .alf-form textarea { background: rgba(255, 255, 255, 0.07); }
 }
 body.driving .alf, body.driving .alf-bird { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .alf-svg, .alf-svg *, .alf-panel { animation: none !important; transition: none !important; } }
+
+/* pins the assistant drops for a set of places (mark_places): a cobalt tile with its number, a small caption */
+.maplabel.alf-pin { flex-direction: row; gap: 5px; padding: 3px 9px 3px 3px; border-radius: 999px; background: var(--glass); border: 1px solid color-mix(in srgb, var(--azul) 35%, transparent);
+  box-shadow: 0 3px 10px rgba(20, 30, 70, 0.22); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: alf-pin-in 0.35s ease both; }
+.maplabel.alf-pin::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 2px; height: 6px; margin-left: -1px; background: var(--azul); border-radius: 1px; }
+.maplabel.alf-pin b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--azul); color: #fff; font-size: 11.5px; font-weight: 750;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35); }
+.maplabel.alf-pin span { font-size: 11.5px; font-weight: 600; color: var(--ink); }
+@keyframes alf-pin-in { from { opacity: 0; } }   /* opacity only: the label layer owns transform */
+.maplabel.alf-pin b { animation: alf-pin-pop 0.45s cubic-bezier(.2, .9, .3, 1.3) both; }
+@keyframes alf-pin-pop { from { transform: scale(0.4); } }

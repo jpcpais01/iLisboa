@@ -76,8 +76,21 @@ export const TOOL_DEFS = [
   },
   {
     name: 'set_layer',
-    description: 'Turn a map layer on or off: traffic, transit (live buses/trams/Metro), planes (aircraft are always shown; this only adds a blue marker dot and trail to find them), temperatura, vento (wind), chuva (rain radar), freguesias (parish borders), densidade (population density).',
-    input_schema: { type: 'object', properties: { layer: { type: 'string', enum: LAYERS }, on: { type: 'boolean' } }, required: ['layer', 'on'] },
+    description: 'Turn a map layer on or off. Layer ids and what each shows are listed in <app_state> (e.g. traffic, transit, planes, temperatura, vento, chuva, freguesias, densidade, and any analysis layers the app has). Turn on the layer that shows the answer when you answer with a map.',
+    input_schema: { type: 'object', properties: { layer: { type: 'string', description: 'A layer id from <app_state>' }, on: { type: 'boolean' } }, required: ['layer', 'on'] },
+  },
+  {
+    name: 'mark_places',
+    description: 'Put numbered pins on the 3D map for a set of places (results of an analysis, a ranking, stations you can reach, spots to visit) and frame them all with the camera. Pins stay until the next question. Use it whenever the answer is "these places": it is how the user sees where they are. Coordinates must come from tool results.',
+    input_schema: { type: 'object', properties: {
+      title: { type: 'string', description: 'Short caption, e.g. "Reachable in 20 min"' },
+      places: { type: 'array', maxItems: 15, items: { type: 'object', properties: { lat: { type: 'number' }, lon: { type: 'number' }, label: { type: 'string', description: 'Very short, e.g. "Alameda · 9 min"' } }, required: ['lat', 'lon', 'label'] } },
+    }, required: ['places'] },
+  },
+  {
+    name: 'metro_reach',
+    description: 'Where you can get by Metro within N minutes from a station or a point: walk to the nearest stations, wait (half the typical headway now), ride, change lines (4 min + wait). Returns every reachable station with its travel time and how far you can still walk from it. Estimate from the typical timetable, not live trains.',
+    input_schema: { type: 'object', properties: { station: { type: 'string', description: 'Start station name' }, lat: { type: 'number' }, lon: { type: 'number' }, minutes: { type: 'integer', description: 'Time budget, default 20, max 60' } } },
   },
   {
     name: 'follow_vehicle',
@@ -89,7 +102,7 @@ export const TOOL_LABELS = {
   find_place: ['a procurar o sítio', 'looking it up'], parish_stats: ['a ver as freguesias', 'checking the parishes'], weather: ['a ver o tempo', 'checking the weather'],
   transit_vehicles: ['a ver os transportes ao vivo', 'checking live transport'], stop_arrivals: ['a ver as chegadas', 'checking arrivals'], metro: ['a ver o Metro', 'checking the Metro'],
   planes: ['a ver os aviões', 'checking the planes'], traffic: ['a ver o trânsito', 'checking traffic'], landmark_info: ['a ler a Wikipédia', 'reading Wikipedia'],
-  show_on_map: ['a mostrar no mapa', 'showing it on the map'], set_layer: ['a ligar a camada', 'switching the layer'], follow_vehicle: ['a seguir o veículo', 'following it'],
+  show_on_map: ['a mostrar no mapa', 'showing it on the map'], set_layer: ['a ligar a camada', 'switching the layer'], mark_places: ['a marcar no mapa', 'marking the map'], metro_reach: ['a calcular o alcance do Metro', 'working out Metro reach'], follow_vehicle: ['a seguir o veículo', 'following it'],
   web_search: ['a pesquisar na internet', 'searching the web'],
 };
 
@@ -340,9 +353,52 @@ const IMPL = {
     return { ok: true, shown: label || qid || `${lat},${lon}` };
   },
   async set_layer({ layer, on }, ctx) {
-    if (!LAYERS.includes(layer)) return { error: `layer must be one of ${LAYERS.join(', ')}` };
+    const ids = ctx.layerIds?.length ? ctx.layerIds : LAYERS;
+    if (!ids.includes(layer)) return { error: `layer must be one of ${ids.join(', ')}` };
     ctx.action({ type: 'layer', layer, on: on !== false });
     return { ok: true, layer, on: on !== false };
+  },
+  async mark_places({ title, places }, ctx) {
+    const ok = (Array.isArray(places) ? places : []).filter((p) => p && isFinite(p.lat) && isFinite(p.lon) && inArea(+p.lat, +p.lon)).slice(0, 15)
+      .map((p, i) => ({ n: i + 1, lat: +p.lat, lon: +p.lon, label: String(p.label || '').slice(0, 60) }));
+    if (!ok.length) return { error: 'No valid places inside the map (lat/lon from tool results, within Lisbon and the river banks).' };
+    ctx.action({ type: 'mark', title: String(title || '').slice(0, 80), places: ok });
+    return { ok: true, pinned: ok.length, note: 'The camera frames them; pins are numbered in this order.' };
+  },
+  async metro_reach({ station, lat, lon, minutes = 20 }, ctx) {
+    const C = await city(ctx.get, ctx.origin), clock = lisbonClock(ctx.now());
+    const weekend = /Saturday|Sunday/.test(clock.weekday), h = clock.sec / 3600, budget = Math.max(5, Math.min(60, +minutes || 20)) * 60;
+    const hw = (l) => headway(l, h < 3 ? h + 24 : h, weekend);
+    if (!C.metro.some((l) => hw(l.name))) return { error: 'The Metro is closed now (service 06:30–01:00).', local_time: clock.hm };
+    const W = 80 / 1.3;   // walking: 80 m/min along streets ≈ 1.3× the straight line
+    const byName = new Map(C.stations.map((s) => [s.name, s]));
+    let starts = [], from;
+    if (station) {
+      const b = C.stations.map((s) => [score(station, s.name), s]).sort((a, b) => b[0] - a[0])[0];
+      if (!b || b[0] < 0.6) return { error: `No Metro station named ${station}.`, stations: C.stations.map((s) => s.name) };
+      starts = [[b[1], 0]]; from = b[1].name;
+    } else {
+      const p = pt({ lat, lon });
+      if (!p) return { error: 'Give a station or lat+lon.' };
+      starts = C.stations.map((s) => [s, (dist(p, [s.x, s.y]) / W) * 60]).filter(([, t]) => t < Math.min(budget, 20 * 60)).sort((a, b) => a[1] - b[1]).slice(0, 4);
+      if (!starts.length) return { error: 'No Metro station within a 20-minute walk of that point.' };
+      from = `${(+lat).toFixed(4)}, ${(+lon).toFixed(4)}`;
+    }
+    // Dijkstra over (station, line): ride between neighbouring stops, change lines at interchanges
+    const best = new Map(), seen = new Map(), q = [];
+    const push = (st, line, t, path) => { const k = st + '|' + line; if (t > budget || (seen.get(k) ?? Infinity) <= t) return; seen.set(k, t); q.push({ st, line, t, path }); };
+    for (const [s, walk] of starts) for (const ln of s.lines) if (hw(ln)) push(s.name, ln, walk + hw(ln) / 2, [ln]);
+    while (q.length) {
+      q.sort((a, b) => a.t - b.t); const c = q.shift();
+      if ((seen.get(c.st + '|' + c.line) ?? Infinity) < c.t) continue;
+      const b = best.get(c.st); if (!b || c.t < b.t) best.set(c.st, { t: c.t, path: c.path });
+      const L = C.metro.find((l) => l.name === c.line), i = L.stops.findIndex((x) => x.name === c.st);
+      for (const j of [i - 1, i + 1]) if (j >= 0 && j < L.stops.length) push(L.stops[j].name, c.line, c.t + Math.abs(L.stops[j].s - L.stops[i].s) / 14 + 43, c.path);
+      for (const ln of byName.get(c.st)?.lines || []) if (ln !== c.line && hw(ln)) push(c.st, ln, c.t + 240 + hw(ln) / 2, [...c.path, ln]);
+    }
+    for (const [s, walk] of starts) if (!best.has(s.name) || walk < best.get(s.name).t) best.set(s.name, { t: walk, path: [], walked: true });
+    const out = [...best].map(([name, b]) => { const s = byName.get(name); return { station: name, minutes: Math.round(b.t / 60), lines_taken: b.path.length ? b.path : undefined, changes: Math.max(0, b.path.length - 1) || undefined, then_walk_m: Math.round(Math.min(1500, ((budget - b.t) / 60) * W)), ...ll(inv(s.x, s.y)), ...whereIs(C, s.x, s.y) }; }).sort((a, b) => a.minutes - b.minutes);
+    return { from, budget_min: Math.round(budget / 60), local_time: clock.hm, start_stations: starts.map(([s, w]) => ({ station: s.name, walk_min: Math.round(w / 60) })), reachable: out.length, of_total: C.stations.length, stations: out, how: 'Typical timetable: half a headway waiting, ~43 s per stop plus running at ~50 km/h, 4 min + wait per line change. Not live.' };
   },
   async follow_vehicle({ kind, id }, ctx) {
     if (!['transit', 'planes'].includes(kind) || !id) return { error: 'kind (transit|planes) and id required' };
