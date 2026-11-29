@@ -1260,6 +1260,26 @@ renderer.setAnimationLoop((now) => {
     frames = 0; acc = 0;
   }
 });
+// Shader warm-up: a material's program is compiled the first time it draws, and that blocks the page (tens of ms each on D3D, more
+// on phones) right as trees, parked cars, lamps or a layer first come into view. Every few seconds for the first two minutes,
+// whatever sits in the scene without a program yet (hidden tree levels, lamp posts…) is compiled in the background instead
+// (KHR_parallel_shader_compile: the driver works while the page keeps drawing). One object per kind of program is enough.
+const PARALLEL = renderer.extensions.has('KHR_parallel_shader_compile') || Q.has('warm');   // (?warm: run it anyway, for checks)
+function prewarm() {
+  if (!PARALLEL) return;
+  const reps = new Map();
+  scene.traverse((o) => {
+    if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
+    for (const m of [].concat(o.material)) {
+      if (renderer.properties.get(m).currentProgram) continue;
+      const k = `${m.type}|${m.customProgramCacheKey?.()}|${o.isInstancedMesh ? 'i' : ''}${o.isBatchedMesh ? 'b' : ''}${o.receiveShadow ? 'r' : ''}${m.vertexColors ? 'v' : ''}${m.map ? 'm' : ''}${o.geometry?.attributes?.color ? 'c' : ''}${o.instanceColor ? 'C' : ''}`;
+      if (!reps.has(k)) reps.set(k, o);
+    }
+  });
+  if (reps.size) renderer.compileAsync({ traverse: (cb) => reps.forEach((o) => cb(o)), traverseVisible: () => {} }, camera, scene).catch(() => {});
+}
+{ let n = 0; const iv = setInterval(() => { if (ready) try { prewarm(); } catch (e) { console.warn('prewarm', e.message); } if (++n > 40) clearInterval(iv); }, 3000); }
+window.__prewarm = prewarm;
 addEventListener('resize', () => {
   invalidate();
   camera.aspect = innerWidth / innerHeight;
