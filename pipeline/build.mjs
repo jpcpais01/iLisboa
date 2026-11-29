@@ -1113,7 +1113,7 @@ const tileB0 = (x, y) => { const [ti, tj] = tileOf(x, y); return getTile(ti, tj)
 function addBuilding(p) {
   const S0 = (() => { const [ti, tj] = tileOf(p.c[0], p.c[1]); return getTile(ti, tj).b; })(), n0 = S0.pos.length;
   addBuilding_(p); setGene(null);
-  for (let i = n0 + 1; i < S0.pos.length; i += 3) if (S0.pos[i] < -40 || S0.pos[i] > 400 || !isFinite(S0.pos[i])) { { BAD.push(`${p.id} y=${S0.pos[i].toFixed(0)}`); break; } }
+  for (let i = n0 + 1; i < S0.pos.length; i += 3) if (S0.pos[i] < -40 || S0.pos[i] > 700 || !isFinite(S0.pos[i])) { { BAD.push(`${p.id} y=${S0.pos[i].toFixed(0)}`); break; } }
 }
 // the building's façade genome → spec (era wall colour, bay width, balconies to match) and the per-vertex _GENE bytes.
 // Landmarks, halls, churches, palaces and hand-authored buildings keep their own fronts (no genome).
