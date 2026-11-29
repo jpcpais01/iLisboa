@@ -104,3 +104,43 @@ export function stepCPU(st, S, N, dx, dt, f) {
   }
 }
 export const dtMax = (dx) => 0.5 * dx / Math.sqrt(PHYS.g * 3);
+
+// ─── the sewers: where the drains lead ───
+// Pipes follow the ground downhill: every land cell drains to the neighbour it was reached from in a priority flood seeded
+// at the river and the window's edge (Barnes et al. 2014), so every pipe reaches an outfall, through hollows too. Returns
+// RGBA float N·N·4: r = direction to the receiver (1…8, 0 none), g = catchment served (cells of rain catch, own included),
+// b = 1 if it empties into the river (a tide-gated outfall), 2 off the window, 0 into another pipe.
+export const DIRS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const REV = [0, 2, 1, 4, 3, 8, 7, 6, 5];
+export function sewerNet(S, N) {
+  const NN = N * N, key = new Float32Array(NN), done = new Uint8Array(NN), from = new Uint8Array(NN), order = new Int32Array(NN);
+  const hk = new Float32Array(NN), hv = new Int32Array(NN); let hn = 0, on = 0;   // binary heap of (height, cell)
+  const push = (k, v) => { let c = hn++; while (c > 0) { const p = (c - 1) >> 1; if (hk[p] <= v) break; hk[c] = hk[p]; hv[c] = hv[p]; c = p; } hk[c] = v; hv[c] = k; };
+  const pop = () => {
+    const top = hv[0], v = hk[--hn], k = hv[hn]; let c = 0;
+    for (;;) { const l = 2 * c + 1; if (l >= hn) break; const m = l + 1 < hn && hk[l + 1] < hk[l] ? l + 1 : l; if (hk[m] >= v) break; hk[c] = hk[m]; hv[c] = hv[m]; c = m; }
+    hk[c] = v; hv[c] = k; return top;
+  };
+  for (let c = 0; c < NN; c++) {
+    const i = c % N, j = (c / N) | 0, p = S[c * 4 + 3];
+    if (p < 0 || i === 0 || j === 0 || i === N - 1 || j === N - 1) { done[c] = 1; if (p > -1.5) { key[c] = S[c * 4]; push(c, key[c]); } }
+  }
+  while (hn) {
+    const k = pop(), i = k % N, j = (k / N) | 0, v = key[k];
+    if (S[k * 4 + 3] >= 0) order[on++] = k;
+    for (let d = 1; d <= 8; d++) {
+      const ii = i + DIRS[d][0], jj = j + DIRS[d][1]; if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue;
+      const n = jj * N + ii; if (done[n]) continue;
+      done[n] = 1; from[n] = REV[d];   // the reverse direction: n drains back to k
+      key[n] = Math.max(S[n * 4], v); push(n, key[n]);
+    }
+  }
+  const out = new Float32Array(NN * 4);
+  for (let q = on - 1; q >= 0; q--) {
+    const c = order[q], d = from[c]; out[c * 4] = d; out[c * 4 + 1] += S[c * 4 + 1];
+    if (!d) { out[c * 4 + 2] = 2; continue; }
+    const r = c + DIRS[d][0] + DIRS[d][1] * N, pr = S[r * 4 + 3];
+    if (pr >= 0) out[r * 4 + 1] += out[c * 4 + 1]; else out[c * 4 + 2] = pr > -1.5 ? 1 : 2;
+  }
+  return out;
+}

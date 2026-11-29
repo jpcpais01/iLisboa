@@ -42,6 +42,32 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   loss[c] = (S[c * 4 + 2] * 10 + DRAIN * Math.max(0, S[c * 4 + 1] - S[c * 4 + 2]) * tide) / 3.6e6;
 }
 const g = PHYS.g, n2 = PHYS.n ** 2, dt = dtMax(dx), T = (MIN + 30) * 60;
+// ─── SEWER=1: the drains lead somewhere. Pipes follow the ground downhill (priority-flood receivers: every cell drains to the
+// river or the window's edge), sized for the design rate over the catchment they serve; what they can't carry surcharges
+// out of the manholes; the outfalls are shut when the Tagus stands above them. ───
+const SEWER = !!+process.env.SEWER;
+const rcv = new Int32Array(NN).fill(-1), Aup = new Float32Array(NN), Qcap = new Float32Array(NN), V = new Float32Array(NN), Vin = new Float32Array(NN), drainF = new Float32Array(NN);
+if (SEWER) {
+  const order = [], done = new Uint8Array(NN), heap = [];
+  const push = (k, v) => { heap.push([v, k]); let c = heap.length - 1; while (c > 0) { const q = (c - 1) >> 1; if (heap[q][0] <= heap[c][0]) break; [heap[q], heap[c]] = [heap[c], heap[q]]; c = q; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = 2 * c + 1, r = l + 1; let m = c; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === c) break; [heap[m], heap[c]] = [heap[c], heap[m]]; c = m; } } return top; };
+  for (let c = 0; c < NN; c++) { const i = c % N, j = (c / N) | 0; if (phi[c] < 0 || i === 0 || j === 0 || i === N - 1 || j === N - 1) { done[c] = 1; if (phi[c] === -1 || phi[c] >= 0) push(c, z[c]); } }
+  while (heap.length) {
+    const [v, k] = pop(), i = k % N, j = (k / N) | 0; if (phi[k] >= 0) order.push(k);
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue; const n = jj * N + ii; if (done[n]) continue; done[n] = 1; rcv[n] = k; push(n, Math.max(z[n], v)); }
+  }
+  for (let q = order.length - 1; q >= 0; q--) { const c = order[q]; Aup[c] += src[c]; if (rcv[c] >= 0 && phi[rcv[c]] >= 0) Aup[rcv[c]] += Aup[c]; }
+  for (let c = 0; c < NN; c++) {
+    if (phi[c] < 0) continue;
+    const r = rcv[c], out = r < 0 || phi[r] < 0;   // an outfall: to the river (tide-gated) or off the window
+    const tide = out && r >= 0 && phi[r] === -1 ? Math.min(1, Math.max(0, (z[c] - level - 0.5) / 1.5)) : 1;
+    Qcap[c] = DRAIN / 3.6e6 * Math.max(Aup[c], 1) * dx * dx * tide;
+  }
+  // inlets: every open cell's gullies take up to the design rate of their own catchment (the pipes decide the rest)
+  for (let c = 0; c < NN; c++) if (phi[c] > 0) { const d = DRAIN * Math.max(0, src[c] - S[c * 4 + 2]); loss[c] = (S[c * 4 + 2] * 10 + d) / 3.6e6; drainF[c] = loss[c] > 0 ? d / 3.6e6 / loss[c] : 0; }
+  console.log(`sewers: ${order.length} cells routed; largest trunk serves ${(Aup.reduce((a, b) => Math.max(a, b), 0) * dx * dx / 1e6).toFixed(1)} km² (${Qcap.reduce((a, b) => Math.max(a, b), 0).toFixed(1)} m³/s)`);
+}
+let surch = 0;
 function flux(q, a, b, o, dt) {
   const za = z[a], zb = z[b], ha = h[a], hb = h[b], ea = za + ha, eb = zb + hb, hf = (ea > eb ? ea : eb) - (za > zb ? za : zb);
   if (hf < 1e-3) return 0;
@@ -63,12 +89,23 @@ for (let t = 0, step = 0; t < T; t += dt, step++) {
     if (p === -2 || p === 0) continue;
     if (p === -1) { h[c] = Math.max(0, level - z[c]); continue; }
     const div = (qx[c - 1] * ox[c - 1] - qx[c] * ox[c] + qy[c - N] * oy[c - N] - qy[c] * oy[c]) / dx;
-    const v = h[c] + dt * (div + r * src[c] - loss[c]) / p;
-    h[c] = v > 0 ? v : 0;
+    const avail = h[c] + dt * (div + r * src[c]) / p, want = dt * loss[c] / p, take = Math.min(Math.max(avail, 0), want);
+    h[c] = Math.max(0, avail - take);
+    if (SEWER) V[c] += take * drainF[c] * p * dx * dx;
     if (h[c] > hmax[c]) hmax[c] = h[c];
+  }
+  if (SEWER) {   // one hop downhill a step, at most the pipe's capacity; the excess comes up the manholes
+    Vin.fill(0);
+    for (let c = 0; c < NN; c++) { if (!(V[c] > 0)) continue; const o = Math.min(V[c], Qcap[c] * dt); V[c] -= o; const r = rcv[c]; if (r >= 0 && phi[r] >= 0) Vin[r] += o; }
+    for (let c = 0; c < NN; c++) {
+      V[c] += Vin[c];
+      const cap = Qcap[c] * 20;   // what the pipe holds: ~20 s of full flow
+      if (V[c] > cap && phi[c] > 0) { const ex = V[c] - cap; V[c] = cap; h[c] += ex / (phi[c] * dx * dx); surch += ex; if (h[c] > hmax[c]) hmax[c] = h[c]; }
+    }
   }
   if (step % 500 === 0) process.stdout.write(`\r t ${(t / 60).toFixed(0)} min, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
+console.log(`\nsurcharged ${(surch / 1000).toFixed(0)} k m³`);
 console.log(`\nsimulated ${T / 60} min in ${((Date.now() - t0) / 1000).toFixed(0)} s (dt ${dt.toFixed(2)} s)`);
 
 // ─── where it gathered: connected pools of peak depth > 0.25 m on open land ───

@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { overlayUniforms } from '../materials.js';
 import { geo } from './registry.js';
-import { decodeFl, createGather, dtMax } from './flood-data.js';
+import { decodeFl, createGather, dtMax, sewerNet } from './flood-data.js';
 
 // ─── the water, drawn inside the city's own materials ───────────────────────────────────────────────────────────────
 const FU = {
@@ -130,25 +130,55 @@ void main() {
   o = vec4(qx, qy, 0., 0.);
 }`;
 const DEPTH = HEAD + /* glsl */`
-uniform sampler2D tR; uniform float level, infil, drain, rainU, rainOn; uniform vec4 box, rBox;
+uniform sampler2D tR, tW; uniform float level, infil, drain, rainU, rainOn; uniform vec4 box, rBox;
 void main() {
   ivec2 c = ivec2(gl_FragCoord.xy);
   vec4 S = texelFetch(tS, c, 0), H = texelFetch(tH, c, 0);
-  if (S.a < -1.5 || S.a == 0. || c.x == 0 || c.y == 0 || c.x == N - 1 || c.y == N - 1) { o = vec4(0., H.gba); return; }   // walls; the rim drains away
-  if (S.a < -.5) { o = vec4(max(level - S.r, 0.), H.gba); return; }                                                      // river: held at the Tagus level
+  if (S.a < -1.5 || S.a == 0. || c.x == 0 || c.y == 0 || c.x == N - 1 || c.y == N - 1) { o = vec4(0., H.gb, 0.); return; }   // walls; the rim drains away
+  if (S.a < -.5) { o = vec4(max(level - S.r, 0.), H.gb, 0.); return; }                                                      // river: held at the Tagus level
   ivec2 w = c - ivec2(1, 0), e = c + ivec2(1, 0), s = c - ivec2(0, 1), n = c + ivec2(0, 1);
   vec4 Q = texelFetch(tQ, c, 0); float qW = texelFetch(tQ, w, 0).r, qS = texelFetch(tQ, s, 0).g;
   float oW = opn(texelFetch(tS, w, 0).a, S.a), oE = opn(S.a, texelFetch(tS, e, 0).a), oS = opn(texelFetch(tS, s, 0).a, S.a), oN = opn(S.a, texelFetch(tS, n, 0).a);
   float div = (qW * oW - Q.r * oE + qS * oS - Q.g * oN) / dx;
   float r = rainU;
   if (rainOn > .5) { vec2 p = box.xy + (vec2(c) + .5) * box.z; r *= texture(tR, (p - rBox.xy) / (rBox.zw - rBox.xy)).r; }
-  // the drains empty into the Tagus by gravity: where the river stands above an outfall, they back up
-  float tide = clamp((S.r - level - .5) / 1.5, 0., 1.);
-  float loss = S.b * infil + drain * max(S.g - S.b, 0.) * tide;
-  float h = max(H.r + dt * (div + r * S.g - loss) / S.a, 0.);
+  // gullies take up to the design rate of their own catchment into the sewer (a = volume taken, m³); the sewer pass
+  // decides whether the pipes can carry it, and sends back what comes up the manholes (tW.g)
+  float din = drain * max(S.g - S.b, 0.), loss = S.b * infil + din;
+  float avail = H.r + dt * (div + r * S.g) / S.a + texelFetch(tW, c, 0).g / (S.a * dx * dx);
+  float take = min(max(avail, 0.), dt * loss / S.a), h = max(avail - take, 0.);
+  float sewer = loss > 0. ? take * din / loss * S.a * dx * dx : 0.;
   // peaks: depth, and the hazard to people d·(v + 0.5) (Defra/EA FD2320)
   float v = length(vec2(qW * oW + Q.r * oE, qS * oS + Q.g * oN)) * .5 / max(h, .02);
-  o = vec4(h, max(H.g, h), max(H.b, h * (min(v, 6.) + .5)), H.a);
+  o = vec4(h, max(H.g, h), max(H.b, h * (min(v, 6.) + .5)), sewer);
+}`;
+// the sewers (flood-data.js sewerNet): each pipe passes on at most its capacity, one cell a step, downhill to an outfall;
+// pipes are sized for the design rate over the catchment they serve; outfalls into the Tagus shut as the river rises
+// over them; what a full pipe can't take comes up its manhole. tN: (direction 1…8, catchment cells, outfall kind).
+const SEWER = HEAD + /* glsl */`
+uniform sampler2D tW, tN; uniform float level, drain;
+const ivec2 D[9] = ivec2[9](ivec2(0), ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1), ivec2(1, 1), ivec2(1, -1), ivec2(-1, 1), ivec2(-1, -1));
+float qcap(ivec2 k, vec4 Nk) {
+  float gate = Nk.b == 1. ? clamp((texelFetch(tS, k, 0).r - level - .5) / 1.5, 0., 1.) : 1.;
+  return drain * max(Nk.g, 1.) * dx * dx * gate;
+}
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy);
+  vec4 S = texelFetch(tS, c, 0), Nc = texelFetch(tN, c, 0);
+  if (S.a < 0.) { o = vec4(0.); return; }
+  float cap = qcap(c, Nc), V = texelFetch(tW, c, 0).r + texelFetch(tH, c, 0).a;
+  V -= min(V, cap * dt);
+  for (int d = 1; d <= 8; d++) {   // the pipes that empty into this one
+    ivec2 k = c - D[d];
+    if (k.x < 0 || k.y < 0 || k.x >= N || k.y >= N) continue;
+    vec4 Nk = texelFetch(tN, k, 0);
+    if (int(Nk.r + .5) != d) continue;
+    float Vk = texelFetch(tW, k, 0).r + texelFetch(tH, k, 0).a;
+    V += min(Vk, qcap(k, Nk) * dt);
+  }
+  float hold = cap * 20., up = 0.;   // a pipe holds ~20 s of full flow; beyond that it surcharges (not under a block)
+  if (V > hold && S.a > 0.) { up = V - hold; V = hold; }
+  o = vec4(V, up, V / max(hold, 1e-6), 0.);
 }`;
 const VIEW = HEAD + /* glsl */`
 uniform sampler2D tD;   // the ground the city draws (its terrain meshes), where known; else the survey's
@@ -223,14 +253,15 @@ export function createFlood({ renderer, camera, controls, canvas, ground, mobile
     on: false, storm: QS.get('cheias') || 'live', tide: 'live', mm: 40, min: 60, drain: 30, infil: 10, speed: +QS.get('flspeed') || 120, mode: +QS.get('flmode') || 0, playing: true,
     t: 0, t0: 0, tEnd: 0, live: false, fastF: false, fell: 0, msg: '',
   };
-  let win = null, building = null, S = null, H = [null, null], Q = [null, null], V = null, ping = 0, ready = false;
+  let win = null, building = null, S = null, Net = null, W = [null, null], H = [null, null], Q = [null, null], V = null, ping = 0, ready = false;
   let rainTex = null, rainBox = new THREE.Vector4(0, 0, 1, 1), radar = null, tideSeries = null;
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false;
   const qScene = new THREE.Scene(); qScene.add(quad); const qCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const mat = (fs, u) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
   const base = () => ({ tS: { value: null }, tH: { value: null }, tQ: { value: null }, N: { value: N }, dt: { value: 1 }, dx: { value: 4 } });
   const mFlux = mat(FLUX, base());
-  const mDepth = mat(DEPTH, { ...base(), tR: { value: null }, level: { value: 0 }, infil: { value: 0 }, drain: { value: 0 }, rainU: { value: 0 }, rainOn: { value: 0 }, box: { value: new THREE.Vector4() }, rBox: { value: rainBox } });
+  const mSewer = mat(SEWER, { ...base(), tW: { value: null }, tN: { value: null }, level: { value: 0 }, drain: { value: 0 } });
+  const mDepth = mat(DEPTH, { ...base(), tR: { value: null }, tW: { value: null }, level: { value: 0 }, infil: { value: 0 }, drain: { value: 0 }, rainU: { value: 0 }, rainOn: { value: 0 }, box: { value: new THREE.Vector4() }, rBox: { value: rainBox } });
   const mView = mat(VIEW, { ...base(), tD: { value: null } });
   const mReduce = mat(REDUCE, { ...base(), B: { value: 8 } });
   const mRemap = mat(REMAP, { ...base(), box: { value: new THREE.Vector4() }, oBox: { value: new THREE.Vector4() } });
@@ -289,16 +320,18 @@ export function createFlood({ renderer, camera, controls, canvas, ground, mobile
         const data = await build(w);
         const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.FloatType);
         tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.needsUpdate = true;
-        const nH = [rt(), rt()], nQ = [rt(), rt()], nV = rt();
-        for (const r of [...nH, ...nQ, nV]) { renderer.setRenderTarget(r); renderer.clear(); }
+        const net = new THREE.DataTexture(sewerNet(data, N), N, N, THREE.RGBAFormat, THREE.FloatType);
+        net.minFilter = net.magFilter = THREE.NearestFilter; net.needsUpdate = true;
+        const nH = [rt(), rt()], nQ = [rt(), rt()], nW = [rt(), rt()], nV = rt();
+        for (const r of [...nH, ...nQ, ...nW, nV]) { renderer.setRenderTarget(r); renderer.clear(); }
         renderer.setRenderTarget(null);
         const box = new THREE.Vector4(w.I0 * w.c, w.J0 * w.c, w.c, N);
         if (win && H[ping]) {   // carry the water over from the old window
           mRemap.uniforms.tH.value = H[ping].texture; mRemap.uniforms.box.value.copy(box); mRemap.uniforms.oBox.value.copy(win.box);
           run(mRemap, nH[0]);
         }
-        for (const r of [...H, ...Q, V]) r?.dispose(); S?.dispose();
-        S = tex; H = nH; Q = nQ; V = nV; ping = 0; win = { ...w, box }; dRow = 0; zD?.fill(-1e4); if (tD) tD.needsUpdate = true;
+        for (const r of [...H, ...Q, ...W, V]) r?.dispose(); S?.dispose(); Net?.dispose();
+        S = tex; Net = net; H = nH; Q = nQ; W = nW; V = nV; ping = 0; win = { ...w, box }; dRow = 0; zD?.fill(-1e4); if (tD) tD.needsUpdate = true;
         FU.uFlBox.value.copy(box); FU.uFlV.value = V.texture;
         ready = true; st.msg = '';
       } catch (e) { console.error(e); st.msg = 'terreno indisponível'; }
@@ -373,7 +406,7 @@ export function createFlood({ renderer, camera, controls, canvas, ground, mobile
   // ─── a run: from the start of the storm (or 2 h of radar ago) ───
   async function restart() {
     st.fell = 0; shownFrame = -1;
-    for (const r of [...H, ...Q]) if (r) { renderer.setRenderTarget(r); renderer.clear(); }
+    for (const r of [...H, ...Q, ...W]) if (r) { renderer.setRenderTarget(r); renderer.clear(); }
     renderer.setRenderTarget(null);
     if (st.tide === 'live') loadTide();
     if (st.storm === 'live') {
@@ -397,15 +430,17 @@ export function createFlood({ renderer, camera, controls, canvas, ground, mobile
     const ww = win, dx = ww.c, dtm = dtMax(dx);
     const n = Math.max(1, Math.ceil(dtSim / dtm)), dt = dtSim / n;
     const tideL = tideAt(st.t);
-    for (const m of [mFlux, mDepth, mView]) { m.uniforms.tS.value = S; m.uniforms.dx.value = dx; m.uniforms.dt.value = dt; }
+    for (const m of [mFlux, mDepth, mSewer, mView]) { m.uniforms.tS.value = S; m.uniforms.dx.value = dx; m.uniforms.dt.value = dt; }
     const d = mDepth.uniforms;
     d.level.value = tideL; d.infil.value = st.infil / 3.6e6; d.drain.value = st.drain / 3.6e6; d.box.value.copy(ww.box);
+    const sw = mSewer.uniforms; sw.level.value = tideL; sw.drain.value = st.drain / 3.6e6; sw.tN.value = Net;
     for (let k = 0; k < n; k++) {
       const mm = rainNow(st.t);
       d.rainOn.value = st.storm === 'live' ? 1 : 0; d.tR.value = rainTex; d.rainU.value = st.storm === 'live' ? (rainTex ? 1 / 3.6e6 : 0) : mm / 3.6e6;
       if (st.storm !== 'live') st.fell += mm * dt / 3600;
       mFlux.uniforms.tH.value = H[ping].texture; mFlux.uniforms.tQ.value = Q[ping].texture; run(mFlux, Q[1 - ping]);
-      d.tH.value = H[ping].texture; d.tQ.value = Q[1 - ping].texture; run(mDepth, H[1 - ping]);
+      d.tH.value = H[ping].texture; d.tQ.value = Q[1 - ping].texture; d.tW.value = W[ping].texture; run(mDepth, H[1 - ping]);
+      sw.tH.value = H[1 - ping].texture; sw.tW.value = W[ping].texture; run(mSewer, W[1 - ping]);
       ping = 1 - ping; st.t += dt;
     }
     FU.uFlRain.value = Math.min(1, (st.storm === 'live' ? 0.6 : rainNow(st.t) / 30));
