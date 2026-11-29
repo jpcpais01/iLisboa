@@ -1,0 +1,39 @@
+# Keeps one aisstream.io connection open around the clock and publishes the ships it hears (release ais-live, every
+# minute) for /api/ships. Each run lasts up to 5 h 45 min; the half-hourly schedule starts a fresh one, which cancels the
+# previous (so a code change takes effect within 30 min, and a late scheduler never leaves a gap). State carries over
+# through the published snapshot. Needs the repository secret AISSTREAM_KEY (same key as in Vercel).
+name: ais-collector
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/water/ais-collector.mjs', '.github/workflows/ais-collector.yml']
+concurrency:
+  group: ais-collector
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            pipeline/water/ais-collector.mjs
+            api/_lib/geo.js
+            public/water/ships.json
+            package.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd pipeline/water && npm init -y >/dev/null && npm i --no-package-lock ws@8
+      - run: node pipeline/water/ais-collector.mjs
+        env:
+          AISSTREAM_KEY: ${{ secrets.AISSTREAM_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          DURATION: '20400'
