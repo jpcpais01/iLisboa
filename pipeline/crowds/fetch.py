@@ -13,8 +13,17 @@ def log(*a):
     s = ' '.join(str(x) for x in a); print(s); P.write(s + '\n'); P.flush()
 URL = 'https://wdl-data.fra1.digitaloceanspaces.com/lisbon%2Fficheiros_WDL.zip'
 Z = '/tmp/wdl.zip'
+import urllib.request
+for u in [URL, URL.replace('%2F', '/'), 'https://wdl-data.fra1.digitaloceanspaces.com/', 'https://wdl-data.fra1.cdn.digitaloceanspaces.com/lisbon%2Fficheiros_WDL.zip']:
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(u, method='HEAD', headers={'User-Agent': 'Mozilla/5.0'}), timeout=60)
+        log('HEAD', u, r.status, r.headers.get('Content-Length'))
+    except Exception as e:
+        log('HEAD', u, 'ERR', e, getattr(e, 'read', lambda: b'')()[:300])
 if not os.path.exists(Z):
-    subprocess.run(['curl', '-sfL', '--retry', '3', '-o', Z, URL], check=True)
+    for u in [URL, URL.replace('%2F', '/')]:
+        if subprocess.run(['curl', '-sfL', '--retry', '3', '-A', 'Mozilla/5.0', '-o', Z, u]).returncode == 0: break
+    else: log('download failed'); P.close(); sys.exit(1)
 log('zip bytes', os.path.getsize(Z))
 z = zipfile.ZipFile(Z)
 for i in z.infolist(): log('  ', i.file_size, i.filename)
