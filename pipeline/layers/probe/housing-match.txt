@@ -1,0 +1,78 @@
+matched 0 of 74
+missing:
+8 Carnide
+8 São Domingos de Benfica
+8 Marvila
+8 Benfica
+8 Alcântara
+8 Samouco
+8 Barreiro e Lavradio
+7 Moita
+8 Gaio-Rosário e Sarilhos Pequenos
+8 Baixa da Banheira e Vale da Amoreira
+8 Alhos Vedros
+8 Águas Livres
+8 Falagueira-Venda Nova
+8 Alfragide
+8 Venteira
+8 Ajuda
+8 Belém
+8 Campolide
+8 Avenidas Novas
+8 Alvalade
+8 São Vicente
+8 Penha de França
+8 Arroios
+8 Estrela
+8 Camarate, Unhos e Apelação
+8 Olivais
+8 Sacavém e Prior Velho
+8 Odivelas
+8 Porto Salvo
+8 Queluz
+8 Moscavide e Portela
+8 Parque das Nações
+8 Beato
+8 Areeiro
+8 Alto do Seixalinho, Santo André e Verderena
+8 Seixal
+7 Barreiro
+8 Costa de Caparica
+8 Algés, Linda-a-Velha e Cruz Quebrada-Dafundo
+8 Carnaxide e Queijas
+8 Oeiras e São Julião da Barra, Paço de Arcos e Caxias
+8 Almargem do Bispo
+8 Póvoa de Santo Adrião e Olival Basto
+8 Santo António dos Cavaleiros e Frielas
+8 Encosta do Sol
+8 Pontinha e Famões
+8 Santa Maria Maior
+8 Santa Iria de Azoia, São João da Talha e Bobadela
+8 Charneca de Caparica e Sobreda
+8 Santo António
+8 Campo de Ourique
+8 Santa Clara
+8 Lumiar
+8 Amora
+8 Montijo e Afonsoeiro
+8 Caparica e Trafaria
+8 Almada, Cova da Piedade, Pragal e Cacilhas
+8 Misericórdia
+7 Lisboa
+8 Ramada e Caneças
+7 Odivelas
+8 Casal de Cambra
+8 Mina de Água
+7 Amadora
+7 Oeiras
+8 Barcarena
+8 Agualva e Mira-Sintra
+8 Massamá e Monte Abraão
+8 Belas
+8 Cacém e São Marcos
+8 Laranjeiro e Feijó
+8 Corroios
+7 Almada
+7 Seixal
+
+INE places in the area:

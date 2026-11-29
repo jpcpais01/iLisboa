@@ -1,0 +1,6 @@
+scanned 0 indicators
+sale candidates none
+nSale candidates none
+rent candidates none
+nRent candidates none
+matched 0 of 74 ; missing 74
