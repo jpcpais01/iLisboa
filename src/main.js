@@ -15,6 +15,7 @@ import { createSky, AO } from './sky.js';
 import { createRain } from './weatherfx.js';
 import { initLive } from './live/index.js';
 import { initLayers } from './layers/index.js';
+import { registerLayer } from './layers/registry.js';
 import { initSight } from './layers/sight.js';
 import { initAnalysis } from './analysis/index.js';
 import { carGeometries, carPaint } from './cars.js';
@@ -707,7 +708,7 @@ const midR = (dist) => THREE.MathUtils.clamp(dist * 1.3 + 700, 1450, 5600) * (is
 // the still pixel ratio, so d / px.f is the ground one pixel covers at distance d. The 0.5 m ground of a full tile beats the far
 // ground (~2 m a texel, 4 m on phones) only while a pixel covers less than that; a full building (pitched roofs, window grids,
 // exact outlines) beats its far block only while a pixel covers less than ~2.5 m (?lodpx= to tune). Bigger screens keep more.
-const px = { f: 1000 }, LOD_PX = +Q.get('lodpx') || 2.5, OLDLOD = Q.get('lodv') !== '2', LEGACY = Q.get('lodv') === '1';   // (full detail by default, João 2026-11-27: the far blocks read too plain; ?lodv=2 = screen-space LOD test, ?lodv=1 = all as before 2026-11-27. Was: ?lodv=0 = distance LOD only, ?lodv=1 = all as before 2026-11-27)
+const px = { f: 1000 }, LOD_PX = +Q.get('lodpx') || 2.5, FAST = (() => { try { return localStorage.getItem('ilisboa.fast') === '1'; } catch { return false; } })(), OLDLOD = Q.get('lodv') !== '2' && (!FAST || Q.has('lodv')), LEGACY = Q.get('lodv') === '1';   // (full detail by default, João 2026-11-27: the far blocks read too plain; ?lodv=2 = screen-space LOD test, ?lodv=1 = all as before 2026-11-27. Was: ?lodv=0 = distance LOD only, ?lodv=1 = all as before 2026-11-27)
 // Sub-pixel cap (2026-11-29): past where one pixel spans SUB_PX metres (12: a whole house is a pixel or less) a tile's own buildings
 // and ground draw the same pixels as the far level under them, so they are not loaded there (from 60 km up the view used to hold
 // ~90 tiles, 8 M triangles, at the target alone). ?subpx=12 to test.
@@ -1173,6 +1174,13 @@ const invalidate =(shadow = false) => { needRender = Math.max(needRender, 2); if
 // the clock: Lisbon's real time and date by default (the HUD keeps it ticking); the slider picks any hour of today. ?t=hour pins it.
 const hud = initHud({ onTime: (h, now, d) => { sunDay = d.doy; sunUtc = d.offset; setTime(h, now); }, onWeather: (fx) => { wxTarget = fx; } }); window.__hud = hud;
 initDock();
+// "Modo rápido" (opt-in, off by default): the screen-space LOD of ?lodv=2 — far blocks for buildings under ~2.5 px, thinned far
+// trees. ~1.5× fps at 8 km on João's laptop (29 → 43), but distant buildings read simpler, so never on unless chosen. Reloads.
+registerLayer({ id: 'rapido', label: 'Modo rápido', group: 'city', on: false,
+  icon: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  status: () => FAST ? 'mais fluido, prédios distantes simplificados' : 'detalhe máximo (padrão)',
+  about: 'Performance mode: distant buildings are drawn as simple blocks and far trees thinned, for ~1.5x smoother views from high up. Off by default (full detail). Switching reloads the page.',
+  set: (v) => { if (v === FAST) return; try { localStorage.setItem('ilisboa.fast', v ? '1' : '0'); } catch { /* private mode */ } location.reload(); } });
 // Shaders compile in the background before anything first draws with them (?warmadd=0: off). A program compiled at first draw
 // blocks the page until the driver is done: on Windows (ANGLE → D3D) the building, ground and water shaders take from a few
 // hundred ms to seconds each, which was most of the first minute's freezes. A new tile waits for its programs before it goes
