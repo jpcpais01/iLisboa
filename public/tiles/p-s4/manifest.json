@@ -58,7 +58,7 @@
     26092.023797427617,
     -17899.907108232528
    ],
-   "bytes": 114044,
+   "bytes": 114048,
    "balconies": null,
    "detail": "d_2_0.glb"
   },
@@ -170,7 +170,7 @@
     26092.023797427617,
     -17399.907108232528
    ],
-   "bytes": 224796,
+   "bytes": 224804,
    "balconies": "bal_2_1.bin",
    "detail": "d_2_1.glb"
   },
@@ -753,12 +753,12 @@
   "lamps": 1135,
   "cars": 2801,
   "water": 0,
-  "bytes": 6476167,
+  "bytes": 6476179,
   "detailTris": 10154,
   "triangles": 356817
  },
  "attribution": "© OpenStreetMap contributors (ODbL) · Copernicus DEM GLO-30 © ESA/DLR/Airbus",
- "built": "2026-11-29T05:20:58.617Z",
+ "built": "2026-11-29T08:41:34.101Z",
  "far": {
   "bytes": 451964,
   "tris": 37245

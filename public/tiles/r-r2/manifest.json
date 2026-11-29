@@ -44,7 +44,7 @@
     33158.80035048224,
     -915.3774698637371
    ],
-   "bytes": 126668,
+   "bytes": 126672,
    "balconies": null,
    "detail": "d_1_0.glb"
   },
@@ -170,7 +170,7 @@
     33658.80035048224,
     -415.37746986373713
    ],
-   "bytes": 158472,
+   "bytes": 158476,
    "balconies": "bal_2_1.bin",
    "detail": "d_2_1.glb"
   },
@@ -184,7 +184,7 @@
     34158.80035048224,
     -415.37746986373713
    ],
-   "bytes": 148728,
+   "bytes": 148724,
    "balconies": null,
    "detail": "d_3_1.glb"
   },
@@ -226,7 +226,7 @@
     35658.80035048224,
     -415.37746986373713
    ],
-   "bytes": 131496,
+   "bytes": 131492,
    "balconies": "bal_6_1.bin",
    "detail": "d_6_1.glb"
   },
@@ -646,7 +646,7 @@
     34658.80035048224,
     1415.377469864526
    ],
-   "bytes": 86784,
+   "bytes": 86788,
    "balconies": null,
    "detail": "d_4_5.glb"
   },
@@ -752,12 +752,12 @@
   "lamps": 1460,
   "cars": 4186,
   "water": 0,
-  "bytes": 6114263,
+  "bytes": 6114271,
   "detailTris": 6300,
   "triangles": 352313
  },
  "attribution": "© OpenStreetMap contributors (ODbL) · Copernicus DEM GLO-30 © ESA/DLR/Airbus",
- "built": "2026-11-29T05:37:32.229Z",
+ "built": "2026-11-29T08:55:06.881Z",
  "far": {
   "bytes": 452556,
   "tris": 36578
