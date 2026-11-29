@@ -266,7 +266,7 @@ export function initSeismic({ scene, camera, controls, canvas, ground, mobile, i
     let best = null;
     for (const [near, o] of cand.slice(0, 12)) {
       if (best && near > best.distance) break;
-      const g = o.geometry; g.boundsTree ||= new MeshBVH(g, { indirect: true, maxLeafSize: 8 });
+      const g = o.geometry; g.boundsTree ||= new MeshBVH(g, { indirect: true, maxLeafSize: 8, range: { start: 0, count: Infinity } });
       inv4.copy(o.matrixWorld).invert(); lray.copy(ray.ray).applyMatrix4(inv4);
       const hit = g.boundsTree.raycastFirst(lray, THREE.DoubleSide);
       if (!hit) continue;

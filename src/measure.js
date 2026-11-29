@@ -80,7 +80,7 @@ export function initMeasure({ scene, camera, canvas, farHidden = () => false, gr
   function bvh(e) {
     if (e.bvh) return e.bvh;
     const g = e.mesh.geometry;
-    e.bvh = g.boundsTree || (g.boundsTree = new MeshBVH(g, { indirect: true, maxLeafSize: 8 }));   // indirect: the render index stays as it is
+    e.bvh = g.boundsTree || (g.boundsTree = new MeshBVH(g, { indirect: true, maxLeafSize: 8, range: { start: 0, count: Infinity } }));   // indirect: the render index stays as it is
     e.mesh.updateWorldMatrix(true, false);
     e.inv.copy(e.mesh.matrixWorld).invert();
     return e.bvh;

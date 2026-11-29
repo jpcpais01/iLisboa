@@ -31,7 +31,7 @@ export function createWorld(scene) {
   let buildMs = 0, maxMs = 0;
   function build(e) {
     const g = e.mesh.geometry, t = performance.now();
-    e.bvh = g.boundsTree || (g.boundsTree = new MeshBVH(g, { indirect: true, maxLeafSize: 8 }));   // indirect: the render index stays untouched
+    e.bvh = g.boundsTree || (g.boundsTree = new MeshBVH(g, { indirect: true, maxLeafSize: 8, range: { start: 0, count: Infinity } }));   // indirect: the render index stays untouched
     e.mesh.updateWorldMatrix(true, false);
     e.inv.copy(e.mesh.matrixWorld).invert();
     e.scale = e.mesh.matrixWorld.getMaxScaleOnAxis();

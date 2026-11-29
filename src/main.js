@@ -433,10 +433,10 @@ function batchAppend(a, kind, o) {
     return g;
   };
   if (!B) {
-    const M = batchMat(), mesh = new THREE.Mesh(make(Math.max(nv * 6, 1 << 16), Math.max(ni * 6, 1 << 17)), M[kind]);
+    const M = batchMat(), mesh = new THREE.Mesh(make(Math.max(nv * 6, 1 << 16), Math.max(ni * 6, 1 << 17)), RUNS ? [M[kind]] : M[kind]);
     mesh.customDepthMaterial = M.depth; mesh.userData.hideT = { tex: hideTU, ch: 'g' };
     mesh.name = `f${kind}_batch_${key}`; mesh.receiveShadow = true; mesh.castShadow = true; bigCaster(mesh); mesh.userData.farMerged = true;
-    B = { mesh, nv: 0, ni: 0, box: new THREE.Box3() }; batches.set(key, B);
+    B = { mesh, nv: 0, ni: 0, box: new THREE.Box3(), runs: [] }; batches.set(key, B);
     scene.add(still(mesh));
   }
   let g = B.mesh.geometry;
@@ -453,11 +453,34 @@ function batchAppend(a, kind, o) {
   }
   g.attributes.position.array.set(o.pos, B.nv * 3); g.attributes.color.array.set(o.col, B.nv * 3); g.attributes.aGid.array.set(gids, B.nv);
   const ix = g.index.array; for (let k = 0; k < ni; k++) ix[B.ni + k] = o.index[k] + B.nv;
+  { // runs of consecutive triangles that belong to one tile (the merge keeps each tile's triangles together)
+    let r = null;
+    for (let k = 0; k < ni; k += 3) { const gid = gids[o.index[k]]; if (r && r.gid === gid) r.count += 3; else B.runs.push((r = { gid, start: B.ni + k, count: 3 })); }
+    runsDirty = true;
+  }
   for (const k of ['position', 'color', 'aGid']) g.attributes[k].needsUpdate = true;
   g.index.needsUpdate = true;
   B.nv += nv; B.ni += ni; g.setDrawRange(0, B.ni);
   B.box.union(_bb.setFromArray(o.pos)); g.boundingBox = B.box.clone(); g.boundingSphere = B.box.getBoundingSphere(_bs).clone();
   g.boundsTree = undefined;   // (measure/drive rebuild their BVH from the grown geometry)
+}
+// Hidden runs left out of the draw (?runs=0: off): a far block whose tile has its real buildings in is collapsed by the vertex
+// shader, but its vertices were still fetched and shaded, every frame, for every tile around the view. Each batch now draws only
+// its runs of tiles still showing a far block (a few ranges each); the collapse stays for anything in between.
+const RUNS = Q.get('runs') !== '0';
+let runsDirty = false;
+function regroup() {
+  runsDirty = false;
+  const H = hideT().image.data;
+  for (const B of batches.values()) {
+    const g = B.mesh.geometry; g.clearGroups();
+    let cur = null;
+    for (const r of B.runs) {
+      if (H[r.gid * 2 + 1]) { cur = null; continue; }
+      if (cur && cur.start + cur.count === r.start) cur.count += r.count; else { g.addGroup(r.start, r.count, 0); cur = g.groups[g.groups.length - 1]; }
+    }
+    B.mesh.visible = g.groups.length > 0;
+  }
 }
 // texture levels follow the camera: finer as it comes closer (at once), coarser when it has moved well away (frees video memory)
 let relevelN = 0;
@@ -573,6 +596,50 @@ function dispose(tile) {
   dropDetail(tile);
   tile.obj = tile.bal = null; tile.state = 0; tile.mode = null; showFar(tile);
 }
+// Sub-pixel parts (?subtri=0.35 to test; off by default). A tile's building triangles come back from a worker grouped into parts
+// (a chimney, a trim, a carving: welded by position and surface kind) with the small parts last, largest first. Each frame a
+// tile draws only the parts whose size spans at least SUBTRI pixels at its nearest point. Tested 2026-11-29 (8 km up, night):
+// 0.35 px leaves out 13 % of the triangles but ~80 pixels of 717k change by >32/255 (a trim in front of a lit window), so it
+// stays off until its GPU saving on a real device is known and it is judged invisible.
+const SUBTRI = +Q.get('subtri') || 0;
+const subParts = []; window.__parts = subParts;   // (checks)
+async function orderParts(tile, obj) {
+  const ms = [], out = []; obj.traverse((o) => { if (o.isMesh && o.name.startsWith('buildings') && o.geometry.index && o.geometry.attributes.aStyle) ms.push(o); });
+  for (const o of ms) {
+    try {
+      const g = o.geometry, P = g.attributes.position;
+      o.updateWorldMatrix(true, false);
+      const sc = new THREE.Vector3(); o.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), sc);
+      const unit = P.normalized ? (P.array instanceof Int16Array ? 32767 : P.array instanceof Uint16Array ? 65535 : P.array instanceof Int8Array ? 127 : 255) : 1;
+      const St = g.attributes.aStyle;
+      const r = await work(tile.a, 'order', { pos: P.array, ps: P.isInterleavedBufferAttribute ? P.data.stride : 3, po: P.offset || 0,
+        style: St.array, ss: St.isInterleavedBufferAttribute ? St.data.stride : 4, so: St.offset || 0, index: g.index.array, k: Math.max(sc.x, sc.y, sc.z) / unit });
+      g.setIndex(new THREE.BufferAttribute(r.index, 1));
+      out.push({ mesh: o, obj, tile, sz: r.sz, nBig: r.nBig, n: -1 });
+    } catch (e) { console.warn('parts', e?.message || e); }
+  }
+  return out;
+}
+function subDraw() {   // every frame: how much of each tile's parts list is worth a pixel from here
+  let w = 0;
+  for (const e of subParts) {
+    if (e.obj.parent !== scene) continue;   // (gone: its tile was dropped or replaced)
+    subParts[w++] = e;
+    const thr = (SUBTRI * camDist(e.tile.b)) / px.f, sz = e.sz;
+    let a = 0, b = sz.length; while (a < b) { const m = (a + b) >> 1; if (sz[m] >= thr) a = m + 1; else b = m; }
+    const n = (e.nBig + a) * 3;
+    if (n !== e.n) { e.n = n; e.mesh.geometry.setDrawRange(0, n); }
+  }
+  subParts.length = w;
+}
+// any other view (line of sight, sun analysis, the sky bake, photo cameras) draws every part: the ranges are the main camera's
+{ const r0 = renderer.render.bind(renderer);
+  renderer.render = (sc, cam) => {
+    if (cam === camera || !subParts.length) return r0(sc, cam);
+    for (const e of subParts) e.mesh.geometry.setDrawRange(0, Infinity);
+    try { return r0(sc, cam); } finally { for (const e of subParts) e.mesh.geometry.setDrawRange(0, e.n); }
+  };
+}
 async function load(tile, mode) {
   const upgrade = tile.state === 2;   // mid → full: the mid copy stays on screen until the full one is in
   tile.state = upgrade ? 2 : 1; tile.loading = mode; const gen = (tile.gen = (tile.gen || 0) + 1);
@@ -586,8 +653,11 @@ async function load(tile, mode) {
     const texs = new Set(); obj.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.map?.image) texs.add(m.map); });
     if (texs.size) await upload(() => { for (const t of texs) renderer.initTexture(t); }, [...texs].reduce((n, t) => n + t.image.width * t.image.height, 0));
     if (tile.gen !== gen || tile.state === 0) { drop(obj); return; }   // (dropped while it waited its turn)
+    const parts = SUBTRI && workers.length ? await orderParts(tile, obj) : null;
+    if (tile.gen !== gen || tile.state === 0) { drop(obj); return; }
     if (tile.obj) { scene.remove(tile.obj); drop(tile.obj); }
     tile.obj = obj; scene.add(still(obj));
+    if (parts) { subParts.push(...parts); subDraw(); }
     tile.state = 2; tile.mode = mode; showFar(tile);
   } catch (e) { console.error(e); if (tile.gen === gen && !upgrade) tile.state = 0; tile.failed = (tile.failed || 0) + 1; }
   finally { if (tile.gen === gen) tile.loading = null; }
@@ -1204,7 +1274,9 @@ renderer.setAnimationLoop((now) => {
   if (rainK > 0) { _rainLight.copy(haze.color).multiplyScalar(1.6); rain.update(skyS, camera, live.ground.at(camera.position.x, -camera.position.z) || 0, _rainLight); }
   if (++nf % (chase.active ? 4 : 12) === 0 || !ready) { stream(!ready); relevel(); }   // a followed plane crosses a tile in seconds
   pumpUploads();   // (textures and far meshes the workers sent, a few per frame)
-  if (hideDirty) { hideDirty = false; hideTex.needsUpdate = true; }
+  if (subParts.length) subDraw();
+  if (hideDirty) { hideDirty = false; hideTex.needsUpdate = true; if (RUNS) runsDirty = true; }
+  if (runsDirty && RUNS) regroup();
   for (const g of balconyChunks) g.visible = camera.position.distanceTo(g.userData.c) < DR;
   carU.uHiR.value = 180 * lodK;
   for (const c of carChunks) { const dd = camera.position.distanceTo(c.c) - c.r; c.mesh.visible = dd < 850 * lodK; c.hi.visible = dd < 180 * lodK; }

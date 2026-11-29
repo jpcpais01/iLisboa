@@ -236,6 +236,48 @@ async function mask({ url, L }) {
 }
 
 const OPS = { far, atlas: atlasOnly, mask, forget: async ({ url }) => { masks.delete(url); return [{}, []]; } };
+// Sub-pixel parts of a tile's buildings (main.js SUBTRI): the triangles are welded into parts (same position, same surface kind:
+// a chimney, a trim, a dormer, a monument's carving) and each part measured (its box diagonal). Parts of 16 m and more keep
+// their order at the front; the smaller ones follow, largest first, so a draw range that stops early leaves out exactly the
+// parts under a given size. Returns the new index, the sizes of the small part's triangles (descending) and where they start.
+function orderParts({ pos: P, ps, po, style, ss, so, index, k }) {
+  const n = Math.floor((P.length - po) / ps), nt = index.length / 3;
+  const pos = new Float64Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = P[po + i * ps]; pos[i * 3 + 1] = P[po + i * ps + 1]; pos[i * 3 + 2] = P[po + i * ps + 2]; }
+  const par = new Int32Array(n); for (let i = 0; i < n; i++) par[i] = i;
+  const find = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  const join = (a, b) => { a = find(a); b = find(b); if (a !== b) par[a] = b; };
+  const kindOf = (i) => Math.round((style[so + i * ss] / 65535) * 8);
+  const seen = new Map();
+  for (let i = 0; i < n; i++) {
+    const key = kindOf(i) * 281474976710656 + (pos[i * 3] + 32768) * 4294967296 + (pos[i * 3 + 1] + 32768) * 65536 + (pos[i * 3 + 2] + 32768);
+    const j = seen.get(key); if (j === undefined) seen.set(key, i); else join(i, j);
+  }
+  for (let t = 0; t < nt; t++) { join(index[t * 3], index[t * 3 + 1]); join(index[t * 3], index[t * 3 + 2]); }
+  const lo = new Map(), hi = new Map();
+  for (let i = 0; i < n; i++) {
+    const r = find(i); let a = lo.get(r), b = hi.get(r);
+    if (!a) { lo.set(r, (a = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]])); hi.set(r, (b = [...a])); continue; }
+    for (let c = 0; c < 3; c++) { const v = pos[i * 3 + c]; if (v < a[c]) a[c] = v; if (v > b[c]) b[c] = v; }
+  }
+  const size = new Float32Array(nt);
+  // parts that light up after dark (mansard dormers' windows, floodlit stonework) stay whatever their size: a lit point reads
+  // from much further than its size suggests
+  for (let t = 0; t < nt; t++) {
+    const kd = kindOf(index[t * 3]);
+    if (kd === 5 || kd >= 6) { size[t] = 1e9; continue; }
+    const r = find(index[t * 3]), a = lo.get(r), b = hi.get(r); size[t] = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * k;
+  }
+  const big = [], small = [];
+  for (let t = 0; t < nt; t++) (size[t] >= 16 ? big : small).push(t);
+  small.sort((p, q) => size[q] - size[p] || p - q);
+  const out = new Uint32Array(index.length), sz = new Float32Array(small.length);
+  let w = 0;
+  for (const t of big) { out[w++] = index[t * 3]; out[w++] = index[t * 3 + 1]; out[w++] = index[t * 3 + 2]; }
+  small.forEach((t, j) => { out[w++] = index[t * 3]; out[w++] = index[t * 3 + 1]; out[w++] = index[t * 3 + 2]; sz[j] = size[t]; });
+  return [{ index: out, sz, nBig: big.length }, [out.buffer, sz.buffer]];
+}
+OPS.order = orderParts;
+
 self.onmessage = async ({ data }) => {
   try { const [res, tr] = await OPS[data.op](data); self.postMessage({ id: data.id, res }, tr); }
   catch (e) { self.postMessage({ id: data.id, err: String(e?.message || e) }); }
