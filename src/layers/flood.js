@@ -74,10 +74,15 @@ if (uFlK > 0.) {
         #else
         vec3 sky = fogColor;
         #endif
-        // storm water is turbid: 30 cm already hides the ground; its body is lit like the ground it covers
-        float k = 1. - exp(-dep * 7.);
+        // storm water is turbid: 25 cm already hides the ground; its body is lit like the ground it covers
+        float k = 1. - exp(-dep * 12.);
         // (darker than any paving: muddy water absorbs most light; it reads as water by its flat, even tone and its sheen)
-        vec3 body = vec3(.30, .26, .19) * clamp(Lg * 1.1, .003, 1.5) + uOvLift * .3;
+        // the light falling here = what the surface returns ÷ its own albedo, so a striped calçada doesn't show through
+        float Ei = Lg / .3;
+        #if defined( STANDARD )
+        Ei = Lg / max(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)), .06);
+        #endif
+        vec3 body = vec3(.115, .1, .072) * clamp(Ei, .01, 5.) + uOvLift * .3;
         col = mix(col * .5, body, k);
         // white water where it runs fast and deep enough to break
         float foam = smoothstep(.6, .92, flN(P * .7 - vel * uFlT * .9)) * smoothstep(1.2, 3., sp) * smoothstep(.06, .25, dep) * near;
