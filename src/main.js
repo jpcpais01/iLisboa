@@ -8,7 +8,8 @@ import { createChase } from './chase.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addOcean } from './water.js';
 import { initCountry } from './country.js';
-import { buildingMaterial, farBuildingMaterial, waterMaterial, terrainMaterial, waterUniformTime, cityUniforms, overlayUniforms, balconyGeometry, railingMaterial } from './materials.js';
+import { buildingMaterial, farBuildingMaterial, waterMaterial, terrainMaterial, waterUniformTime, cityUniforms, overlayUniforms, balconyGeometry, railingMaterial, waterUniforms } from './materials.js';
+import { initNight } from './nightlights.js';
 import { sunDirection } from './sun.js';
 import { createSky, AO } from './sky.js';
 import { createRain } from './weatherfx.js';
@@ -127,6 +128,8 @@ const tick = () => { progressEl.style.width = `${Math.min(1, ++done / total) * 1
 
 // every asset URL carries its area's build stamp, so a new deploy never mixes with cached tiles
 const url = (a, f) => `/tiles/${a.area}/${f}?v=${encodeURIComponent(a.built)}`;
+// street lighting after dusk: the ground lit by the lamps, the lamps as seen, their reflections in the river (src/nightlights.js)
+const night = initNight({ renderer, camera, isMobile, uNight: cityUniforms.uNight, url, onChange: () => invalidate() }); window.__night = night;
 const balconyParts = (() => { let g = null; return () => g || (g = (() => { const { slab, rail } = balconyGeometry(); return { slab, rail: mergeGeometries(rail), slabMat: new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.8 }), railMat: railingMaterial() }; })()); })();
 const balconyChunks = [];
 const solidRailMat = new THREE.MeshStandardMaterial({ color: 0xeeebe4, roughness: 0.85, side: THREE.DoubleSide });
@@ -267,7 +270,7 @@ function mergeFar(a, root) {
     tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.userData.px = W * Hh; tex.onUpdate = () => { cv.width = cv.height = 1; };   // uploaded: let the canvas go
     const fg = mergeGeometries(geos); splitWet(fg, a);
-    const ftm = add(fg, [hideable(terrainMaterial(tex, a.mask, a.bounds, false, false), H.t), hideable(terrainMaterial(tex, a.mask, a.bounds), H.t)], `ft_${a.area}`, H.t);
+    const ftm = add(fg, [hideable(terrainMaterial(tex, a.mask, a.bounds, false, false, night.lightU(a)), H.t), hideable(terrainMaterial(tex, a.mask, a.bounds, false, true, night.lightU(a)), H.t)], `ft_${a.area}`, H.t);
     ftm.renderOrder = LEGACY ? 0 : 1;   // ground after the buildings: whatever they cover is rejected by the depth test before it is shaded
     free(parts.t);
   }
@@ -370,7 +373,7 @@ function addFar(a, R, ni) {
     mesh.name = name; mesh.receiveShadow = true; mesh.castShadow = true; bigCaster(mesh); mesh.userData.farMerged = true; scene.add(still(mesh)); return mesh; };
   if (R.t) {
     const tex = atlasTex(R.atlas); renderer.initTexture(tex); a.atlas = tex;
-    const ftm = add(geo(R.t, ['normal', 'uv']), [hideable(terrainMaterial(tex, a.mask, a.bounds, false, false), H.t), hideable(terrainMaterial(tex, a.mask, a.bounds), H.t)], `ft_${a.area}`, H.t);
+    const ftm = add(geo(R.t, ['normal', 'uv']), [hideable(terrainMaterial(tex, a.mask, a.bounds, false, false, night.lightU(a)), H.t), hideable(terrainMaterial(tex, a.mask, a.bounds, false, true, night.lightU(a)), H.t)], `ft_${a.area}`, H.t);
     ftm.renderOrder = LEGACY ? 0 : 1;
   }
   if (BATCH) { for (const k of ['b', 'x']) if (R[k]) batchAppend(a, k, R[k]); }
@@ -510,7 +513,7 @@ function wake(a) {
   return (a.ready = (async () => {
     await base(a);
     const get = (f) => fetch(url(a, f)).then((r) => (r.ok ? r.arrayBuffer() : new ArrayBuffer(0)));
-    get('trees.bin').then(addTrees); get('cars.bin').then(addCars); get('lamps.bin').then(addLamps);
+    get('trees.bin').then(addTrees); get('cars.bin').then(addCars); night.load(a).then(() => addLamps(a));
   })());
 }
 
@@ -546,7 +549,7 @@ function adopt(tile, gltf, mode) {
       const map = o.material.map;
       map.anisotropy = maxAniso; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; map.needsUpdate = true;   // glTF defaults to REPEAT: tile edges bled the opposite edge in
       o.updateWorldMatrix(true, false); splitWet(o.geometry, a, o.matrixWorld);
-      o.material = [terrainMaterial(map, a.mask, a.bounds, !!a.surf, false), terrainMaterial(map, a.mask, a.bounds, !!a.surf)]; o.renderOrder = LEGACY ? 0 : 1;
+      o.material = [terrainMaterial(map, a.mask, a.bounds, !!a.surf, false, night.lightU(a)), terrainMaterial(map, a.mask, a.bounds, !!a.surf, true, night.lightU(a))]; o.renderOrder = LEGACY ? 0 : 1;
       o.receiveShadow = true; o.castShadow = true; bigCaster(o);   // hills shade the valleys at a low sun (back faces only: no acne)
     }
   });
@@ -886,28 +889,16 @@ function addCars(buf) {
   }
 }
 
-// street lamps: one additive point sprite each, warm core and soft halo; only drawn after dusk
-const lampUniforms = { uNight: cityUniforms.uNight, uScale: { value: 1 } };
+// street lamps: one additive sprite each, as bright as the light that reaches the camera (src/nightlights.js); only after dusk
+const lampUniforms = night.spriteU;
 const lampPoints = [];
-function addLamps(buf) {
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(buf), 3));
-  const mat = new THREE.ShaderMaterial({
-    uniforms: lampUniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `uniform float uScale; varying float vCore;
-      void main() { vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv;
-        float px = 9. * uScale / -mv.z; gl_PointSize = clamp(px, 3., 64.);
-        vCore = mix(.75, .22, smoothstep(3., 16., px)); }`,   // far away the sprite is mostly core, so it still reads as a light
-    fragmentShader: `uniform float uNight; varying float vCore;
-      void main() { float r = length(gl_PointCoord - .5) * 2.; if (r > 1.) discard;
-        float core = smoothstep(vCore, 0., r), halo = pow(1. - r, 2.2) * .35;
-        gl_FragColor = vec4(vec3(1., .74, .42) * (core * 1.3 + halo) * uNight, 1.); }`,
-  });
-  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 2;
+function addLamps(a) {
+  const pts = night.sprites(a); if (!pts) return;
   scene.add(still(pts)); lampPoints.push(pts);
+  const buf = pts.geometry.attributes.position.array;
   // the posts themselves (Lisbon's dark-green cast-iron candelabra with a four-sided lantern), drawn near the camera
   if (!LAMP) LAMP = lampPost();
-  const d = new Float32Array(buf), n = d.length / 3, CH = 300, cells = new Map(), m = new THREE.Matrix4();
+  const d = buf, n = d.length / 3, CH = 300, cells = new Map(), m = new THREE.Matrix4();
   for (let i = 0; i < n; i++) { const k = Math.floor(d[i * 3] / CH) + ',' + Math.floor(d[i * 3 + 2] / CH); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
   for (const ids of cells.values()) {
     const mesh = new THREE.InstancedMesh(LAMP.geo, LAMP.mat, ids.length);
@@ -917,7 +908,7 @@ function addLamps(buf) {
   }
 }
 const lampPosts = [];
-let LAMP = null;
+let LAMP = null, nightN = 0;
 function lampPost() {
   const tint = (g, r, gg = r, b = r) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => [r, gg, b]).flat(), 3)); return g; };
   const iron = [0.11, 0.15, 0.12], lat = (r0, r1, h, y, sides = 8) => tint(new THREE.CylinderGeometry(r1, r0, h, sides).translate(0, y + h / 2, 0), ...iron);
@@ -962,6 +953,11 @@ function setOvercast(c) {
 }
 function setTime(h, now = false) {
   lastH = h;
+  { // share of windows lit: highest in the early evening, a few night owls by 3 am (homes, not offices)
+    const H = ((h % 24) + 24) % 24, P = [[0, 0.17], [1, 0.11], [3, 0.05], [5, 0.06], [6.5, 0.16], [8, 0.2], [17, 0.42], [19.5, 0.52], [21, 0.46], [22, 0.36], [23, 0.26], [24, 0.17]];
+    let k = 1; while (P[k][0] < H) k++;
+    cityUniforms.uLit.value = THREE.MathUtils.lerp(P[k - 1][1], P[k][1], (H - P[k - 1][0]) / (P[k][0] - P[k - 1][0]));
+  }
   sunDirection(h, manifest.origin.lat, manifest.origin.lon, sunDir, sunDay, sunUtc);
   const elev = Math.asin(sunDir.y);
   const night = 1 - THREE.MathUtils.smoothstep(elev, -0.1, 0.02);   // civil dusk (−6°) is night for the city lights
@@ -1223,6 +1219,7 @@ renderer.setAnimationLoop((now) => {
   }
   for (const t of treeChunks) { if (t.area?.far) continue; const dd = camera.position.distanceTo(t.c) - t.r, nearby = dd < 760 * lodK, tiny = !nearby && dd > tinyD; t.near.visible = nearby; t.lo.visible = !nearby && !tiny; t.min.visible = tiny; }
   waterUniformTime.value = now / 1000;
+  if (cityUniforms.uNight.value > 0.01) { if (++nightN % 20 === 0) night.update(AREAS, areaDist, (q) => !!q.base); night.bin(waterUniforms.uWind.value.z); }
   for (const l of lampPoints) l.visible = cityUniforms.uNight.value > 0.01;
   for (const l of lampPosts) l.mesh.visible = camera.position.distanceTo(l.c) - l.r < 260 * lodK;
   { lampUniforms.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360)); }

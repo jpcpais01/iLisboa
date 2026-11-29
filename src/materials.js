@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 
-export const cityUniforms = { uNight: { value: 0 }, uBounce: { value: new THREE.Color(0, 0, 0) } };   // uBounce: sunlight bounced off the city (main.js setTime)
+export const cityUniforms = { uNight: { value: 0 }, uBounce: { value: new THREE.Color(0, 0, 0) }, uLit: { value: 0.42 } };   // uBounce: sunlight bounced off the city; uLit: share of windows lit by the hour (main.js setTime)
+// night lighting (src/nightlights.js): uKg turns lux on a surface of albedo a into the scene's night radiance (a·E·uKg; a
+// luminance of 1 cd/m² is uKg·π); the lamp bins carry the lamps the river reflects. LIGHT_EMAX: the ground light maps' range (lux)
+export const LIGHT_EMAX = 120;
+export const nightUniforms = { uKg: { value: 0.05 }, uLampBins: { value: null }, uBin: { value: new THREE.Vector4(0, 8, 0, 0) } };   // uBin: bins per pixel, lamps per bin, -, on
 // map overlay (src/layers/overlay.js): one texture draped over ground, walls and roofs alike (temperature, rain, freguesias)
 export const overlayUniforms = { uOv: { value: null }, uOvPal: { value: null }, uOvBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uOvK: { value: 0 }, uOvLev: { value: 0 }, uOvMode: { value: 0 }, uOvLift: { value: 0 }, uOvCut: { value: 1 }, uOvH: { value: null }, uOvHk: { value: 0 }, uOvPaint: { value: 0 } };
 
@@ -39,7 +43,7 @@ if (uSeis > .5 && uOvK > 0.) {
 //   aInfo = (wallTop, floorH, bays, groundFloorH) normalised · aStyle = (kind, variant, seed, bayW) normalised
 const BUILDING_GLSL = /* glsl */ `
 varying vec2 vSurf; varying vec4 vInfo; varying vec4 vStyle; varying vec3 vWP; varying vec4 vGene;
-uniform float uNight;
+uniform float uNight; uniform float uLit;
 // façade genome palettes (pipeline/lib/genome.mjs): shutter paint, azulejo / mosaic colours, barra (base band) colours
 vec3 shutPal(float i) { return i < .5 ? vec3(.16, .26, .19) : i < 1.5 ? vec3(.1, .27, .23) : i < 2.5 ? vec3(.32, .21, .13) : i < 3.5 ? vec3(.4, .14, .11)
   : i < 4.5 ? vec3(.86, .85, .8) : i < 5.5 ? vec3(.76, .7, .58) : i < 6.5 ? vec3(.53, .54, .54) : vec3(.19, .2, .21); }
@@ -61,7 +65,7 @@ float rect(vec2 lo, vec2 hi, vec2 p, float aa) { return box1(lo.x, hi.x, p.x, aa
 export function buildingMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
   m.onBeforeCompile = (s) => {
-    s.uniforms.uNight = cityUniforms.uNight; Object.assign(s.uniforms, overlayUniforms, seismicUniforms);
+    s.uniforms.uNight = cityUniforms.uNight; s.uniforms.uLit = cityUniforms.uLit; Object.assign(s.uniforms, overlayUniforms, seismicUniforms);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 surf; attribute vec4 aInfo; attribute vec4 aStyle; attribute vec4 aGene;\nvarying vec2 vSurf; varying vec4 vInfo; varying vec4 vStyle; varying vec3 vWP; varying vec4 vGene;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -122,7 +126,7 @@ if (kind < .5) {                                  // plain trims, chimneys
       float above = step(gh, y), cyw = mix(.45, fpulse((y - gh) / fh, .28, .86, fwidth(y) / fh), above);
       float win = cxw * cyw;
       col = mix(col, vec3(.13, .15, .18), win * .8);
-      glow = .8 * win * mix(step(h21(vec2(floor(bx), floor((y - gh) / fh)) + seed), .42), .42, smoothstep(.5, 1.5, fwidth(bx)));   // lit windows, averaged once a bay is under a pixel
+      glow = .8 * win * mix(step(h21(vec2(floor(bx), floor((y - gh) / fh)) + seed), uLit), uLit, smoothstep(.5, 1.5, fwidth(bx)));   // lit windows, averaged once a bay is under a pixel
     } else {
     float isG = step(y, gh);
     float fi = isG > .5 ? 0. : 1. + floor((y - gh) / fh);
@@ -339,7 +343,7 @@ if (kind < .5) {                                  // plain trims, chimneys
     }
     col = mix(col, winC, inWin);
     glassAmt = inGlass * (1. - shutters);
-    glow = glassAmt * step(h21(vec2(bi * 1.7, fi) + seed * 5.), .42) * (1. - shop * .3);
+    glow = glassAmt * step(h21(vec2(bi * 1.7, fi) + seed * 5.), uLit) * (1. - shop * .3);
     if (balc8 > .5) {                                          // the balcony: a solid parapet to 1.05 m, its slab edge, the shadow it casts
       float bxw = bw * (sub8 > .5 && sub8 < 1.5 ? .51 : .47), inB = box1(-bxw, bxw, ux, aa);
       vec3 parC = fract(seed * 3.3) < .6 ? wallC * 1.04 : mix(wallC, vec3(.92, .91, .88), .6);
@@ -401,7 +405,7 @@ if (kind < .5) {                                  // plain trims, chimneys
     // far away: blend everything to the façade's average tone (no shimmer)
     vec3 avg = mix(wallC, vec3(.16, .18, .2), .22);
     col = mix(col, avg, far);
-    glassAmt *= 1. - far; glow = mix(glow, .045 + .05 * fract(seed * 13.7), far);   // lit windows averaged over the wall: a faint warm wash, not a lit wall
+    glassAmt *= 1. - far; glow = mix(glow, (.045 + .05 * fract(seed * 13.7)) * uLit / .42, far);   // lit windows averaged over the wall: a faint warm wash, not a lit wall
     }
   }
 } else if (kind < 3.5 || kind > 4.5 && kind < 5.5) {      // roof tiles (3) and mansard (5)
@@ -424,7 +428,7 @@ if (kind < .5) {                                  // plain trims, chimneys
     float g = rect(vec2(-.38, .47), vec2(.38, 1.62), vec2(ux, t.y), aa * 1.5);
     vec3 dc = mix(vec3(.93, .92, .88), mix(vec3(.08, .09, .11), vec3(.5, .58, .66), .25), g);
     col = mix(col, dc, d * (1. - far * .7));
-    glassAmt = g * (1. - far); glow = g * step(h21(vec2(floor(bx), seed)), .35);
+    glassAmt = g * (1. - far); glow = g * step(h21(vec2(floor(bx), seed)), uLit * .83);
   }
 } else if (kind < 4.5) {                                   // flat roofs / terraces
   vec2 t = vSurf;
@@ -448,7 +452,7 @@ diffuseColor.rgb = col;
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1., .72, .4) * glow * uNight * 1.6 + diffuseColor.rgb * vec3(1., .8, .55) * flood * uNight * .55;')
       .replace('#include <tonemapping_fragment>', '#include <tonemapping_fragment>\n' + SEISMIC_GLSL);
   };
-  m.customProgramCacheKey = () => 'ilisboa-buildings-v15s';
+  m.customProgramCacheKey = () => 'ilisboa-buildings-v16s';
   return m;
 }
 
@@ -504,12 +508,13 @@ export const waterUniforms = {
 //    part of it; whatever the pixel can't resolve becomes GGX roughness, so the glitter is a physically sized glow;
 //  · whitecaps by Monahan's coverage law (≈1 % at 10 m/s), lapping foam at the shore;
 //  · boat wakes (up to 24): turbulent bubbly centreline that lingers about a minute, Kelvin arms and transverse waves;
-//  · night: the lit city smears into long warm streaks near the banks.
+//  · night: the street lamps near the water reflect through the same wave normals and slope statistics (each streak hangs
+//    under its lamp; src/nightlights.js picks the brightest few per screen column).
 export function waterMaterial(mask) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0.0, alphaMap: mask, alphaTest: 0.5 });
   m.onBeforeCompile = (s) => {
     s.uniforms.uTime = waterUniformTime;
-    s.uniforms.uNight = cityUniforms.uNight; Object.assign(s.uniforms, overlayUniforms, waterUniforms);
+    s.uniforms.uNight = cityUniforms.uNight; Object.assign(s.uniforms, overlayUniforms, waterUniforms, nightUniforms);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -518,6 +523,7 @@ export function waterMaterial(mask) {
       .replace('#include <common>', `#include <common>
 varying vec3 vWPos; uniform float uTime; uniform float uNight;
 uniform sampler2D uRiver; uniform vec4 uRiverBox; uniform vec4 uWind;
+uniform highp sampler2D uLampBins; uniform vec4 uBin; uniform float uKg;
 #define NWAKE ${NWAKE}
 uniform vec4 uWakeA[NWAKE]; uniform vec4 uWakeB[NWAKE]; uniform int uWakes;
 float wh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -656,17 +662,32 @@ float wn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .8, .78), foam);
   roughnessFactor = mix(roughnessFactor, .8, foam);
 
-  // night: lit banks smear into vertical streaks of warm light near the shore
-  if (uNight > .01) {
-    vec2 vd = normalize(vWPos.xz - cameraPosition.xz + 1e-4), vp = vec2(-vd.y, vd.x);
-    float across = dot(vWPos.xz, vp), along = dot(vWPos.xz, vd);
-    float streak = smoothstep(.55, .95, wn(vec2(across / 2.2, along / 35. + t * .05))) * (.6 + .8 * wn(vec2(across * 1.7, along * .6 - t * 1.3)));
-    float bank = 1. - smoothstep(60., 500., shoreD);
-    totalEmissiveRadiance += vec3(1., .62, .3) * streak * bank * uNight * .35;
+  // night: the lamps near the water, reflected through these same waves. Each candidate lamp (the brightest few in this screen
+  // column, src/nightlights.js) is mirrored by the facets whose slope sends it into the eye: the resolved wave slope here
+  // plus the unresolved rest as a Gaussian (Cox–Munk) → Beckmann microfacets. So a streak hangs under its own lamp, stretches
+  // toward the viewer at grazing angles, breaks up with the waves and widens, rather than aliases, where they go sub-pixel.
+  if (uNight > .01 && uBin.w > .5) {
+    int bx = int(gl_FragCoord.x * uBin.x);
+    float s2 = unres * .5 + .0005;                            // per-axis slope variance the pixel leaves unresolved (+ the lantern's size)
+    vec2 sw = vec2(-nW.x, -nW.z) / nW.y;
+    float nv = max(V.y, .03);
+    vec3 acc = vec3(0.);
+    for (int j = 0; j < 8; j++) {
+      if (float(j) >= uBin.y) break;
+      vec4 A = texelFetch(uLampBins, ivec2(bx, j * 2), 0);
+      if (A.w <= 0.) break;
+      vec3 l = A.xyz - vWPos; float d2 = dot(l, l); vec3 Ld = l * inversesqrt(d2);
+      vec3 Hh = normalize(Ld + V);
+      vec2 ds = vec2(-Hh.x, -Hh.z) / max(Hh.y, .05) - sw;      // facet slope that mirrors this lamp into the eye, off the resolved wave
+      float D = exp(-dot(ds, ds) / (2. * s2)) / (6.2832 * s2 * pow(max(Hh.y, .05), 4.));
+      float F = .02 + .98 * pow(1. - max(dot(V, Hh), 0.), 5.);
+      acc += texelFetch(uLampBins, ivec2(bx, j * 2 + 1), 0).rgb * (A.w / d2) * D * F / (4. * nv) * step(0., Ld.y);
+    }
+    totalEmissiveRadiance += acc * uKg * 3.1416 * uNight;
   }
 }`);
   };
-  m.customProgramCacheKey = () => 'ilisboa-water-v6';
+  m.customProgramCacheKey = () => 'ilisboa-water-v7';
   return m;
 }
 
@@ -674,22 +695,23 @@ float wn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
 // and the terrain share one crisp shoreline (same mask, same threshold).
 // wet = false: ground that lies nowhere near water (see splitWet in main.js) skips the mask: a shader that may discard loses the
 // GPU's early depth test, and on the far ground that alone was ~40 % of its cost
-export function terrainMaterial(map, mask, bounds, surf = false, wet = true) {
+export function terrainMaterial(map, mask, bounds, surf = false, wet = true, light = null) {
   const m = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 });
   m.onBeforeCompile = (s) => {
     s.uniforms.uMask = { value: mask }; s.uniforms.uNight = cityUniforms.uNight; s.uniforms.uBounce = cityUniforms.uBounce; Object.assign(s.uniforms, overlayUniforms);
+    s.uniforms.uLight = light || { value: null }; s.uniforms.uKg = nightUniforms.uKg;
     s.uniforms.uBounds = { value: new THREE.Vector4(bounds.minX, bounds.minY, bounds.maxX, bounds.maxY) };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos; uniform sampler2D uMask; uniform vec4 uBounds; uniform float uNight; uniform vec3 uBounce;${surf ? '\n#define SURF' : ''}${wet ? '\n#define WET' : ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos; uniform sampler2D uMask; uniform vec4 uBounds; uniform float uNight; uniform vec3 uBounce; uniform sampler2D uLight; uniform float uKg;${surf ? '\n#define SURF' : ''}${wet ? '\n#define WET' : ''}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
   vec2 muv = vec2((vWPos.x - uBounds.x) / (uBounds.z - uBounds.x), (-vWPos.z - uBounds.y) / (uBounds.w - uBounds.y));
 #ifdef WET
   if (texture2D(uMask, muv).r > 0.5) discard;
 #endif
-  float tLit = 0.;`)
+  vec3 tLit = vec3(0.);`)
       .replace('#include <map_fragment>', `#include <map_fragment>
   {   // close-up surface: the ground map is 0.5 m a pixel, so the pavement texture itself comes from here, by world position
     vec2 p = vec2(vWPos.x, -vWPos.z);
@@ -780,7 +802,8 @@ export function terrainMaterial(map, mask, bounds, surf = false, wet = true) {
     }
     diffuseColor.rgb = c * k * macro;
     // after dusk: streets and squares under the lamps, pools of warm light along the paved surfaces
-    if (uNight > .01) tLit = grey * smoothstep(.1, .16, L) * (1. - wGrass) * (.1 + .38 * smoothstep(.4, .85, tvn(p / 9.)) + .08 * tvn(p / 2.7));
+    // after dusk: lit by the street lamps themselves (the area's illuminance map, lux; src/nightlights.js): emitted = albedo × E
+    if (uNight > .01) { vec3 e = texture2D(uLight, muv).rgb; tLit = e * e * ${LIGHT_EMAX.toFixed(1)}; }
     // steep banks (the ground map smears there): Lisbon's retaining walls, coursed limestone with dark joints and rain streaks
     // the mesh's own normal: one rebuilt from screen derivatives of world position is noise at a grazing view (kilometres of
     // coordinate, centimetres of step), and flicked flat street into 'retaining wall' in streaks
@@ -797,7 +820,7 @@ export function terrainMaterial(map, mask, bounds, surf = false, wet = true) {
       diffuseColor.rgb = mix(diffuseColor.rgb, wall * macro, steep);
     }
   }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1., .68, .38) * tLit * uNight;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * tLit * uKg * uNight;')
       // the height-field AO dims all indirect light in a street canyon, but the light bounced off the sunlit walls is not
       // occluded by those walls, it comes from them: give the street floor that share back
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n#ifdef HF_AO_SET\nreflectedLight.indirectDiffuse += uBounce * BRDF_Lambert( diffuseColor.rgb ) * ( 1. - hfAO );\n#endif\n// and a floor of it everywhere: a street floor sees the lit walls across it, so shade on the ground is grey, not sky-blue black\nreflectedLight.indirectDiffuse += uBounce * BRDF_Lambert( diffuseColor.rgb ) * 1.5;');
@@ -807,7 +830,7 @@ export function terrainMaterial(map, mask, bounds, surf = false, wet = true) {
 float th(vec2 p) { uvec2 q = uvec2(ivec2(p) + 32768); q = q * 1664525u + 1013904223u; q.x += q.y * 1664525u; q.y += q.x * 1664525u; q ^= q >> 16u; q.x += q.y * 1664525u; q.y += q.x * 1664525u; q ^= q >> 16u; return float(q.x) * 2.3283064e-10; }
 float tvn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(th(i), th(i + vec2(1, 0)), f.x), mix(th(i + vec2(0, 1)), th(i + vec2(1, 1)), f.x), f.y); }`);
   };
-  m.customProgramCacheKey = () => `ilisboa-terrain-v12${surf ? 's' : ''}${wet ? 'w' : ''}`;
+  m.customProgramCacheKey = () => `ilisboa-terrain-v13${surf ? 's' : ''}${wet ? 'w' : ''}`;
   return m;
 }
 
@@ -818,7 +841,7 @@ const FAR_ROOF = (() => { const q = new URLSearchParams(location.search).get('fb
 export function farBuildingMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, flatShading: true });
   m.onBeforeCompile = (s) => {
-    s.uniforms.uNight = cityUniforms.uNight; Object.assign(s.uniforms, overlayUniforms);
+    s.uniforms.uNight = cityUniforms.uNight; s.uniforms.uLit = cityUniforms.uLit; Object.assign(s.uniforms, overlayUniforms);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vFW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFW = (modelMatrix * vec4(transformed, 1.)).xyz;');
@@ -837,11 +860,11 @@ float glow = 0.;
     float win = fpulse(u, .28, .72, fu) * fpulse(v, .3, .86, fv) * wall;
     float k = .5 + .5 * h21(floor(vFW.xz / 23.) + .37);   // blocks differ: some darker glass, some shuttered
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.13, .15, .18), win * mix(.62, .82, k));
-    glow = .8 * win * mix(step(h21(vec2(floor(u), floor(v)) + floor(vFW.xz / 40.)), .42), .42, smoothstep(.5, 1.5, fu));
+    glow = .8 * win * mix(step(h21(vec2(floor(u), floor(v)) + floor(vFW.xz / 40.)), uLit), uLit, smoothstep(.5, 1.5, fu));
   }
 }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1., .72, .4) * glow * uNight * 1.6;');
   };
-  m.customProgramCacheKey = () => 'ilisboa-far-buildings-v2' + FAR_ROOF;
+  m.customProgramCacheKey = () => 'ilisboa-far-buildings-v3' + FAR_ROOF;
   return m;
 }

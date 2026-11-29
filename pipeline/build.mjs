@@ -18,6 +18,7 @@ import { loadOverpass, makeProjection, extractPolygons, extractLines, extractNod
 import { Raster, boxBlur } from './lib/raster.mjs';
 import { loadDetail } from './lib/detail.mjs';
 import { buildBridges } from './lib/bridges.mjs';
+import { classifyLamps } from './lib/lampclass.mjs';
 import { makeAirfield } from './lib/airfield.mjs';
 import { makeCuts, cutCell, clipUnion } from './lib/cuts.mjs';
 import { makeGenome, designGroups, BALC, ERA } from './lib/genome.mjs';
@@ -2964,6 +2965,7 @@ for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) {
     .extract({ left: WMG / WM, top: WMG / WM, width: Math.ceil((maxX - minX) / WM), height: Math.ceil((maxY - minY) / WM) }).png({ compressionLevel: 9, palette: false }).toFile(path.join(OUT, 'water.png'));
   fs.writeFileSync(path.join(OUT, 'trees.bin'), Buffer.from(Float32Array.from(trees).buffer));
   fs.writeFileSync(path.join(OUT, 'lamps.bin'), Buffer.from(Float32Array.from(lamps).buffer));
+  fs.writeFileSync(path.join(OUT, 'lampk.bin'), classifyLamps(Float32Array.from(lamps), extractLines(els, proj, (t) => !!t.highway), extractNodes(els, proj, (t) => t.highway === 'street_lamp').map((q) => ({ x: q.p[0], y: q.p[1], tags: q.tags }))));   // what each lamp lights, and with what (night lighting)
   fs.writeFileSync(path.join(OUT, 'cars.bin'), Buffer.from(Float32Array.from(cars).buffer));
   totalBytes += cars.length * 4;
   totalBytes += fs.statSync(path.join(OUT, 'water.png')).size + trees.length * 4 + lamps.length * 4;
