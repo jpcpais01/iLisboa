@@ -159,16 +159,17 @@ export async function agendaLx(get, today, horizon = 21) {
   for (const e of ev) {
     const days = (e.occurences || []).filter((d) => d >= today && d <= last);
     if (!days.length) continue;
-    if (days.length > 12 && !e.string_times) continue;   // exhibitions open every day for months: a museum, not an event
+    const hm = (String(e.string_times).match(/(\d{1,2})h(\d{2})?/) || []);
+    const span = e.StartDate && e.LastDate ? (Date.parse(e.LastDate) - Date.parse(e.StartDate)) / 864e5 : days.length;
+    if (!hm[1] && (span > 14 || days.length > 6)) continue;   // exhibitions open every day for months: a museum, not an event
     const vs = Object.values(e.venue || {}).map((v) => venueCache.get(v.slug)).filter(Boolean);
     const v = vs[0];
     if (!v) continue;
     const big = venueOf(v.name);
     const subj = norm(e.subject);
     const k = /musica|concerto/.test(subj) ? 'concert' : /festa|feira|mercado|desporto/.test(subj) ? 'street' : 'culture';
-    const hm = (String(e.string_times).match(/(\d{1,2})h(\d{2})?/) || []);
     const start = hm[1] ? `${hm[1].padStart(2, '0')}:${hm[2] || '00'}` : null;
-    const n = big ? Math.round((big.cap * 0.75) / 100) * 100 : null;
+    const n = big && start && k !== 'culture' || big && start && /teatro|danca|opera|bailado/.test(subj) ? Math.round((big.cap * 0.75) / 100) * 100 : null;
     const a = lisbonEpoch(days[0], start || '10:00'), b = start ? lisbonEpoch(days.at(-1), start) + 2 * 3600 : lisbonEpoch(days.at(-1), '23:00');
     out.push({ id: `alx-${e.id}`, k, t: clean(e.title?.rendered), s: v.name, a, b, day: !start, days, ...((p) => ({ x: p[0], y: p[1] }))(xy(v.lat, v.lon)), q: big?.q,
       n: n || undefined, nk: n ? `lotação ${big.cap.toLocaleString('pt-PT')} × 75 %` : undefined, imp: n && start ? impactOf(n, lisbonEpoch(days[0], start), lisbonEpoch(days[0], start) + 2 * 3600) : undefined,
