@@ -112,6 +112,25 @@ for (const [nm, la, lo] of KNOWN) {
   for (let b = -19; b <= 19; b++) for (let a = -19; a <= 19; a++) { const ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii >= N || jj >= N || a * a + b * b > (150 / dx) ** 2) continue; m = Math.max(m, phi[jj * N + ii] > 0 ? hmax[jj * N + ii] : 0); }
   console.log(`  ${nm}: peak ${m.toFixed(2)} m`);
 }
+// fair test: how do the known spots rank among 2000 random open-land points, on the same statistic (max within 150 m)?
+// simulation: peak depth; bathtub baseline: how low the ground is (−min z within 150 m)
+function stat(i, j, f) { let m = -Infinity; const r = Math.round(150 / dx); for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii >= N || jj >= N || a * a + b * b > r * r) continue; const c = jj * N + ii; if (phi[c] > 0) m = Math.max(m, f(c)); } return m; }
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const pts = []; while (pts.length < 2000) { const i = 20 + Math.floor(rnd() * (N - 40)), j = 20 + Math.floor(rnd() * (N - 40)); if (phi[j * N + i] > 0) pts.push([i, j]); }
+const F = { sim: (c) => hmax[c], bath: (c) => -z[c] };
+const dist = {}; for (const k in F) dist[k] = pts.map(([i, j]) => stat(i, j, F[k])).sort((a, b) => a - b);
+const pct = (k, v) => { let n = 0; for (const x of dist[k]) if (x < v) n++; return Math.round(100 * n / dist[k].length); };
+console.log('\nPercentile of each known spot among 2000 random places (higher = more flood-prone):');
+const PC = { sim: [], bath: [] };
+for (const [nm, la, lo] of KNOWN) {
+  const [x, y] = fwd(la, lo), i = Math.round(x / dx - I0), j = Math.round(y / dx - J0);
+  if (i < 20 || j < 20 || i >= N - 20 || j >= N - 20) { console.log(`  ${nm}: outside the window`); continue; }
+  const r = {}; for (const k in F) { r[k] = pct(k, stat(i, j, F[k])); PC[k].push(r[k]); }
+  console.log(`  ${nm}: simulation p${r.sim}, bathtub p${r.bath}`);
+}
+const med = (a) => a.slice().sort((p, q) => p - q)[a.length >> 1];
+console.log(`Median percentile: simulation p${med(PC.sim)}, bathtub p${med(PC.bath)}  (win: simulation ≥ p80 and above bathtub)`);
+fs.writeFileSync((process.env.OUT || '/tmp/claude-0/flood-check.png') + '.hmax.bin', Buffer.from(hmax.buffer));
 // picture: peak depth over hillshade
 const img = Buffer.alloc(NN * 3);
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
