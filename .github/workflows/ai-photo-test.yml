@@ -20,7 +20,15 @@ jobs:
           FAL_KEY: ${{ secrets.FAL_KEY }}
         run: |
           set -a; [ -f ai-test/go ] && . ai-test/go; set +a
-          node ai-test/run.mjs
+          if [ -n "$LIVE" ]; then
+            for i in $(seq 1 30); do
+              code=$(curl -s -o ai-test/out/live.jpg -D ai-test/out/live_headers.txt -w '%{http_code} %{time_total}' -X POST -H 'Content-Type: application/json' -H 'Origin: https://i-lisboa.vercel.app' --data @ai-test/live_req.json https://i-lisboa.vercel.app/api/aiphoto)
+              echo "try $i: $code"; grep -qi "x-model: $LIVE" ai-test/out/live_headers.txt && break; sleep 20
+            done
+            echo "$code" > ai-test/out/live_status.txt
+          else
+            node ai-test/run.mjs
+          fi
       - name: commit results
         run: |
           git config user.name "ai-photo-test"; git config user.email "actions@users.noreply.github.com"
