@@ -30,7 +30,7 @@
     6175.082414790893,
     4746.132409592789
    ],
-   "bytes": 49684,
+   "bytes": 12184,
    "balconies": null,
    "detail": null
   },
@@ -44,7 +44,7 @@
     6675.082414790893,
     4746.132409592789
    ],
-   "bytes": 49676,
+   "bytes": 12176,
    "balconies": null,
    "detail": null
   },
@@ -58,7 +58,7 @@
     7175.082414790893,
     4746.132409592789
    ],
-   "bytes": 53180,
+   "bytes": 15668,
    "balconies": null,
    "detail": null
   },
@@ -72,7 +72,7 @@
     7675.082414790893,
     4746.132409592789
    ],
-   "bytes": 53684,
+   "bytes": 16176,
    "balconies": null,
    "detail": null
   },
@@ -86,7 +86,7 @@
     8175.082414790893,
     4746.132409592789
    ],
-   "bytes": 53256,
+   "bytes": 15748,
    "balconies": null,
    "detail": null
   },
@@ -100,7 +100,7 @@
     8675.082414790893,
     4746.132409592789
    ],
-   "bytes": 54464,
+   "bytes": 16956,
    "balconies": null,
    "detail": null
   },
@@ -114,7 +114,7 @@
     9175.082414790893,
     4746.132409592789
    ],
-   "bytes": 55932,
+   "bytes": 18436,
    "balconies": null,
    "detail": null
   },
@@ -128,7 +128,7 @@
     9458.470691318207,
     4746.132409592789
    ],
-   "bytes": 42952,
+   "bytes": 20456,
    "balconies": null,
    "detail": null
   },
@@ -142,7 +142,7 @@
     6175.082414790893,
     5246.132409592789
    ],
-   "bytes": 49500,
+   "bytes": 12000,
    "balconies": null,
    "detail": null
   },
@@ -156,7 +156,7 @@
     6675.082414790893,
     5246.132409592789
    ],
-   "bytes": 49652,
+   "bytes": 12152,
    "balconies": null,
    "detail": null
   },
@@ -170,7 +170,7 @@
     7175.082414790893,
     5246.132409592789
    ],
-   "bytes": 49652,
+   "bytes": 12152,
    "balconies": null,
    "detail": null
   },
@@ -184,7 +184,7 @@
     7675.082414790893,
     5246.132409592789
    ],
-   "bytes": 49852,
+   "bytes": 12356,
    "balconies": null,
    "detail": null
   },
@@ -198,7 +198,7 @@
     8175.082414790893,
     5246.132409592789
    ],
-   "bytes": 49580,
+   "bytes": 12080,
    "balconies": null,
    "detail": null
   },
@@ -212,7 +212,7 @@
     8675.082414790893,
     5246.132409592789
    ],
-   "bytes": 57056,
+   "bytes": 19560,
    "balconies": null,
    "detail": null
   },
@@ -226,7 +226,7 @@
     9175.082414790893,
     5246.132409592789
    ],
-   "bytes": 65748,
+   "bytes": 28256,
    "balconies": null,
    "detail": null
   },
@@ -240,7 +240,7 @@
     9458.470691318207,
     5246.132409592789
    ],
-   "bytes": 30568,
+   "bytes": 8068,
    "balconies": null,
    "detail": null
   },
@@ -254,7 +254,7 @@
     6175.082414790893,
     5746.132409592789
    ],
-   "bytes": 49684,
+   "bytes": 12184,
    "balconies": null,
    "detail": null
   },
@@ -268,7 +268,7 @@
     6675.082414790893,
     5746.132409592789
    ],
-   "bytes": 49812,
+   "bytes": 12316,
    "balconies": null,
    "detail": null
   },
@@ -282,7 +282,7 @@
     7175.082414790893,
     5746.132409592789
    ],
-   "bytes": 49612,
+   "bytes": 12112,
    "balconies": null,
    "detail": null
   },
@@ -296,7 +296,7 @@
     7675.082414790893,
     5746.132409592789
    ],
-   "bytes": 49468,
+   "bytes": 11968,
    "balconies": null,
    "detail": null
   },
@@ -310,7 +310,7 @@
     8175.082414790893,
     5746.132409592789
    ],
-   "bytes": 57936,
+   "bytes": 20440,
    "balconies": null,
    "detail": null
   },
@@ -324,7 +324,7 @@
     8675.082414790893,
     5746.132409592789
    ],
-   "bytes": 64820,
+   "bytes": 27332,
    "balconies": null,
    "detail": null
   },
@@ -338,7 +338,7 @@
     9175.082414790893,
     5746.132409592789
    ],
-   "bytes": 49596,
+   "bytes": 12096,
    "balconies": null,
    "detail": null
   },
@@ -352,7 +352,7 @@
     9458.470691318207,
     5746.132409592789
    ],
-   "bytes": 30616,
+   "bytes": 8116,
    "balconies": null,
    "detail": null
   },
@@ -366,7 +366,7 @@
     6175.082414790893,
     6246.132409592789
    ],
-   "bytes": 49556,
+   "bytes": 12056,
    "balconies": null,
    "detail": null
   },
@@ -380,7 +380,7 @@
     6675.082414790893,
     6246.132409592789
    ],
-   "bytes": 49716,
+   "bytes": 12216,
    "balconies": null,
    "detail": null
   },
@@ -394,7 +394,7 @@
     7175.082414790893,
     6246.132409592789
    ],
-   "bytes": 49636,
+   "bytes": 12136,
    "balconies": null,
    "detail": null
   },
@@ -408,7 +408,7 @@
     7675.082414790893,
     6246.132409592789
    ],
-   "bytes": 58536,
+   "bytes": 21040,
    "balconies": null,
    "detail": null
   },
@@ -422,7 +422,7 @@
     8175.082414790893,
     6246.132409592789
    ],
-   "bytes": 63876,
+   "bytes": 26384,
    "balconies": null,
    "detail": null
   },
@@ -436,7 +436,7 @@
     8675.082414790893,
     6246.132409592789
    ],
-   "bytes": 49784,
+   "bytes": 12284,
    "balconies": null,
    "detail": null
   },
@@ -450,7 +450,7 @@
     9175.082414790893,
     6246.132409592789
    ],
-   "bytes": 49564,
+   "bytes": 12064,
    "balconies": null,
    "detail": null
   },
@@ -464,7 +464,7 @@
     9458.470691318207,
     6246.132409592789
    ],
-   "bytes": 30600,
+   "bytes": 8100,
    "balconies": null,
    "detail": null
   },
@@ -478,7 +478,7 @@
     6175.082414790893,
     6746.132409592789
    ],
-   "bytes": 49692,
+   "bytes": 12192,
    "balconies": null,
    "detail": null
   },
@@ -492,7 +492,7 @@
     6675.082414790893,
     6746.132409592789
    ],
-   "bytes": 49620,
+   "bytes": 12120,
    "balconies": null,
    "detail": null
   },
@@ -506,7 +506,7 @@
     7175.082414790893,
     6746.132409592789
    ],
-   "bytes": 59588,
+   "bytes": 22092,
    "balconies": null,
    "detail": null
   },
@@ -520,7 +520,7 @@
     7675.082414790893,
     6746.132409592789
    ],
-   "bytes": 63436,
+   "bytes": 25944,
    "balconies": null,
    "detail": null
   },
@@ -534,7 +534,7 @@
     8175.082414790893,
     6746.132409592789
    ],
-   "bytes": 49540,
+   "bytes": 12040,
    "balconies": null,
    "detail": null
   },
@@ -548,7 +548,7 @@
     8675.082414790893,
     6746.132409592789
    ],
-   "bytes": 49736,
+   "bytes": 12236,
    "balconies": null,
    "detail": null
   },
@@ -562,7 +562,7 @@
     9175.082414790893,
     6746.132409592789
    ],
-   "bytes": 49476,
+   "bytes": 11976,
    "balconies": null,
    "detail": null
   },
@@ -576,7 +576,7 @@
     9458.470691318207,
     6746.132409592789
    ],
-   "bytes": 30552,
+   "bytes": 8052,
    "balconies": null,
    "detail": null
   },
@@ -590,7 +590,7 @@
     6175.082414790893,
     7076.887349321052
    ],
-   "bytes": 34224,
+   "bytes": 9040,
    "balconies": null,
    "detail": null
   },
@@ -604,7 +604,7 @@
     6675.082414790893,
     7076.887349321052
    ],
-   "bytes": 38940,
+   "bytes": 13748,
    "balconies": null,
    "detail": null
   },
@@ -618,7 +618,7 @@
     7175.082414790893,
     7076.887349321052
    ],
-   "bytes": 46988,
+   "bytes": 21812,
    "balconies": null,
    "detail": null
   },
@@ -632,7 +632,7 @@
     7675.082414790893,
     7076.887349321052
    ],
-   "bytes": 34160,
+   "bytes": 8976,
    "balconies": null,
    "detail": null
   },
@@ -646,7 +646,7 @@
     8175.082414790893,
     7076.887349321052
    ],
-   "bytes": 34032,
+   "bytes": 8848,
    "balconies": null,
    "detail": null
   },
@@ -660,7 +660,7 @@
     8675.082414790893,
     7076.887349321052
    ],
-   "bytes": 34248,
+   "bytes": 9064,
    "balconies": null,
    "detail": null
   },
@@ -674,7 +674,7 @@
     9175.082414790893,
     7076.887349321052
    ],
-   "bytes": 34300,
+   "bytes": 9116,
    "balconies": null,
    "detail": null
   },
@@ -688,7 +688,7 @@
     9458.470691318207,
     7076.887349321052
    ],
-   "bytes": 21616,
+   "bytes": 6364,
    "balconies": null,
    "detail": null
   }
@@ -712,6 +712,8 @@
   "wallsM": 0,
   "pillars": 0,
   "chimneys": 0,
+  "designSets": 0,
+  "designSetBuildings": 0,
   "landmarks": 3,
   "trams": 0,
   "tramPoles": 0,
@@ -737,14 +739,14 @@
   "lamps": 0,
   "cars": 0,
   "water": 1,
-  "bytes": 2463798,
+  "bytes": 823926,
   "detailTris": 0,
-  "triangles": 347223
+  "triangles": 8407
  },
  "attribution": "© OpenStreetMap contributors (ODbL) · Copernicus DEM GLO-30 © ESA/DLR/Airbus",
- "built": "2026-11-27T20:03:20.962Z",
+ "built": "2026-11-29T04:43:43.729Z",
  "far": {
-  "bytes": 120524,
-  "tris": 42150
+  "bytes": 106412,
+  "tris": 8120
  }
 }
