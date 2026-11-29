@@ -85,7 +85,7 @@ export function initLayers({ renderer, scene, camera, controls, canvas, ground, 
     reg('habitacao', 'Habitação', 'city', ICON.hab, regions.habitacao, { exclusive: 'map', about: 'Housing prices per parish: median € per m² of homes sold and of new rental contracts over the last 12 months (INE), as a colour map with values; tap a parish for its card and Comparar to set two side by side', ask: [regions.habitacao.tool] });
     regions.habitacao.onChange(() => { h.habitacao.refresh(); invalidate(); });
   });
-  reg('cheias', 'Cheias', 'analysis', ICON.flood, flood, { about: 'Flood runoff: a live shallow-water simulation of where rain runs and pools on the real ground (DGT 2024 LiDAR, 4–16 m cells; roofs drain to the street, drains take ~30 mm/h), driven by the radar of the last 2 h or a design/historic storm, with the Tagus level (tide, surge, 2100 sea-level rise)', ask: [flood.tool] });
+  reg('cheias', 'Cheias', 'analysis', ICON.flood, flood, { about: 'Flood runoff: a live shallow-water simulation of where rain runs and pools on the real ground (DGT 2024 LiDAR, 4–16 m cells; roofs drain to the street, drains take ~30 mm/h), driven by the radar of the last 2 h or a design/historic storm, with the Tagus level (tide, surge, 2100 sea-level rise). Sewers are inferred (pipes follow the ground to tide-gated outfalls, sized for the design rate), so riverside/Baixa flooding from undersized old collectors is underestimated: say so', ask: [flood.tool] });
   flood.bind(h.cheias); window.__flood = flood;
   weather.on(() => { for (const k in h) h[k].refresh(); });
   const seismic = initSeismic({ scene, camera, controls, canvas, ground, mobile, invalidate, registerLayer });

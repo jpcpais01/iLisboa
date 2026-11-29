@@ -608,7 +608,7 @@ export function createFlood({ renderer, camera, controls, canvas, ground, mobile
     for (const b of legend.querySelectorAll('.fl-bar')) b.hidden = st.mode !== 1;
     $('.fl-clock').textContent = st.on ? clockLabel() : '';
     const lv = tideAt(st.t);
-    $('.fl-note').textContent = `Tejo a ${lv >= 0 ? '+' : ''}${lv.toFixed(1)} m${st.tide === 'live' && !tideSeries ? ' (sem maré ao vivo)' : ''} · terreno LiDAR DGT 2024, ${win ? win.c : 4} m · toque para ver a água num ponto`;
+    $('.fl-note').textContent = `Tejo a ${lv >= 0 ? '+' : ''}${lv.toFixed(1)} m${st.tide === 'live' && !tideSeries ? ' (sem maré ao vivo)' : ''} · terreno LiDAR DGT 2024, ${win ? win.c : 4} m · esgotos estimados: subestima a zona ribeirinha · toque para ver a água num ponto`;
     handle?.refresh();
   }
   let handle = null;
