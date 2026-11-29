@@ -1,7 +1,11 @@
-diag 200 0  /json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT ""
-diag 200 0  /json_indicador/pindica.jsp?op=2&varcd=0012234&Dim1=T&Dim2=1106&lang=PT ""
-diag 200 0  /json_indicador/pindicaMeta.jsp?varcd=0011609&lang=PT ""
-diag ERR fetch failed https://ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT
+diag 200 0  https://www.ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT 
+    ""
+diag 200 0  https://www.ine.pt/ine/json_indicador/pindica.jsp?op=2&varcd=0012234&Dim1=S5A20252&lang=PT 
+    ""
+diag 200 94 application/json https://dados.gov.pt/api/1/datasets/?q=valor%20mediano%20das%20vendas%20por%20m2&page_size=10 
+    "{\"data\": [], \"next_page\": null, \"page\": 1, \"page_size\": 10, \"previous_page\": null, \"total\": 0}"
+diag 200 94 application/json https://dados.gov.pt/api/1/datasets/?q=valor%20mediano%20das%20rendas%20por%20m2&page_size=10 
+    "{\"data\": [], \"next_page\": null, \"page\": 1, \"page_size\": 10, \"previous_page\": null, \"total\": 0}"
 scanned 0 indicators
 sale candidates none
 nSale candidates none
