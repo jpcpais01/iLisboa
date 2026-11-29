@@ -1,0 +1,52 @@
+[
+ {
+  "name": "R_street_real_s2",
+  "ok": true,
+  "ms": 20543
+ },
+ {
+  "name": "R_joao_real_s2",
+  "ok": true,
+  "ms": 21181
+ },
+ {
+  "name": "R_street_norm_s1",
+  "ok": true,
+  "ms": 22853
+ },
+ {
+  "name": "R_joao_norm_s2",
+  "ok": true,
+  "ms": 23996
+ },
+ {
+  "name": "R_alfama_norm_s1",
+  "ok": true,
+  "ms": 24141
+ },
+ {
+  "name": "R_alfama_real_s1",
+  "ok": true,
+  "ms": 25449
+ },
+ {
+  "name": "R_joao_norm_s1",
+  "ok": true,
+  "ms": 25543
+ },
+ {
+  "name": "R_street_real_s1",
+  "ok": true,
+  "ms": 27054
+ },
+ {
+  "name": "R_joao_real_s1",
+  "ok": true,
+  "ms": 28600
+ },
+ {
+  "name": "R_alfama_real_s2",
+  "ok": true,
+  "ms": 30215
+ }
+]
