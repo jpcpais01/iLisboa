@@ -451,7 +451,8 @@ async function reach(q, post) {
   await Promise.all(pre);
   const need = mode === 'car' ? 2 : 1;
   const seeds = [];
-  for (const s of sources) for (const [n, dd] of around(s.x, s.y, need)) seeds.push([n, s.t0 + dd / WALK, s.i + 1]);
+  const snapV = siren ? 10 : WALK;   // a crew already in the vehicle rolls out of the station; everyone else walks to the street
+  for (const s of sources) for (const [n, dd] of around(s.x, s.y, need)) seeds.push([n, s.t0 + dd / snapV, s.i + 1]);
   if (!seeds.length) return { error: 'sem ruas perto deste ponto' };
   const near = (x, y) => sources.some((s) => Math.hypot(x - s.x, y - s.y) < fineR - 1500);
   let res, rap = null, stopSeeds = [];
