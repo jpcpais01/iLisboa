@@ -554,3 +554,79 @@ body.driving .st-card { display: none !important; }
 .ev-card .src .ok { color: #2f8a4c; } .ev-card .src .off { opacity: 0.55; text-decoration: line-through; }
 @media (max-width: 600px) { .ev-legend .ev-kinds { display: none; } .dock .legend.ev-legend { max-width: 230px; } }
 body.driving .ev-card { display: none !important; }
+/* ─── camera card + hover peek (src/cameras) ─── */
+.st-card.cam-card { width: min(420px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 150px)); overflow-y: auto; }
+.st-card .ic.cam { background: #b97510; }
+.st-card .ic.cam.city { background: #6a3fc4; }
+.cam-media { position: relative; margin: 0 12px; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: #1b1d22; flex: none; }
+.cam-media img { width: 100%; height: 100%; object-fit: contain; display: block; cursor: zoom-in; opacity: 0; transition: opacity 0.35s ease; }
+.cam-media.ok img { opacity: 1; }
+.cam-media .cam-load { position: absolute; inset: 0; margin: auto; width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.25); border-top-color: #fff; animation: cam-spin 0.9s linear infinite; pointer-events: none; }
+.cam-media.ok .cam-load, .cam-media.err .cam-load { display: none; }
+.cam-media.err::after { content: 'imagem indisponível'; position: absolute; inset: 0; display: grid; place-items: center; color: #c9c3ba; font-size: 13px; }
+.cam-media.none { display: grid; place-items: center; color: #c9c3ba; font-size: 13px; }
+.cam-media.play { aspect-ratio: 16 / 9; }
+.cam-media iframe { width: 100%; height: 100%; border: 0; display: block; }
+.cam-media button { position: absolute; right: 8px; bottom: 8px; border: 0; cursor: pointer; border-radius: 999px; padding: 6px 11px; font: 600 12.5px/1 inherit; color: #fff; background: rgba(15, 17, 22, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.cam-media .cam-zoom { width: 30px; height: 30px; padding: 0; font-size: 16px; }
+.cam-line { margin: 0; padding: 9px 14px 0; font-size: 12.5px; line-height: 1.4; color: var(--ink); }
+.cam-line.dim { color: var(--muted); padding-top: 3px; }
+.cam-line + .src { margin-top: 9px; }
+.cam-st { font-weight: 700; margin-right: 4px; }
+.cam-st.live { color: #2f8a4c; }
+.cam-st.live i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #34a35a; margin-right: 5px; vertical-align: 1px; animation: st-pulse 1.8s ease-out infinite; }
+.cam-st.stale { color: #9a6a10; }
+.cam-st.down { color: #b23a2a; }
+.st-card.cam-card .src a { color: inherit; }
+@keyframes cam-spin { to { transform: rotate(360deg); } }
+.cam-peek { position: fixed; z-index: 6; width: 240px; pointer-events: none; border-radius: 12px; overflow: hidden; background: #1b1d22; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
+.cam-peek img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; }
+.cam-peek b { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 9px 6px; font-size: 11.5px; font-weight: 650; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); }
+.cam-full { position: fixed; inset: 0; z-index: 30; background: rgba(8, 9, 12, 0.92); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: zoom-out; }
+.cam-full[hidden] { display: none; }
+.cam-full img { max-width: 100vw; max-height: calc(100vh - 60px); object-fit: contain; }
+.cam-full p { color: #ddd; font-size: 13px; margin: 10px 0 0; }
+.cam-full button { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 24px; cursor: pointer; }
+@media (max-width: 600px) { .st-card.cam-card { max-height: 62vh; } .cam-media { margin: 0 10px; } }
+body.driving .cam-peek { display: none !important; }
+/* ─── Nomes: place names over the map (src/layers/places.js) — sizes and fonts mirror its F table ─── */
+.placenames { position: fixed; inset: 0; pointer-events: none; z-index: 2; overflow: hidden;
+  --pn-halo: rgba(251, 248, 241, 0.94); --pn-ink: #2b2824; --pn-soft: #5b544b; --pn-area: #8b5a3a; --pn-mun: #123a7d;
+  --pn-water: #2c64a8; --pn-park: #3c6f36; --pn-land: #7b5c33; --pn-st: #3a3631; }
+body.night .placenames { --pn-halo: rgba(12, 16, 30, 0.88); --pn-ink: #f4efe6; --pn-soft: #cfc7b9; --pn-area: #e7c09f; --pn-mun: #c9d8ff;
+  --pn-water: #9cc3f2; --pn-park: #a9d59d; --pn-land: #e0c79c; --pn-st: #ece6dc; }
+.placenames[hidden], body.driving .placenames { display: none !important; }
+.pn { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity; opacity: 0; transition: opacity 0.38s ease;
+  display: flex; flex-direction: column; align-items: center; line-height: 1.05; color: var(--pn-ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-kerning: normal; text-rendering: optimizeLegibility;
+  text-shadow: 0 0 1px var(--pn-halo), 0 0 2px var(--pn-halo), 0 0 3px var(--pn-halo), 0 0 6px var(--pn-halo); }
+.pn.on { opacity: var(--o, 1); }
+.pn b { font-weight: inherit; }
+.pn i { font: 500 9.5px/1.1 system-ui, sans-serif; font-style: normal; color: var(--pn-soft); letter-spacing: 0.02em; }
+.pn-cap, .pn-city, .pn-city2, .pn-town, .pn-sq, .pn-park, .pn-water, .pn-sea, .pn-beach, .pn-cape, .pn-bay, .pn-isl { font-family: 'Lisboa Display', Georgia, serif; font-style: italic; }
+.pn-cap { font-size: 28px; font-weight: 700; color: var(--azul, #1b4c9c); letter-spacing: -0.01em; }
+.pn-city { font-size: 20px; font-weight: 650; }
+.pn-city2 { font-size: 17px; font-weight: 650; }
+.pn-town { font-size: 15px; font-weight: 600; }
+.pn-vil { font-size: 12.5px; font-weight: 600; }
+.pn-ham, .pn-loc { font-size: 11px; font-weight: 500; color: var(--pn-soft); }
+.pn-sub, .pn-qua, .pn-nbh, .pn-frg, .pn-mun, .pn-reg { text-transform: uppercase; }
+.pn-sub { font-size: 11.5px; font-weight: 650; letter-spacing: 0.16em; }
+.pn-qua { font-size: 10.5px; font-weight: 600; letter-spacing: 0.14em; color: var(--pn-soft); }
+.pn-nbh { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; color: var(--pn-soft); }
+.pn-frg { font-size: 10px; font-weight: 600; letter-spacing: 0.26em; color: var(--pn-area); }
+.pn-mun { font-size: 13px; font-weight: 650; letter-spacing: 0.32em; color: var(--pn-mun); }
+.pn-reg { font-size: 12px; font-weight: 600; letter-spacing: 0.4em; color: var(--pn-land); }
+.pn-sq { font-size: 13px; font-weight: 600; }
+.pn-park { font-size: 13px; font-weight: 500; letter-spacing: 0.02em; color: var(--pn-park); }
+.pn-water, .pn-bay { font-size: 14px; font-weight: 500; letter-spacing: 0.08em; color: var(--pn-water); }
+.pn-sea { font-size: 22px; font-weight: 500; letter-spacing: 0.35em; color: var(--pn-water); }
+.pn-beach { font-size: 12px; font-weight: 500; letter-spacing: 0.02em; color: var(--pn-land); }
+.pn-cape, .pn-isl { font-size: 13px; font-weight: 600; color: var(--pn-land); }
+.pn-peak { font-size: 11px; font-weight: 600; color: var(--pn-land); }
+.pn-st { font-size: 11px; font-weight: 500; letter-spacing: 0.01em; color: var(--pn-st); }
+.pn-st0 { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; color: var(--pn-st); }
+.pn-ref { font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; padding: 2px 6px 1px; border-radius: 4px; text-shadow: none;
+  color: #fff; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9), 0 1px 4px rgba(0, 0, 0, 0.25); }
+.pn-refA { background: #1d58b8; }
+.pn-refN { background: #c0392b; }

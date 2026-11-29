@@ -30,7 +30,7 @@
     9958.470691318207,
     -9407.642289048526
    ],
-   "bytes": 281536,
+   "bytes": 280104,
    "balconies": "bal_0_0.bin",
    "detail": "d_0_0.glb"
   },
@@ -44,7 +44,7 @@
     10458.470691318207,
     -9407.642289048526
    ],
-   "bytes": 312140,
+   "bytes": 311892,
    "balconies": "bal_1_0.bin",
    "detail": "d_1_0.glb"
   },
@@ -100,7 +100,7 @@
     12458.470691318207,
     -9407.642289048526
    ],
-   "bytes": 99980,
+   "bytes": 150148,
    "balconies": null,
    "detail": null
   },
@@ -114,7 +114,7 @@
     12958.470691318207,
     -9407.642289048526
    ],
-   "bytes": 18424,
+   "bytes": 104708,
    "balconies": null,
    "detail": null
   },
@@ -128,7 +128,7 @@
     13241.858967845521,
     -9407.642289048526
    ],
-   "bytes": 8172,
+   "bytes": 69804,
    "balconies": null,
    "detail": null
   },
@@ -212,7 +212,7 @@
     12458.470691318207,
     -8907.642289048526
    ],
-   "bytes": 72348,
+   "bytes": 97856,
    "balconies": null,
    "detail": "d_5_1.glb"
   },
@@ -226,7 +226,7 @@
     12958.470691318207,
     -8907.642289048526
    ],
-   "bytes": 60372,
+   "bytes": 134780,
    "balconies": null,
    "detail": "d_6_1.glb"
   },
@@ -240,7 +240,7 @@
     13241.858967845521,
     -8907.642289048526
    ],
-   "bytes": 35600,
+   "bytes": 93052,
    "balconies": "bal_7_1.bin",
    "detail": "d_7_1.glb"
   },
@@ -324,7 +324,7 @@
     12458.470691318207,
     -8407.642289048526
    ],
-   "bytes": 118948,
+   "bytes": 151352,
    "balconies": null,
    "detail": "d_5_2.glb"
   },
@@ -338,7 +338,7 @@
     12958.470691318207,
     -8407.642289048526
    ],
-   "bytes": 68992,
+   "bytes": 129764,
    "balconies": null,
    "detail": "d_6_2.glb"
   },
@@ -352,7 +352,7 @@
     13241.858967845521,
     -8407.642289048526
    ],
-   "bytes": 47028,
+   "bytes": 105636,
    "balconies": null,
    "detail": "d_7_2.glb"
   },
@@ -436,7 +436,7 @@
     12458.470691318207,
     -7907.642289048526
    ],
-   "bytes": 171188,
+   "bytes": 219392,
    "balconies": "bal_5_3.bin",
    "detail": "d_5_3.glb"
   },
@@ -450,7 +450,7 @@
     12958.470691318207,
     -7907.642289048526
    ],
-   "bytes": 81804,
+   "bytes": 141600,
    "balconies": "bal_6_3.bin",
    "detail": "d_6_3.glb"
   },
@@ -464,7 +464,7 @@
     13241.858967845521,
     -7907.642289048526
    ],
-   "bytes": 49636,
+   "bytes": 95604,
    "balconies": null,
    "detail": "d_7_3.glb"
   },
@@ -548,7 +548,7 @@
     12458.470691318207,
     -7407.642289048526
    ],
-   "bytes": 196680,
+   "bytes": 285528,
    "balconies": "bal_5_4.bin",
    "detail": "d_5_4.glb"
   },
@@ -562,7 +562,7 @@
     12958.470691318207,
     -7407.642289048526
    ],
-   "bytes": 88152,
+   "bytes": 200020,
    "balconies": "bal_6_4.bin",
    "detail": "d_6_4.glb"
   },
@@ -576,7 +576,7 @@
     13241.858967845521,
     -7407.642289048526
    ],
-   "bytes": 218452,
+   "bytes": 294284,
    "balconies": "bal_7_4.bin",
    "detail": "d_7_4.glb"
   },
@@ -660,7 +660,7 @@
     12458.470691318207,
     -7076.887349320264
    ],
-   "bytes": 106320,
+   "bytes": 178804,
    "balconies": null,
    "detail": "d_5_5.glb"
   },
@@ -674,7 +674,7 @@
     12958.470691318207,
     -7076.887349320264
    ],
-   "bytes": 182148,
+   "bytes": 279672,
    "balconies": "bal_6_5.bin",
    "detail": "d_6_5.glb"
   },
@@ -688,7 +688,7 @@
     13241.858967845521,
     -7076.887349320264
    ],
-   "bytes": 176140,
+   "bytes": 221892,
    "balconies": "bal_7_5.bin",
    "detail": "d_7_5.glb"
   }
@@ -701,14 +701,14 @@
   "levels": 1,
   "estimated": 272,
   "planar": 1127,
-  "skeleton": 950,
-  "flat": 1640,
-  "skeletonFail": 2,
+  "skeleton": 942,
+  "flat": 1648,
+  "skeletonFail": 10,
   "parts": 13,
   "skippedOutlines": 1,
   "partyEdges": 4244,
-  "balconies": 5852,
-  "statues": 0,
+  "balconies": 6048,
+  "statues": 1,
   "wallsM": 14389.273288838904,
   "pillars": 0,
   "chimneys": 35,
@@ -736,11 +736,11 @@
   "trams": 0,
   "tramPoles": 0,
   "trains": 0,
-  "masts": 59,
+  "masts": 103,
   "moored": 0,
   "pierM": 0,
   "ferries": 0,
-  "sailboats": 7,
+  "sailboats": 0,
   "miradouros": 0,
   "ponte": 0,
   "hedgeM": 169.17783198070674,
@@ -752,19 +752,19 @@
    "tris": 0
   },
   "waterSource": "dem",
-  "trees": 32483,
+  "trees": 40224,
   "treesMapped": 0,
-  "lamps": 1913,
-  "cars": 4637,
-  "water": 0.2711,
-  "bytes": 12442399,
-  "detailTris": 158408,
-  "triangles": 622157
+  "lamps": 2686,
+  "cars": 6146,
+  "water": 0,
+  "bytes": 13759267,
+  "detailTris": 158942,
+  "triangles": 635865
  },
  "attribution": "© OpenStreetMap contributors (ODbL) · Copernicus DEM GLO-30 © ESA/DLR/Airbus",
- "built": "2026-11-28T02:53:58.619Z",
+ "built": "2026-11-29T03:53:01.734Z",
  "far": {
-  "bytes": 755976,
-  "tris": 71811
+  "bytes": 829488,
+  "tris": 73047
  }
 }

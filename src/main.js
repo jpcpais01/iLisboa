@@ -18,6 +18,7 @@ import { initDrive } from './drive/index.js';
 import { initLandmarks } from './landmarks.js';
 import { initStations } from './stations/index.js';
 import { initEvents } from './events/index.js';
+import { initCameras } from './cameras/index.js';
 import { lmReady, lmFile, restyle } from './lmdetail.js';
 import { initHud } from './ui/hud.js';
 import { initDock } from './ui/dock.js';
@@ -858,13 +859,15 @@ controls.addEventListener('end', () => {
 // live layers (traffic, transport, planes): separate module, off until toggled
 const live = initLive({ scene, camera, renderer, canvas, ll, bounds: { minX, minY, maxX, maxY }, chase, night: cityUniforms.uNight, mobile: isMobile, lod: () => lodK }); window.__live = live;
 // map layers (weather: temperature, wind, rain; city: freguesias, density): src/layers, off until toggled
-const layers = initLayers({ scene, camera, controls, canvas, ground: live.ground, bounds: { minX, minY, maxX, maxY }, mobile: isMobile, night: cityUniforms.uNight, sky, hud, onCloud: setOvercast, invalidate }); window.__layers = layers;
+const layers = initLayers({ scene, camera, controls, canvas, ground: live.ground, curve: country.curve, bounds: { minX, minY, maxX, maxY }, mobile: isMobile, night: cityUniforms.uNight, sky, hud, onCloud: setOvercast, invalidate }); window.__layers = layers;
 // drive mode: a car on the real streets (src/drive), filmed by the shared chase camera (or from the bonnet)
 const drive = initDrive({ scene, camera, controls, canvas, chase, live, waterY: manifest.waterY, uNight: cityUniforms.uNight, home: ll(38.7086, -9.1366), ll }); window.__drive = drive;
 // bus stops + Metro stations: tap one for the next arrivals per line (src/stations); before the landmarks so a stop pin wins the tap
 const stations = initStations({ scene, camera, canvas, live, mobile: isMobile, invalidate }); window.__stations = stations;
 // events + closures (src/events): pins with crowd and traffic impact; before the landmarks so a pin on a stadium opens the event
 const events = initEvents({ scene, camera, canvas, live, hud, mobile: isMobile, invalidate, marks: { flyTo: (...a) => window.__marks?.flyTo(...a), select: (...a) => window.__marks?.select(...a) } }); window.__events = events;
+// public road + city cameras (Lusoponte, Brisa, Windy): pins, view wedges, a card with the live picture (src/cameras)
+const cams = initCameras({ scene, camera, canvas, live, mobile: isMobile, invalidate }); window.__cams = cams;
 // landmarks: hover lights a famous building, a tap flies to it and opens its Wikipedia card (src/landmarks.js)
 const marks = initLandmarks({ scene, camera, controls, canvas, ground: live.ground, chase, drive, invalidate, mobile: isMobile }); window.__marks = marks;
 // Alfacinha, the Lisbon guide: a swallow in the corner that opens a chat (src/ui/assistant.js → /api/assistant)
@@ -964,6 +967,7 @@ renderer.setAnimationLoop((now) => {
   live.update(dt, now);
   stations.update();
   events.update();
+  cams.update();
   layers.update(dt, now);
   if (shotDraw) { const d = shotDraw; shotDraw = null; d(); wasActive = false; last = performance.now(); needRender = 2; return; }   // (a photo frame is slow by design: not timed)
   renderer.render(scene, camera);

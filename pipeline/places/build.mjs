@@ -93,7 +93,7 @@ for (const { name, t, lon, lat } of places) {
     case 'quarter': if (local) add(name, 'qua', x, y, 6500, 260, 38); break;
     case 'neighbourhood': if (local) add(name, 'nbh', x, y, 3800, 110, 33); break;
     case 'locality': if (local) add(name, 'loc', x, y, 2600, 90, 22); break;
-    case 'square': if (local) add(name, 'sq', x, y, 1700, 0, 30); break;
+    case 'square': if (local) add(name, 'sq', x, y, 2200, 0, 30); break;
     case 'island': case 'islet': if (local) add(name, 'isl', x, y, t.place === 'island' ? 30000 : 4000, 0, 36); break;
   }
   if (!t.place && local) {
@@ -104,13 +104,14 @@ for (const { name, t, lon, lat } of places) {
   }
 }
 
+const STREETY = /^(rua|avenida|av\.|travessa|cal[çc]ada|beco|escadinhas|estrada|alameda|caminho|cais)\b/i;
 // squares mapped as areas, beaches, parks, lagoons
 for (const { name, t, g } of areasNamed) {
   const p = biggest(g), [lon, lat] = (g.type === 'Polygon' ? g.coordinates : g.coordinates[0])[0][0];
   if (!p || !inB(LOCAL, lon, lat)) continue;
   const A = polyArea(p);
   const at = () => polylabel(p);
-  if (t.place === 'square' || (t.highway === 'pedestrian' && A > 600)) { const [x, y] = at(); add(name, 'sq', x, y, 1700, 0, 30); }
+  if (t.place === 'square' || (t.highway === 'pedestrian' && A > 600 && !STREETY.test(name))) { const [x, y] = at(); add(name, 'sq', x, y, clamp(Math.sqrt(A) * 26, 1900, 4200), 0, 28 + Math.log10(A) * 1.2); }
   else if (t.natural === 'beach' && A > 3000) { const [x, y] = at(); add(name, 'beach', x, y, 7000, 0, 26); }
   else if ((t.natural === 'water' || t.water) && A > 150000 && !/^(rio|ribeira)\b/i.test(name)) { const [x, y] = at(); add(name, 'water', x, y, clamp(Math.sqrt(A) * 18, 4000, 60000), 0, 34 + Math.log10(A)); }
   else if ((t.leisure === 'park' || t.leisure === 'nature_reserve' || t.boundary === 'protected_area' || t.boundary === 'national_park' || t.landuse === 'forest' && t.wikidata) && A > 40000) {
@@ -210,11 +211,12 @@ console.log('places', kept.length, Object.entries(kept.reduce((s, l) => ((s[l.k]
 {
   const byName = new Map();
   for (const w of streetWays) { const k = `${w.name}|${w.cls}`; if (!byName.has(k)) byName.set(k, []); byName.get(k).push(w.c.map(([lon, lat]) => fwd(lat, lon))); }
-  const cells = new Map();
+  const cells = new Map(), squares = kept.filter((l) => l.k === 'sq');
   const put = (name, cls, x, y, ang, l) => {
     const k = `${Math.floor(x / CELL)}_${Math.floor(y / CELL)}`;
     if (!cells.has(k)) cells.set(k, { names: [], idx: new Map(), a: [] });
     const c = cells.get(k); let ni = c.idx.get(name); if (ni == null) { ni = c.names.length; c.names.push(name); c.idx.set(name, ni); }
+    if (squares.some((q) => q.n === name && Math.abs(q.x - x) < 300 && Math.abs(q.y - y) < 300)) return;   // the square's own label says it
     c.a.push([ni, R(x), R(y), R((ang * 180) / Math.PI), R(l), cls]);
   };
   let runs = 0;

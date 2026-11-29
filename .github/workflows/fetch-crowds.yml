@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [pipeline/crowds/fetch.py, .github/workflows/fetch-crowds.yml]
+    paths: [pipeline/crowds/fetch.py, pipeline/crowds/fetch_al.py, .github/workflows/fetch-crowds.yml]
 concurrency: fetch-crowds
 permissions:
   contents: write
@@ -19,11 +19,12 @@ jobs:
         run: |
           pip install -q pandas numpy openpyxl > /dev/null
           df -h /tmp | tail -1
-          python pipeline/crowds/fetch.py || (cat data/crowds/probe.txt; exit 1)
+          python pipeline/crowds/fetch_al.py || true
+          python pipeline/crowds/fetch.py || cat data/crowds/probe.txt
       - name: Commit
         if: always()
         run: |
           git config user.name "ilisboa-data-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add -A data/crowds
+          git add data/crowds/*.txt data/crowds/*.csv data/crowds/*.npz data/crowds/*.json 2>/dev/null || true
           git diff --cached --quiet || (git commit -m "data: crowd ground truth (Vodafone cells) [skip ci]" && git pull --rebase -q && git push)
