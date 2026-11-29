@@ -4,17 +4,20 @@
 import * as THREE from 'three';
 import { createOverlay } from './overlay.js';
 import { ramp, rampCss } from './palette.js';
+import { createHousing } from './housing.js';
+import { geo } from './registry.js';
 
 const FILL = ['#f4a259', '#5b8e7d', '#bc4b51', '#8cb369', '#6c8ead', '#e9c46a', '#a77dc2'];   // 7 colours: neighbours never share
 export const DENS_STOPS = ['#fff7d6', '#fde39a', '#fdbf6f', '#f98e52', '#e8553f', '#c22a4f', '#8a1a63', '#4f0f5e'];
 const densF = (d) => Math.min(1, Math.max(0, Math.log10(Math.max(d, 1) / 1000) / Math.log10(25000 / 1000)));   // 1 000…25 000 /km², log
 const nf = (n) => Math.round(n).toLocaleString('pt-PT');
 
-export function createRegions({ ground, camera, controls, canvas, labelsF, labelsD, box, mobile, card }) {
+export function createRegions({ ground, camera, controls, canvas, labelsF, labelsD, labelsH, box, mobile, card }) {
   const ov = createOverlay(box, mobile ? 768 : 1024, mobile ? 600 : 800);
   const id = new Uint8Array(ov.W * ov.H);   // 0 = none, else 1 + index into frg
   let frg = [], conc = [], loaded = null, curtain = null, curtainVer = -1, curtainT = 0, sel = -1;
-  let fregOn = false, densOn = false, painted = '';
+  let fregOn = false, densOn = false, habOn = false, painted = '', cmpA = -1, cmpPick = false;
+  const hab = createHousing();
   const uH = { value: 30 };
 
   async function load() {
@@ -76,9 +79,9 @@ export function createRegions({ ground, camera, controls, canvas, labelsF, label
     for (const k of order) { const used = new Set([...adj[k]].map((n) => frg[n].c)); let c = 0; while (used.has(c)) c++; frg[k].c = c % FILL.length; }
   }
   function paint(mode) {
-    const key = `${mode}|${sel}`; if (painted === key) return; painted = key;
+    const key = `${mode}|${sel}|${cmpA}|${hab.metric}|${hab.ready}`; if (painted === key) return; painted = key;
     const cols = frg.map((f) => {
-      const c = mode === 'dens' ? (f.dens ? ramp(DENS_STOPS, densF(f.dens)) : [200, 200, 200]) : ramp([FILL[f.c], FILL[f.c]], 0);
+      const c = mode === 'dens' ? (f.dens ? ramp(DENS_STOPS, densF(f.dens)) : [200, 200, 200]) : mode === 'hab' ? hab.colour(f) : ramp([FILL[f.c], FILL[f.c]], 0);
       return c;
     });
     const d = ov.data, { W, H } = ov;
@@ -87,9 +90,9 @@ export function createRegions({ ground, camera, controls, canvas, labelsF, label
       if (!a) { d[k * 4 + 3] = 0; continue; }
       // a thin dark seam where the parish changes, so borders read even from straight above
       const i = k % W, edge = (i + 1 < W && id[k + 1] !== a) || (k + W < W * H && id[k + W] !== a) || (i > 0 && id[k - 1] !== a) || (k >= W && id[k - W] !== a);
-      const c = cols[a - 1], s = a - 1 === sel;
+      const c = cols[a - 1], s = a - 1 === sel || a - 1 === cmpA;
       d[k * 4] = edge ? c[0] * 0.35 : c[0]; d[k * 4 + 1] = edge ? c[1] * 0.35 : c[1]; d[k * 4 + 2] = edge ? c[2] * 0.35 : c[2];
-      d[k * 4 + 3] = mode === 'dens' ? (s ? 255 : 215) : edge ? 230 : s ? 200 : sel >= 0 ? 70 : 120;
+      d[k * 4 + 3] = mode !== 'fill' ? (s ? 255 : 215) : edge ? 230 : s ? 200 : sel >= 0 ? 70 : 120;
     }
     ov.upload();
   }
@@ -142,12 +145,38 @@ export function createRegions({ ground, camera, controls, canvas, labelsF, label
       ...frg.filter((f) => f.cells > 30).map((f) => ({ x: f.lx, y: f.ly, z: ground.at(f.lx, f.ly) + 40, maxD: 7500, cls: 'frg', html: `<b>${f.name}</b>${f.pop ? `<span>${nf(f.pop)} hab.</span>` : ''}`, onClick: () => select(frg.indexOf(f)) })),
       ...conc.map((c) => { const f = frg.find((q) => q.mun === c.name && q.cells > 30); return f ? { x: f.lx, y: f.ly + 300, z: ground.at(f.lx, f.ly) + 120, minD: 7000, maxD: 30000, cls: 'conc', html: `<b>${c.name}</b>` } : null; }).filter(Boolean),
     ]);
+    setHabLabels();
     labelsD.set(frg.filter((f) => f.cells > 30 && f.dens).map((f) => ({ x: f.lx, y: f.ly, z: ground.at(f.lx, f.ly) + 40, maxD: 7500, cls: 'frg dens', html: `<b>${nf(f.dens)}</b><span>${f.name}</span>`, onClick: () => select(frg.indexOf(f)) })));
+  }
+
+  function setHabLabels() {
+    labelsH.set(frg.filter((f) => f.cells > 30 && hab.label(f)).map((f) => ({ x: f.lx, y: f.ly, z: ground.at(f.lx, f.ly) + 40, maxD: 7500, cls: 'frg dens hab', html: hab.label(f), onClick: () => select(frg.indexOf(f)) })));
+  }
+  // Habitação card: one freguesia, or two side by side once "Comparar" is on and a second one is tapped
+  function habCard(k) {
+    const f = frg[k];
+    if (cmpPick && cmpA >= 0 && k !== cmpA) {
+      const a = frg[cmpA];
+      cmpPick = false;
+      card.show({
+        title: `${a.name} · ${f.name}`, sub: 'comparação', html: hab.compare(a, f), src: hab.source(),
+        actions: [{ label: 'Trocar', run: () => { const t = cmpA; cmpA = k; sel = t; painted = ''; cmpPick = true; habCard(t); } }, { label: 'Nova comparação', run: () => { cmpA = sel; cmpPick = true; habCard(sel); } }],
+        onClose: () => { sel = -1; cmpA = -1; cmpPick = false; painted = ''; },
+      });
+      return;
+    }
+    card.show({
+      title: f.name, sub: f.mun ? `freguesia · ${f.mun}` : 'freguesia', html: hab.card(f, frg), src: hab.source(),
+      note: cmpPick ? 'Toque noutra freguesia para comparar' : '',
+      actions: [{ label: cmpPick ? 'Cancelar comparação' : 'Comparar', on: cmpPick, run: () => { cmpPick = !cmpPick; cmpA = cmpPick ? k : -1; painted = ''; habCard(k); } }],
+      onClose: () => { sel = -1; cmpA = -1; cmpPick = false; painted = ''; },
+    });
   }
 
   function select(k) {
     sel = k; painted = '';
-    if (k < 0) { card.hide(); return; }
+    if (k < 0) { cmpA = -1; cmpPick = false; card.hide(); return; }
+    if (habOn) { habCard(k); return; }
     const f = frg[k], rank = f.dens ? frg.filter((q) => q.dens && q.dens > f.dens).length + 1 : null, nDens = frg.filter((q) => q.dens).length;
     card.show({
       title: f.name, sub: f.mun ? `freguesia · ${f.mun}` : 'freguesia',
@@ -177,7 +206,7 @@ export function createRegions({ ground, camera, controls, canvas, labelsF, label
   let down = null;
   canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now(), card: liveCard() }; });
   canvas.addEventListener('pointerup', (e) => {
-    if (!(fregOn || densOn) || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || performance.now() - down.t > 400) return;
+    if (!(fregOn || densOn || habOn) || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || performance.now() - down.t > 400) return;
     const cx = e.clientX, cy = e.clientY, before = down.card;
     // after the other tap handlers had their turn (vehicles, landmarks): they claim the tap
     setTimeout(() => {
@@ -186,19 +215,21 @@ export function createRegions({ ground, camera, controls, canvas, labelsF, label
       const p = groundHit(cx, cy); if (!p) return;
       const i = Math.floor(((p[0] - box[0]) / (box[2] - box[0])) * ov.W), j = Math.floor(((p[1] - box[1]) / (box[3] - box[1])) * ov.H);
       const a = i >= 0 && j >= 0 && i < ov.W && j < ov.H ? id[j * ov.W + i] : 0;
-      select(a ? (a - 1 === sel ? -1 : a - 1) : -1);
+      if (cmpPick && !a) return;   // picking the second freguesia: a tap outside the map keeps the first
+      select(a ? (a - 1 === sel && !cmpPick ? -1 : a - 1) : -1);
     }, 0);
   });
 
   let scene = null;
-  const mode = () => (densOn ? 'dens' : 'fill');
+  const mode = () => (densOn ? 'dens' : habOn ? 'hab' : 'fill');
   function sync() {
-    const any = fregOn || densOn;
+    const any = fregOn || densOn || habOn;
     if (curtain) curtain.visible = any;
-    labelsF.show(fregOn && !densOn); labelsD.show(densOn);
+    labelsF.show(fregOn && !densOn && !habOn); labelsD.show(densOn); labelsH.show(habOn);
+    if (!habOn) ov.hide(habO);
     if (!any) { ov.hide(fill); ov.hide(dens); if (sel >= 0) select(-1); }
   }
-  const fill = {}, dens = {};   // overlay owners
+  const fill = {}, dens = {}, habO = {};   // overlay owners
   async function ensure() {
     await load();
     if (!curtain) buildCurtains();
@@ -223,14 +254,60 @@ export function createRegions({ ground, camera, controls, canvas, labelsF, label
         else { ov.hide(dens); sync(); }
       },
     },
+    habitacao: {
+      load: () => hab.load(),
+      get on() { return habOn; }, legend: hab.legend,
+      status: () => (habOn ? hab.status() : ''),
+      set(v) {
+        habOn = v; painted = '';
+        if (v) Promise.all([ensure(), hab.load()]).then(() => { if (!habOn) return; setHabLabels(); sync(); paint('hab'); ov.show(habO, { k: 0.74, mode: 1 }); if (sel >= 0) select(sel); });
+        else { ov.hide(habO); if (sel >= 0) select(-1); sync(); }
+      },
+      // "ask the map": Alfacinha can rank, look up and compare parishes by housing price
+      tool: {
+        name: 'housing_prices', label: ['a consultar preços da habitação (INE)', 'looking up housing prices (INE)'],
+        description: 'Housing prices per freguesia (parish) on the 3D map, from INE local housing statistics: sale = median € per m² of family dwellings sold in the last 12 months; rent = median € per m² per MONTH of new lease contracts in the last 12 months. Each result has both values, change over one year, the number of deals behind the median, gross rental yield, and lat/lon of the parish. Use to rank parishes (highest/lowest, optionally near a point) or to look up / compare named parishes.',
+        input_schema: { type: 'object', properties: {
+          measure: { type: 'string', enum: ['sale', 'rent'], description: 'What to rank by (default sale)' },
+          order: { type: 'string', enum: ['highest', 'lowest'], description: 'Ranking order (default highest)' },
+          names: { type: 'array', items: { type: 'string' }, description: 'Only these parishes (accent-insensitive, partial match ok), e.g. to compare two' },
+          lat: { type: 'number' }, lon: { type: 'number' }, radius_m: { type: 'integer', description: 'Only parishes whose centre is within this distance of lat/lon (default 3000)' },
+          limit: { type: 'integer', description: 'Max results (default 8)' },
+        } },
+        async run({ measure = 'sale', order = 'highest', names, lat, lon, radius_m = 3000, limit = 8 }) {
+          await Promise.all([load(), hab.load()]);
+          if (!hab.ready) return { error: 'Housing data not available (public/layers/housing.json missing).' };
+          const nn = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+          const c = isFinite(lat) && isFinite(lon) ? geo.toLocal(lat, lon) : null;
+          let list = frg.filter((f) => hab.stat(f, measure));
+          if (names?.length) list = list.filter((f) => names.some((q) => nn(f.name).includes(nn(q))));
+          if (c) list = list.filter((f) => Math.hypot(f.lx - c[0], f.ly - c[1]) <= Math.max(500, radius_m));
+          list.sort((a, b) => (order === 'lowest' ? 1 : -1) * (hab.stat(a, measure).v - hab.stat(b, measure).v));
+          const r1 = (v, d = 1) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
+          return {
+            measure, order, total_on_map: frg.filter((f) => hab.stat(f, measure)?.own).length,
+            parishes: list.slice(0, Math.min(30, limit)).map((f) => {
+              const s = hab.stat(f, 'sale'), r = hab.stat(f, 'rent'), [la, lo] = geo.toLatLon(f.lx, f.ly);
+              return { name: f.name, municipality: f.mun, lat: r1(la, 5), lon: r1(lo, 5),
+                sale_eur_m2: s ? Math.round(s.v) : null, sale_change_1y_pct: s?.yoy != null ? r1(s.yoy * 100) : null, sales_12m: s?.n ?? null,
+                rent_eur_m2_month: r ? r1(r.v, 2) : null, rent_change_1y_pct: r?.yoy != null ? r1(r.yoy * 100) : null, contracts_12m: r?.n ?? null,
+                gross_yield_pct: s && r ? r1(((r.v * 12) / s.v) * 100) : null, period: (s || r)?.period, municipality_value_used: (s || r)?.own === false };
+            }),
+            source: hab.source(),
+          };
+        },
+      },
+      onChange(cb) { hab.onMetric(() => { painted = ''; setHabLabels(); if (sel >= 0 && habOn && !(cmpA >= 0 && !cmpPick)) habCard(sel); cb(); }); },
+    },
     update() {
-      if (!(fregOn || densOn) || !frg.length) return;
+      if (!(fregOn || densOn || habOn) || !frg.length) return;
       const dist = camera.position.distanceTo(controls.target);
       uH.value = THREE.MathUtils.clamp(dist * 0.011, 10, 110);
       if (ground.version !== curtainVer && performance.now() - curtainT > 15000) buildCurtains();
       // the soft fill takes the overlay whenever no map (temperature, rain, density) holds it
       const m = mode();
       if (m === 'dens') { paint('dens'); if (!ov.owns(dens)) ov.show(dens, { k: 0.72, mode: 1 }); }
+      else if (m === 'hab') { if (hab.ready) { paint('hab'); if (!ov.owns(habO)) ov.show(habO, { k: 0.74, mode: 1 }); } }
       else if (fregOn && ov.idle()) { paint('fill'); ov.show(fill, { k: 0.42, mode: 1 }); }
       else if (fregOn && ov.owns(fill)) paint('fill');
     },

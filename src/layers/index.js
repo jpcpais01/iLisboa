@@ -1,4 +1,4 @@
-// Map layers: weather (Temperatura, Vento, Chuva) and city (Nomes, Freguesias, Densidade). Registered in the layer dock;
+// Map layers: weather (Temperatura, Vento, Chuva) and city (Nomes, Freguesias, Densidade, Habitação). Registered in the layer dock;
 // each costs nothing until switched on. main.js calls update() on every rendered frame and keeps full frame rate
 // while busy (the wind and the rain move).
 import './overlay.js';
@@ -32,6 +32,7 @@ const ICON = {
   crowd: '<circle cx="12" cy="6.5" r="2.5"/><circle cx="5.5" cy="9" r="2"/><circle cx="18.5" cy="9" r="2"/><path d="M7.5 20v-3.5a4.5 4.5 0 0 1 9 0V20"/><path d="M2.5 18.5v-2a3 3 0 0 1 4-2.8M21.5 18.5v-2a3 3 0 0 0-4-2.8"/>',
   change: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7"/><path d="M20 4v4.7h-4.7"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.3"/><path d="M4 20v-4.7h4.7"/>',
   heat: '<path d="M12 3c1 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-2.4 1.2-3.8 2.3-5 .3 1.6 1 2.6 2.2 3.1C11.6 8.6 11.3 5.6 12 3z"/>',
+  hab: '<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M5.5 10v10h13V10"/><path d="M14.2 12.6a2.6 2.6 0 1 0 0 4.3M9.6 14h3.6M9.6 15.6h3.2"/>',
   dens: '<circle cx="8" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="12" cy="15" r="2.2"/><path d="M4 20c.6-2 2-3 4-3M20 20c-.6-2-2-3-4-3"/>',
 };
 
@@ -39,12 +40,12 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   const box = [-14500, -8800, 11000, 11600];   // the 36 areas and a margin, local metres
   const weather = createWeather(); weather.setGround(ground);
   const card = createCard();
-  const labels = { t: createLabels(camera, canvas, 'wx'), h: createLabels(camera, canvas, 'wx'), f: createLabels(camera, canvas, 'frg'), d: createLabels(camera, canvas, 'dens'), a: createLabels(camera, canvas, 'wx'), c: createLabels(camera, canvas, 'dens') };
+  const labels = { t: createLabels(camera, canvas, 'wx'), h: createLabels(camera, canvas, 'wx'), f: createLabels(camera, canvas, 'frg'), d: createLabels(camera, canvas, 'dens'), a: createLabels(camera, canvas, 'wx'), c: createLabels(camera, canvas, 'dens'), hb: createLabels(camera, canvas, 'dens') };
   const temp = createTemperature({ weather, ground, bounds, labels: labels.t, box });
   const hum = createHumidity({ weather, ground, bounds, labels: labels.h, box });
   const wind = createWind({ weather, ground, camera, controls, canvas, mobile }); wind.attach(scene);
   const rain = createRain({ ground, camera, controls, canvas, box, mobile }); rain.attach(scene);
-  const regions = createRegions({ ground, camera, controls, canvas, labelsF: labels.f, labelsD: labels.d, box, mobile, card }); regions.attach(scene);
+  const regions = createRegions({ ground, camera, controls, canvas, labelsF: labels.f, labelsD: labels.d, labelsH: labels.hb, box, mobile, card }); regions.attach(scene);
   const veg = createVegetation({ scene, camera, controls, canvas, ground, mobile, card }); window.__veg = veg.debug;
   const air = createAir({ ground, bounds, labels: labels.a, card, hud, mobile, box: [-15000, -8500, 13500, 13300], onChange: () => { h.ar?.refresh(); invalidate(); } });
   airTaps({ air, canvas, camera, ground });
@@ -73,6 +74,12 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   sat.hooks(invalidate, () => { h.mudanca.refresh(); h.calor.refresh(); });
   window.__sat = sat;
   const pat = initPattern({ scene, ground, camera, canvas, bounds, mobile, invalidate });   // Análise: Padrões (pattern of life)
+  // Habitação shows up once its data exists (public/layers/housing.json, written by the fetch-housing Action)
+  regions.habitacao.load().then((ok) => {
+    if (!ok) return;
+    reg('habitacao', 'Habitação', 'city', ICON.hab, regions.habitacao, { exclusive: 'map', about: 'Housing prices per parish: median € per m² of homes sold and of new rental contracts over the last 12 months (INE), as a colour map with values; tap a parish for its card and Comparar to set two side by side', ask: [regions.habitacao.tool] });
+    regions.habitacao.onChange(() => { h.habitacao.refresh(); invalidate(); });
+  });
   weather.on(() => { for (const k in h) h[k].refresh(); });
 
   // the sky's clouds follow the real cloud cover: now when the clock is live, the forecast hour when the slider is moved
@@ -130,12 +137,17 @@ function createCard() {
   let onClose = null;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   return {
-    show({ title, sub, rows, src, html = '', onClose: oc }) {   // html: trusted markup from the layer itself (a chart)
+    // html: trusted markup the layer built (and escaped) itself (a chart, a table); rows: [[k, v]] as text; actions: [{ label, run, on? }]
+    show({ title, sub, rows = [], html = '', note = '', actions = [], src, onClose: oc }) {
       onClose = oc;
       el.innerHTML = `<button type="button" class="x" aria-label="Fechar">×</button><b class="ti">${esc(title)}</b><small>${esc(sub || '')}</small>`
-        + html + `<dl>${rows.map(([k, v]) => `<div${k ? '' : ' class="note"'}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><em>${esc(src || '')}</em>`;
+        + html + (rows.length ? `<dl>${rows.map(([k, v]) => `<div${k ? '' : ' class="note"'}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '')
+        + (note ? `<p class="card-note">${esc(note)}</p>` : '')
+        + (actions.length ? `<div class="card-acts">${actions.map((a, i) => `<button type="button" data-i="${i}"${a.on ? ' class="on"' : ''}>${esc(a.label)}</button>`).join('')}</div>` : '')
+        + `<em>${esc(src || '')}</em>`;
       el.hidden = false;
       el.querySelector('.x').onclick = () => { el.hidden = true; onClose?.(); };
+      for (const b of el.querySelectorAll('.card-acts button')) b.onclick = (e) => { e.stopPropagation(); actions[+b.dataset.i].run(); };
     },
     hide() { el.hidden = true; },
   };

@@ -451,6 +451,43 @@ button.maplabel { pointer-events: auto; background: none; border: 0; padding: 2p
 .map-card .x { position: absolute; top: 6px; right: 10px; border: 0; background: none; color: var(--muted); font-size: 20px; cursor: pointer; }
 body.driving .maplabels, body.driving .map-card { display: none !important; }
 @keyframes mapcard-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+/* ─── Habitação: € per m² card, compare table, legend switch (src/layers/housing.js) ─── */
+.map-card:has(.hab-tiles), .map-card:has(.hab-cmp) { width: min(380px, calc(100vw - 32px)); max-width: none; }
+.hab-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 8px; }
+.hab-tile { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px 7px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.35); min-width: 0; }
+body.night .hab-tile { background: rgba(255, 255, 255, 0.05); }
+.hab-tile.on { border-color: color-mix(in srgb, var(--azul) 45%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--azul) 25%, transparent); }
+.hab-tile .k { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+.hab-tile b { font: 700 21px/1.15 system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; }
+.hab-tile b i { font-style: normal; font-weight: 600; font-size: 11px; color: var(--muted); letter-spacing: 0; }
+.hab-yoy { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hab-yoy.up, .hab-cmp .up { color: #b4432f; } .hab-yoy.down, .hab-cmp .down { color: #2d7d5b; }
+body.night .hab-yoy.up, body.night .hab-cmp .up { color: #ff9b85; } body.night .hab-yoy.down, body.night .hab-cmp .down { color: #8fe0b8; }
+.hab-spark { display: block; width: 100%; height: 30px; margin-top: 3px; overflow: visible; }
+.hab-spark path { fill: none; stroke: var(--azul); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.hab-spark circle { fill: var(--azul); }
+.hab-since, .hab-n { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hab-rows { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.hab-rows div { display: flex; justify-content: space-between; gap: 12px; }
+.hab-rows span { color: var(--muted); } .hab-rows b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.hab-rows b.dim { font-weight: 500; color: var(--muted); font-size: 12px; }
+.hab-warn, .card-note { margin: 6px 0 2px; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+.card-note { color: var(--azul); font-weight: 600; }
+.hab-cmp { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin: 2px 0 4px; table-layout: fixed; }
+.hab-cmp th, .hab-cmp td { padding: 3px 4px; text-align: right; border-bottom: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; }
+.hab-cmp thead th { font: italic 650 13px/1.15 'Lisboa Display', Georgia, serif; color: var(--azul); white-space: normal; vertical-align: bottom; }
+.hab-cmp tbody th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; width: 30%; }
+.hab-cmp td:nth-child(2), .hab-cmp td:nth-child(3) { font-weight: 600; }
+.hab-cmp th:last-child, .hab-cmp td:last-child { width: 17%; font-size: 12px; font-weight: 600; }
+.hab-cmp tbody tr:last-child th, .hab-cmp tbody tr:last-child td { border-bottom: 0; }
+.card-acts { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.card-acts button { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--azul); background: transparent; border: 1px solid var(--line); border-radius: 9px; padding: 6px 11px; cursor: pointer; }
+.card-acts button.on { background: var(--azul); color: #fff; border-color: var(--azul); }
+.hab-seg { display: flex; gap: 2px; padding: 2px; border-radius: 8px; border: 1px solid var(--line); margin-bottom: 3px; }
+.hab-seg button { flex: 1; font: inherit; font-size: 11px; font-weight: 600; color: var(--muted); background: transparent; border: 0; border-radius: 6px; padding: 4px 6px; cursor: pointer; }
+.hab-seg button[aria-pressed="true"] { background: var(--azul); color: #fff; }
+body.night .hab-seg button[aria-pressed="true"], body.night .card-acts button.on { color: #14203f; }
+.maplabel.hab b::after { content: '/m²'; font-weight: 600; font-size: 10px; opacity: 0.7; margin-left: 1px; }
 .dock .legend.wx-legend[hidden] { display: none; }
 @media (max-width: 600px) {
   .dock .legend.wx-legend { min-width: 150px; max-width: 176px; padding: 5px 8px 4px; }
