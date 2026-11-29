@@ -244,10 +244,10 @@ async function dijkstra(seeds, { mode, maxT, reverse = false, ensure }) {
   return { d, par, lab, settled };
 }
 const ensureWalk = (u) => (fineDone[tileOf(u)] ? null : loadFine(tileOf(u)));
-const ensureCar = (ox, oy, fineR) => (u) => {
+const ensureCar = (srcs, fineR) => (u) => {
   const t = tileOf(u); if (fineDone[t]) return null;
   const [cx, cy] = tileCentre(t);
-  return Math.hypot(cx - ox, cy - oy) < fineR ? loadFine(t) : majorDone[majorOf(t)] ? null : loadMajor(majorOf(t));
+  return srcs.some((s) => Math.hypot(cx - s.x, cy - s.y) < fineR) ? loadFine(t) : majorDone[majorOf(t)] ? null : loadMajor(majorOf(t));
 };
 
 // ─── transit (RAPTOR) ───
@@ -374,13 +374,15 @@ const isWater = (x, y) => {
 };
 
 // ─── the minutes grid: streets drawn with their times, then a short walk (or slow drive) off them ───
-function raster(res, { mode, maxT, reverse, near }) {
+function raster(res, { mode, maxT, reverse, near, fixed, park }) {
   const { d, lab, settled } = res;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const u of settled) if (d[u] <= maxT) { const x = X[u], y = Y[u]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (!(x1 > x0)) return null;
   const pad = 700; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
-  const cell = Math.max(8, Math.ceil(Math.max(x1 - x0, y1 - y0) / 1500)), W = Math.ceil((x1 - x0) / cell), Hh = Math.ceil((y1 - y0) / cell);
+  let cell = Math.max(8, Math.ceil(Math.max(x1 - x0, y1 - y0) / (mode === 'car' ? 2000 : 1500)));
+  if (fixed?.box) { [x0, y0, x1, y1] = fixed.box; cell = fixed.res || Math.max(8, Math.ceil(Math.max(x1 - x0, y1 - y0) / 1500)); }   // the caller's own grid
+  const W = Math.ceil((x1 - x0) / cell), Hh = Math.ceil((y1 - y0) / cell);
   const T = new Float32Array(W * Hh).fill(Infinity), D = new Float32Array(W * Hh).fill(Infinity), L = new Uint16Array(W * Hh), V = new Float32Array(W * Hh);
   const cost = (h) => (mode === 'car' ? (hFl[reverse ? h ^ 1 : h] & 2 ? carCost(reverse ? h ^ 1 : h) : -1) : hFl[h] & 1 ? walkCost(reverse ? h ^ 1 : h) : -1);
   const offV = (x, y) => (mode === 'car' && !near(x, y) ? 6 : WALK);   // beyond the full street tiles only main roads are loaded: minor streets are driven at ~20 km/h
@@ -423,7 +425,7 @@ function raster(res, { mode, maxT, reverse, near }) {
       if (j < Hh - 1) { relax(k, k + W, ORTH); if (i < W - 1) relax(k, k + W + 1, DIAG); if (i > 0) relax(k, k + W - 1, DIAG); }
     }
   }
-  if (mode === 'car') for (let k = 0; k < T.length; k++) if (T[k] < Infinity) T[k] += PARK;
+  if (mode === 'car' && park) for (let k = 0; k < T.length; k++) if (T[k] < Infinity) T[k] += PARK;
   return { box: [x0, y0, x0 + W * cell, y0 + Hh * cell], W, H: Hh, cell, t: T, label: L };
 }
 
@@ -431,7 +433,7 @@ function raster(res, { mode, maxT, reverse, near }) {
 let last = null;
 async function reach(q, post) {
   await ready;
-  const { mode, maxT = 2700, reverse = false } = q;
+  const { mode, maxT = 2700, reverse = false } = q, park = mode === 'car' && !q.siren && q.park !== false;
   siren = !!q.siren; live = !!q.live; setClosed(q.closed);
   if (q.flow !== undefined) setFlow(q.flow);
   hRel.fill(NaN);   // speeds follow this request's hour and flow
@@ -441,7 +443,8 @@ async function reach(q, post) {
   const ox = sources[0].x, oy = sources[0].y;
   // fetch the tiles the search will need first, in parallel
   post({ stage: 'ruas' });
-  const fineR = mode === 'car' ? 6500 : Math.min(9000, maxT * 1.45 + 400);
+  const many = sources.length > 3;   // e.g. every fire station: full streets only around each, main roads between
+  const fineR = mode === 'car' ? (many ? 3000 : 6500) : Math.min(many ? 2500 : 9000, maxT * 1.45 + 400);
   const pre = [];
   for (const s of sources) for (const t of tilesAround(s.x, s.y, mode === 'car' ? fineR : fineR)) pre.push(loadFine(t));
   if (mode === 'car') for (const m of IDX.major) pre.push(loadMajor(m));
@@ -452,7 +455,7 @@ async function reach(q, post) {
   if (!seeds.length) return { error: 'sem ruas perto deste ponto' };
   const near = (x, y) => sources.some((s) => Math.hypot(x - s.x, y - s.y) < fineR - 1500);
   let res, rap = null, stopSeeds = [];
-  if (mode === 'car') res = await dijkstra(seeds, { mode, maxT: maxT - PARK, reverse, ensure: ensureCar(ox, oy, fineR) });
+  if (mode === 'car') res = await dijkstra(seeds, { mode, maxT: park ? maxT - PARK : maxT, reverse, ensure: ensureCar(sources, fineR) });
   else if (mode === 'walk') res = await dijkstra(seeds, { mode, maxT, reverse, ensure: ensureWalk });
   else {
     const P = await ptReady();
@@ -476,9 +479,9 @@ async function reach(q, post) {
   }
   await waterReady;
   post({ stage: 'mapa' });
-  const grid = raster(res, { mode, maxT: mode === 'car' ? maxT - PARK : maxT, reverse, near });
+  const grid = raster(res, { mode, maxT: park ? maxT - PARK : maxT, reverse, near, park, fixed: q.box ? { box: q.box, res: q.res } : null });
   if (!grid) return { error: 'nada ao alcance' };
-  last = { q, mode, res, rap, seeds, sources, reverse };
+  last = { q, mode, res, rap, seeds, sources, reverse, park };
   let reachedStops = 0; if (rap) for (let s = 0; s < rap.P.S; s++) if (rap.best[s] < q.sec + maxT && rap.bestK[s] > 0) reachedStops++;
   return { ...grid, stats: { nodes: res.settled.length, edges: H, stops: reachedStops, live: live && !!flow?.size } };
 }
@@ -508,9 +511,9 @@ function explain(x, y) {
   if (mode === 'car') {
     const km = nodes.reduce((s, n, i) => (i ? s + Math.hypot(X[n] - X[nodes[i - 1]], Y[n] - Y[nodes[i - 1]]) : 0), 0) / 1000;
     legs.push({ kind: 'car', min: (res.d[best]) / 60, km, live: last.q.live && !!flow?.size });
-    legs.push({ kind: 'park', min: PARK / 60 });
+    if (last.park) legs.push({ kind: 'park', min: PARK / 60 });
     line.push({ kind: 'car', pts: pts(nodes) });
-    return { total: (res.d[best] + PARK + tail) / 60, legs, line, source: last.seeds[seed]?.[2] - 1 };
+    return { total: (res.d[best] + (last.park ? PARK : 0) + tail) / 60, legs, line, source: last.seeds[seed]?.[2] - 1 };
   }
   if (mode === 'walk' || !rap || seed < last.seeds.length) {
     const km = nodes.reduce((s, n, i) => (i ? s + Math.hypot(X[n] - X[nodes[i - 1]], Y[n] - Y[nodes[i - 1]]) : 0), 0) / 1000;

@@ -9,6 +9,7 @@ import { overlayUniforms } from '../materials.js';
 import { claimTap } from '../pick.js';
 import { getFlow } from '../live/flow.js';
 import { buildRibbons, drape, ribbonMaterial } from '../live/ribbons.js';
+import { call } from './client.js';
 
 const MODES = {
   walk: { label: 'A pé', icon: '<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2.2-6.5L10 11l1.5-4 3.5 3 3 1M9 11.5l-2 3.5M12.2 14.5L15 21"/>' },
@@ -24,14 +25,6 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const mins = (m) => (m < 1 ? '<1' : String(Math.round(m)));
 
 export function initReach({ scene, camera, canvas, ground, hud, mobile, invalidate = () => {} }) {
-  const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-  const pending = new Map(); let seq = 0;
-  worker.onmessage = (e) => {
-    const m = e.data, p = pending.get(m.id); if (!p) return;
-    if (m.type === 'progress') { p.progress?.(m.stage); return; }
-    pending.delete(m.id); m.type === 'error' ? p.reject(new Error(m.error)) : p.resolve(m);
-  };
-  const call = (msg, progress) => new Promise((resolve, reject) => { const id = ++seq; pending.set(id, { resolve, reject, progress }); worker.postMessage({ ...msg, id }); });
 
   let on = false, mode = load('mode', 'transit'), maxMin = +load('max', 45), origin = null, picking = false, grid = null, ov = null;
   let handle = null;   // the dock entry (registered below; set() may run during registration)
