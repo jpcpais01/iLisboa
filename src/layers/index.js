@@ -15,6 +15,7 @@ import { initEmergency } from '../analysis/emergency.js';
 import { createVegetation } from './veg/index.js';
 import { createAir, BANDS, bandOf } from './air.js';
 import * as THREE from 'three';
+import { createCrowds } from './crowds.js';
 
 const ICON = {
   temp: '<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 11v6"/>',
@@ -26,6 +27,7 @@ const ICON = {
   veg: '<path d="M12 21v-7"/><path d="M12 14c-4 0-7-2.6-7-6.2C5 5 7.6 3 12 3s7 2 7 4.8C19 11.4 16 14 12 14z"/><path d="M9.5 9.5L12 12l3-3.5"/>',
   ndvi: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17" opacity=".35"/><path d="M8 15c0-3.5 2-6 6-7-0.5 4-2.5 6.5-6 7z"/>',
   air: '<path d="M4 9h9a3 3 0 1 0-3-3"/><path d="M4 13h13a3 3 0 1 1-3 3"/><circle cx="19" cy="8" r="1.3"/><circle cx="7" cy="18" r="1.1"/><circle cx="20" cy="13" r=".9"/>',
+  crowd: '<circle cx="12" cy="6.5" r="2.5"/><circle cx="5.5" cy="9" r="2"/><circle cx="18.5" cy="9" r="2"/><path d="M7.5 20v-3.5a4.5 4.5 0 0 1 9 0V20"/><path d="M2.5 18.5v-2a3 3 0 0 1 4-2.8M21.5 18.5v-2a3 3 0 0 0-4-2.8"/>',
   dens: '<circle cx="8" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="12" cy="15" r="2.2"/><path d="M4 20c.6-2 2-3 4-3M20 20c-.6-2-2-3-4-3"/>',
 };
 
@@ -33,7 +35,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   const box = [-14500, -8800, 11000, 11600];   // the 36 areas and a margin, local metres
   const weather = createWeather(); weather.setGround(ground);
   const card = createCard();
-  const labels = { t: createLabels(camera, canvas, 'wx'), h: createLabels(camera, canvas, 'wx'), f: createLabels(camera, canvas, 'frg'), d: createLabels(camera, canvas, 'dens'), a: createLabels(camera, canvas, 'wx') };
+  const labels = { t: createLabels(camera, canvas, 'wx'), h: createLabels(camera, canvas, 'wx'), f: createLabels(camera, canvas, 'frg'), d: createLabels(camera, canvas, 'dens'), a: createLabels(camera, canvas, 'wx'), c: createLabels(camera, canvas, 'dens') };
   const temp = createTemperature({ weather, ground, bounds, labels: labels.t, box });
   const hum = createHumidity({ weather, ground, bounds, labels: labels.h, box });
   const wind = createWind({ weather, ground, camera, controls, canvas, mobile }); wind.attach(scene);
@@ -44,6 +46,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   airTaps({ air, canvas, camera, ground });
 
   const places = createPlaces({ camera, canvas, ground, curve, bounds, mobile, invalidate });
+  const crowds = createCrowds({ ground, camera, canvas, labels: labels.c, card, hud, mobile });
 
   const h = {};
   const reg = (id, label, group, icon, l, extra = {}) => { h[id] = registerLayer({ id, label, group, icon, set: (v) => { l.set(v); invalidate(); }, status: l.status, legend: l.legend, ...extra }); };
@@ -58,6 +61,8 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   reg('ndvi', 'Vigor (NDVI)', 'analysis', ICON.ndvi, veg.ndvi, { exclusive: 'map', about: veg.ndvi.about, ask: veg.ndvi.ask });
   reg('densidade', 'Densidade', 'city', ICON.dens, regions.densidade, { exclusive: 'map', about: 'Population density per parish (INE Census 2021) as a colour map with values' });
   const emg = initEmergency({ scene, ground, camera, canvas, bounds, mobile, card, invalidate });   // Análise: Emergência
+  reg('pessoas', 'Pessoas', 'analysis', ICON.crowd, crowds, { exclusive: 'map', ask: crowds.ask,
+    about: 'Estimated people present per 156 m block now or at the slider hour (a model: census residents + building floor area by use + shops, bars, stations, sights; hourly rhythms learned from Vodafone phone counts published by Lisbon council; ±11 % per freguesia). Tap a block for its breakdown and typical day.' });
   weather.on(() => { for (const k in h) h[k].refresh(); });
 
   // the sky's clouds follow the real cloud cover: now when the clock is live, the forecast hour when the slider is moved
@@ -92,6 +97,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
       }
       if (temp.tick()) h.temperatura.refresh();
       if (hum.tick()) h.humidade.refresh();
+      if (crowds.tick(now)) h.pessoas.refresh();
       if (air.tick()) { h.ar.refresh(); invalidate(); }
       wind.update(dt); rain.update(dt); regions.update(); places.update(now); emg.update(); veg.update();
       for (const l of Object.values(labels)) l.update();
@@ -114,10 +120,10 @@ function createCard() {
   let onClose = null;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   return {
-    show({ title, sub, rows, src, onClose: oc }) {
+    show({ title, sub, rows, src, html = '', onClose: oc }) {   // html: trusted markup from the layer itself (a chart)
       onClose = oc;
       el.innerHTML = `<button type="button" class="x" aria-label="Fechar">×</button><b class="ti">${esc(title)}</b><small>${esc(sub || '')}</small>`
-        + `<dl>${rows.map(([k, v]) => `<div${k ? '' : ' class="note"'}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><em>${esc(src || '')}</em>`;
+        + html + `<dl>${rows.map(([k, v]) => `<div${k ? '' : ' class="note"'}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><em>${esc(src || '')}</em>`;
       el.hidden = false;
       el.querySelector('.x').onclick = () => { el.hidden = true; onClose?.(); };
     },

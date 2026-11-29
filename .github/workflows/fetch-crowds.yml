@@ -1,11 +1,9 @@
 name: fetch-crowds
 # Ground truth for the crowd layer: Vodafone device counts per 200 m cell (CML / World Data League 2023) → data/crowds.
 # The sandbox can't reach the host.
+# Both sources were dead on 2026-11-29 (WDL bucket 403; Turismo de Portugal hub downloads 400), so manual only.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [pipeline/crowds/fetch.py, pipeline/crowds/fetch_al.py, .github/workflows/fetch-crowds.yml]
 concurrency: fetch-crowds
 permissions:
   contents: write

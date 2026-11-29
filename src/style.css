@@ -758,3 +758,8 @@ body.driving .measure, body.driving .measure-layer { display: none !important; }
 }
 .veg-legend .lens button { min-width: 0; }
 @media (max-width: 600px) { .veg-legend .lens button { font-size: 9.5px; padding: 5px 0; letter-spacing: -0.2px; } }
+/* Pessoas card: the block's typical day (src/layers/crowds.js) */
+.map-card .cr-spark { display: block; width: 100%; height: 44px; margin: 2px 0 0; }
+.map-card .cr-spark path { fill: rgba(238, 106, 58, 0.22); stroke: #d4503a; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.map-card .cr-spark line { stroke: var(--ink, #222); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+.map-card .cr-ax { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted); margin: 0 0 6px; }
