@@ -3,7 +3,7 @@
 // while busy (the wind and the rain move).
 import './overlay.js';
 import { overlayUniforms } from '../materials.js';
-import { registerLayer, geo } from './registry.js';
+import { registerLayer, getLayer, geo } from './registry.js';
 import { createWeather } from './weather.js';
 import { createLabels } from './labels.js';
 import { createTemperature, createHumidity } from './temperature.js';
@@ -13,6 +13,8 @@ import { createRegions } from './freguesias.js';
 import { createPlaces } from './places.js';
 import { initEmergency } from '../analysis/emergency.js';
 import { createVegetation } from './veg/index.js';
+import { createAir, BANDS, bandOf } from './air.js';
+import * as THREE from 'three';
 
 const ICON = {
   temp: '<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 11v6"/>',
@@ -23,6 +25,7 @@ const ICON = {
   names: '<path d="M12 3v18"/><path d="M5 5.5h11l2.5 2.5L16 10.5H5z"/><path d="M19 12.5H8L5.5 15 8 17.5h11z"/>',
   veg: '<path d="M12 21v-7"/><path d="M12 14c-4 0-7-2.6-7-6.2C5 5 7.6 3 12 3s7 2 7 4.8C19 11.4 16 14 12 14z"/><path d="M9.5 9.5L12 12l3-3.5"/>',
   ndvi: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17" opacity=".35"/><path d="M8 15c0-3.5 2-6 6-7-0.5 4-2.5 6.5-6 7z"/>',
+  air: '<path d="M4 9h9a3 3 0 1 0-3-3"/><path d="M4 13h13a3 3 0 1 1-3 3"/><circle cx="19" cy="8" r="1.3"/><circle cx="7" cy="18" r="1.1"/><circle cx="20" cy="13" r=".9"/>',
   dens: '<circle cx="8" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="12" cy="15" r="2.2"/><path d="M4 20c.6-2 2-3 4-3M20 20c-.6-2-2-3-4-3"/>',
 };
 
@@ -30,13 +33,15 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   const box = [-14500, -8800, 11000, 11600];   // the 36 areas and a margin, local metres
   const weather = createWeather(); weather.setGround(ground);
   const card = createCard();
-  const labels = { t: createLabels(camera, canvas, 'wx'), h: createLabels(camera, canvas, 'wx'), f: createLabels(camera, canvas, 'frg'), d: createLabels(camera, canvas, 'dens') };
+  const labels = { t: createLabels(camera, canvas, 'wx'), h: createLabels(camera, canvas, 'wx'), f: createLabels(camera, canvas, 'frg'), d: createLabels(camera, canvas, 'dens'), a: createLabels(camera, canvas, 'wx') };
   const temp = createTemperature({ weather, ground, bounds, labels: labels.t, box });
   const hum = createHumidity({ weather, ground, bounds, labels: labels.h, box });
   const wind = createWind({ weather, ground, camera, controls, canvas, mobile }); wind.attach(scene);
   const rain = createRain({ ground, camera, controls, canvas, box, mobile }); rain.attach(scene);
   const regions = createRegions({ ground, camera, controls, canvas, labelsF: labels.f, labelsD: labels.d, box, mobile, card }); regions.attach(scene);
   const veg = createVegetation({ scene, camera, controls, canvas, ground, mobile, card }); window.__veg = veg.debug;
+  const air = createAir({ ground, bounds, labels: labels.a, card, hud, mobile, box: [-15000, -8500, 13500, 13300], onChange: () => { h.ar?.refresh(); invalidate(); } });
+  airTaps({ air, canvas, camera, ground });
 
   const places = createPlaces({ camera, canvas, ground, curve, bounds, mobile, invalidate });
 
@@ -46,6 +51,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   reg('humidade', 'Humidade', 'weather', ICON.hum, hum, { exclusive: 'map', about: 'Relative humidity across the city as a colour map (Open-Meteo model grid)' });
   reg('vento', 'Vento', 'weather', ICON.wind, wind, { about: 'Wind as animated streaks over the city, speed and direction (Open-Meteo)' });
   reg('chuva', 'Chuva', 'weather', ICON.rain, rain, { exclusive: 'map', about: 'Rain: precipitation radar/forecast over the city, with falling rain where it rains' });
+  reg('ar', 'Ar', 'weather', ICON.air, air, { exclusive: 'map', about: 'Live air quality (NO2, PM2.5, PM10, O3 and the European AQI) down to street level: CAMS Europe model (Copernicus) fitted hour by hour to the measured QualAr/APA stations, plus a traffic plume from every street of the road graph. Stations are measured, the rest estimated. Tap the map for the estimate at a spot.', ask: [airTool(air, ground)] });
   reg('nomes', 'Nomes', 'city', ICON.names, places);
   reg('freguesias', 'Freguesias', 'city', ICON.frg, regions.freguesias, { about: 'Parish (freguesia) and municipality borders with their names' });
   reg('vegetacao', 'Vegetação', 'analysis', ICON.veg, veg.vegetacao, { exclusive: 'map', about: veg.vegetacao.about, ask: veg.vegetacao.ask });
@@ -86,6 +92,7 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
       }
       if (temp.tick()) h.temperatura.refresh();
       if (hum.tick()) h.humidade.refresh();
+      if (air.tick()) { h.ar.refresh(); invalidate(); }
       wind.update(dt); rain.update(dt); regions.update(); places.update(now); emg.update(); veg.update();
       for (const l of Object.values(labels)) l.update();
       if (now - st > 3000) { st = now; h.chuva.refresh(); h.vento.refresh(); }
@@ -147,6 +154,71 @@ function fieldTool(weather, ground, box) {
         field, find, unit, samples: pts.length, range: [r1(Math.min(...pts.map((p) => p.v))), r1(Math.max(...pts.map((p) => p.v)))],
         spots: top.map((p) => { const [la, lo] = geo.toLatLon(p.x, p.y); return { lat: la, lon: lo, value: r1(p.v), elevation_m: Math.round(p.z) }; }),
         stations_used: (weather.stations || []).length, source: 'Open-Meteo model lattice + IPMA stations (measured), interpolated; a model estimate between stations',
+      };
+    },
+  };
+}
+
+// Ar: a tap on the map (not on a vehicle, landmark, label or freguesia) gives the air estimate at that spot
+function airTaps({ air, canvas, camera, ground }) {
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const liveCard = () => document.querySelector('.live-card:not([hidden])')?.innerHTML || '';
+  let down = null;
+  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now(), card: liveCard() }; });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!air.on || getLayer('freguesias')?.on || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || performance.now() - down.t > 400) return;
+    const cx = e.clientX, cy = e.clientY, before = down.card;
+    setTimeout(() => {
+      if (window.__tapClaimed?.() || window.__chase?.active || window.__drive?.active) return;
+      const now = liveCard(); if (now && now !== before) return;
+      const r = canvas.getBoundingClientRect();
+      ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const o = ray.ray.origin, d = ray.ray.direction;
+      if (d.y > -1e-3) return;
+      let hgt = 0, t = 0;
+      for (let it = 0; it < 4; it++) { t = (hgt - o.y) / d.y; hgt = Math.max(0, ground.at(o.x + d.x * t, -(o.z + d.z * t))); }
+      air.tap(o.x + d.x * t, -(o.z + d.z * t));
+    }, 0);
+  });
+}
+
+// "ask the map": where the air is worst / cleanest, and what the stations measure
+function airTool(air, ground) {
+  return {
+    name: 'air_quality', label: ['a medir a qualidade do ar', 'measuring air quality'],
+    description: 'Air quality RIGHT NOW (or at the time-slider hour) across the 3D map, from the same field the Ar layer draws: CAMS Europe model fitted to the measured QualAr (APA) stations, plus a traffic plume from every street. pollutant: index (European AQI band, worst of the four), no2, pm25, pm10 or o3 (µg/m³). find: highest or lowest (sampled every 300 m over land), optionally only near lat/lon. Also returns every station\'s latest measured readings.',
+    input_schema: { type: 'object', properties: {
+      pollutant: { type: 'string', enum: ['index', 'no2', 'pm25', 'pm10', 'o3'] }, find: { type: 'string', enum: ['highest', 'lowest'] },
+      lat: { type: 'number' }, lon: { type: 'number' }, radius_m: { type: 'integer', description: 'Only within this distance of lat/lon (default 2000 when lat/lon given, else whole map)' },
+    }, required: ['pollutant'] },
+    async run({ pollutant = 'index', find = 'highest', lat, lon, radius_m = 2000 }) {
+      await Promise.race([air.load(), new Promise((r) => setTimeout(r, 15000))]);
+      if (!air.ready()) return { error: 'Air-quality data not loaded yet (CAMS model or road field missing).' };
+      const s = air.when(), ps = pollutant === 'index' ? air.KEYS : [pollutant];
+      const F = Object.fromEntries(ps.map((p) => [p, air.fit(p, s)]));
+      const val = (x, y) => (pollutant === 'index' ? Math.max(...ps.map((p) => bandOf(p, air.value(F[p], x, y)))) : air.value(F[pollutant], x, y));
+      const c = isFinite(lat) && isFinite(lon) ? geo.toLocal(lat, lon) : null, R = Math.max(300, Math.min(15000, radius_m));
+      const pts = [], step = c && R < 3000 ? 100 : 300;
+      for (let x = -15000; x <= 13500; x += step) for (let y = -8500; y <= 13300; y += step) {
+        if (c && Math.hypot(x - c[0], y - c[1]) > R) continue;
+        if (!(ground.at(x, y) > 1)) continue;
+        pts.push({ x, y, v: val(x, y) });
+      }
+      if (!pts.length) return { error: 'No land points in that area.' };
+      pts.sort((a, b) => (find === 'lowest' ? a.v - b.v : b.v - a.v));
+      const top = [], gap = c ? Math.min(600, R / 3) : 1500;
+      for (const p of pts) { if (top.every((q) => Math.hypot(q.x - p.x, q.y - p.y) > gap)) top.push(p); if (top.length >= 6) break; }
+      const show = (v) => (pollutant === 'index' ? BANDS[Math.floor(v)] : Math.round(v));
+      const stations = (air.data?.stations || []).map((st) => {
+        const r = {}; for (const p of air.KEYS) { const q = air.reading(st, p, s); if (q) r[p] = { ugm3: q[1], at: new Date(q[0] * 1000).toISOString() }; }
+        return { name: st.name, type: st.type, lat: st.lat, lon: st.lon, readings: r };
+      }).filter((q) => Object.keys(q.readings).length);
+      return {
+        pollutant, find, unit: pollutant === 'index' ? 'EEA index band' : 'µg/m³', at: new Date(s * 1000).toISOString(), samples: pts.length,
+        spots: top.map((p) => { const [la, lo] = geo.toLatLon(p.x, p.y); return { lat: la, lon: lo, value: show(p.v), near_busy_road: air.roadAt(p.x, p.y) > 0.3 }; }),
+        stations_measured: stations,
+        source: 'CAMS Europe (Copernicus, via Open-Meteo) fitted to QualAr/APA hourly station measurements + street traffic plume model; estimate between stations',
       };
     },
   };

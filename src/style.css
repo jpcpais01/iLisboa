@@ -457,6 +457,18 @@ body.driving .maplabels, body.driving .map-card { display: none !important; }
   .wx-legend small { display: none; }
   .maplabel.wx-st b { font-size: 13px; }
 }
+/* ─── Ar: air quality legend (pollutant chips + EEA bands) and station pins (src/layers/air.js) ─── */
+.air-legend .chips { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 2px; }
+.air-legend .chips button { pointer-events: auto; border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px;
+  padding: 2px 7px; font: 600 10.5px/1.3 system-ui, sans-serif; cursor: pointer; }
+.air-legend .chips button.on { background: var(--azul, #1b4c9c); border-color: var(--azul, #1b4c9c); color: #fff; }
+.air-legend .bands { display: flex; height: 7px; border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.air-legend .bands span { flex: 1; }
+.maplabel.air-st b { display: flex; align-items: center; gap: 4px; }
+.maplabel.air-st b i { width: 8px; height: 8px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18); }
+.maplabel.air-st.stale { opacity: 0.62 !important; }
+.maplabel.air-st.stale b { color: var(--muted); }
+@media (max-width: 600px) { .air-legend .chips button { padding: 2px 5px; font-size: 10px; } }
 /* ─── station card: next arrivals at a bus stop or Metro station (src/stations) ─── */
 .st-card {
   position: fixed; z-index: 5; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px);
