@@ -16,6 +16,7 @@ import { createVegetation } from './veg/index.js';
 import { createAir, BANDS, bandOf } from './air.js';
 import * as THREE from 'three';
 import { createCrowds } from './crowds.js';
+import { createSatellite } from './satellite.js';
 
 const ICON = {
   temp: '<path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 11v6"/>',
@@ -28,6 +29,8 @@ const ICON = {
   ndvi: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17" opacity=".35"/><path d="M8 15c0-3.5 2-6 6-7-0.5 4-2.5 6.5-6 7z"/>',
   air: '<path d="M4 9h9a3 3 0 1 0-3-3"/><path d="M4 13h13a3 3 0 1 1-3 3"/><circle cx="19" cy="8" r="1.3"/><circle cx="7" cy="18" r="1.1"/><circle cx="20" cy="13" r=".9"/>',
   crowd: '<circle cx="12" cy="6.5" r="2.5"/><circle cx="5.5" cy="9" r="2"/><circle cx="18.5" cy="9" r="2"/><path d="M7.5 20v-3.5a4.5 4.5 0 0 1 9 0V20"/><path d="M2.5 18.5v-2a3 3 0 0 1 4-2.8M21.5 18.5v-2a3 3 0 0 0-4-2.8"/>',
+  change: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7"/><path d="M20 4v4.7h-4.7"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.3"/><path d="M4 20v-4.7h4.7"/>',
+  heat: '<path d="M12 3c1 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-2.4 1.2-3.8 2.3-5 .3 1.6 1 2.6 2.2 3.1C11.6 8.6 11.3 5.6 12 3z"/>',
   dens: '<circle cx="8" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><circle cx="12" cy="15" r="2.2"/><path d="M4 20c.6-2 2-3 4-3M20 20c-.6-2-2-3-4-3"/>',
 };
 
@@ -63,6 +66,11 @@ export function initLayers({ scene, camera, controls, canvas, ground, bounds, mo
   const emg = initEmergency({ scene, ground, camera, canvas, bounds, mobile, card, invalidate });   // Análise: Emergência
   reg('pessoas', 'Pessoas', 'analysis', ICON.crowd, crowds, { exclusive: 'map', ask: crowds.ask,
     about: 'Estimated people present per 156 m block now or at the slider hour (a model: census residents + building floor area by use + shops, bars, stations, sights; hourly rhythms learned from Vodafone phone counts published by Lisbon council; ±11 % per freguesia). Tap a block for its breakdown and typical day.' });
+  const sat = createSatellite({ ground, camera, canvas, card });
+  reg('mudanca', 'Mudança', 'analysis', ICON.change, sat.change, { exclusive: 'map', about: 'Change detection from Sentinel-2 yearly composites 2017–2026: new construction, cleared land, burn scars and new vegetation, each with the year it appeared; the user picks the year range', ask: sat.ask.mudanca });
+  reg('calor', 'Calor', 'analysis', ICON.heat, sat.calor, { exclusive: 'map', about: 'Urban heat islands: Landsat 8/9 summer midday land-surface temperature, as degrees above/below the city median (surface, not air temperature)', ask: sat.ask.calor });
+  sat.hooks(invalidate, () => { h.mudanca.refresh(); h.calor.refresh(); });
+  window.__sat = sat;
   weather.on(() => { for (const k in h) h[k].refresh(); });
 
   // the sky's clouds follow the real cloud cover: now when the clock is live, the forecast hour when the slider is moved

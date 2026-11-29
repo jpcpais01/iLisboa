@@ -763,3 +763,21 @@ body.driving .measure, body.driving .measure-layer { display: none !important; }
 .map-card .cr-spark path { fill: rgba(238, 106, 58, 0.22); stroke: #d4503a; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .map-card .cr-spark line { stroke: var(--ink, #222); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
 .map-card .cr-ax { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted); margin: 0 0 6px; }
+
+/* ─── Análise · satellite layers (src/layers/satellite.js): year pickers and class chips in the legend ─── */
+.dock .legend.sat-legend { min-width: 236px; max-width: 284px; gap: 6px; }
+.sat-dates { display: flex; gap: 8px; align-items: center; color: var(--ink); font-weight: 600; font-size: 11.5px; }
+.sat-dates label { display: inline-flex; align-items: center; gap: 5px; }
+.sat-dates select { font: inherit; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--glass); border: 1px solid var(--line);
+  border-radius: 8px; padding: 3px 6px; min-height: 28px; }
+.sat-cls { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.sat-cls button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 7px; border-radius: 8px; border: 1px solid var(--line);
+  background: none; color: var(--ink); font: inherit; font-size: 11px; font-weight: 600; text-align: left; cursor: pointer; }
+.sat-cls button i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.sat-cls button[aria-pressed="false"] { opacity: 0.45; }
+.sat-cls button[aria-pressed="false"] i { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.sat-legend .ends span:nth-child(2) { font-weight: 500; color: var(--muted); }
+@media (max-width: 600px) {
+  .dock .legend.wx-legend.sat-legend { min-width: 0; max-width: min(284px, calc(100vw - 24px)); }
+}
+@media (max-width: 600px) { .sat-legend .ends span:nth-child(2) { display: none; } }

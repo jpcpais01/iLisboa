@@ -8,12 +8,14 @@
 // mode 2: A is the contour scalar and black RGB means "no data" (transparent), for maps with holes (e.g. Emergência).
 // mode 3: A is a scalar that is also a mask: shown where A < uOvCut (A = 1 hides), with contours — the travel-time map
 // (src/reach) reveals itself by raising uOvCut from 0 to 1.
+// mode 4 (createIndexOverlay): a one-byte index raster looked up in a 256-entry RGBA palette (colour + weight), so a layer
+// can re-colour or filter the whole map (a year range, a class) by rewriting 1 KB instead of the raster (Mudança, Calor).
 import * as THREE from 'three';
 import { overlayUniforms as U } from '../materials.js';
 
 THREE.ShaderChunk.fog_pars_fragment += /* glsl */`
 #ifdef USE_FOG
-uniform sampler2D uOv; uniform vec4 uOvBox; uniform float uOvK, uOvLev, uOvMode, uOvLift, uOvCut;
+uniform sampler2D uOv, uOvPal; uniform vec4 uOvBox; uniform float uOvK, uOvLev, uOvMode, uOvLift, uOvCut;
 #endif`;
 THREE.ShaderChunk.tonemapping_fragment = /* glsl */`
 #ifdef USE_FOG
@@ -21,8 +23,9 @@ if (uOvK > 0.) {
   vec3 wp = cameraPosition + vFogRel;
   vec2 uv = (vec2(wp.x, -wp.z) - uOvBox.xy) / (uOvBox.zw - uOvBox.xy);
   vec4 o = texture2D(uOv, clamp(uv, 0., 1.));
+  if (uOvMode > 3.5) o = texture2D(uOvPal, vec2(o.r * (255. / 256.) + .5 / 256., .5));
   float inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
-  float w = (uOvMode > 2.5 ? 1. - smoothstep(uOvCut - .006, uOvCut, o.a) : uOvMode > 1.5 ? smoothstep(0., .1, max(o.r, max(o.g, o.b))) : uOvMode > .5 ? o.a : 1.) * inside * uOvK;
+  float w = (uOvMode > 3.5 ? o.a : uOvMode > 2.5 ? 1. - smoothstep(uOvCut - .006, uOvCut, o.a) : uOvMode > 1.5 ? smoothstep(0., .1, max(o.r, max(o.g, o.b))) : uOvMode > .5 ? o.a : 1.) * inside * uOvK;
   float L = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722));
   // colourise: the overlay's hue and saturation at the city's own brightness, so light and shade survive
   // (a lit wall stays brighter than a shaded one); a floor that rises after dusk keeps the map readable at night
@@ -60,5 +63,28 @@ export function createOverlay(box, W, H) {
     idle: () => owner === null,
     upload() { tex.needsUpdate = true; },
     dispose() { if (owner && U.uOv.value === tex) return; tex.dispose(); },
+  };
+}
+
+// An index raster (one byte per cell, row 0 = SOUTH like createOverlay) coloured through a palette: pal is 256×RGBA bytes,
+// entry 0 is usually transparent (no data). nearest: true keeps class rasters crisp (no blending between class codes).
+export function createIndexOverlay(box, W, H, { nearest = false } = {}) {
+  const data = new Uint8Array(W * H);
+  const tex = new THREE.DataTexture(data, W, H, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.colorSpace = THREE.NoColorSpace; tex.unpackAlignment = 1;
+  tex.magFilter = tex.minFilter = nearest ? THREE.NearestFilter : THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.generateMipmaps = false;
+  const pal = new Uint8Array(256 * 4);
+  const ptex = new THREE.DataTexture(pal, 256, 1, THREE.RGBAFormat);
+  ptex.colorSpace = THREE.SRGBColorSpace; ptex.magFilter = ptex.minFilter = THREE.NearestFilter; ptex.generateMipmaps = false;
+  return {
+    W, H, data, pal, box,
+    show(who, { k = 0.8 } = {}) {
+      owner = who; U.uOvBox.value.set(...box); U.uOv.value = tex; U.uOvPal.value = ptex; U.uOvK.value = k; U.uOvLev.value = 0; U.uOvMode.value = 4;
+    },
+    hide(who) { if (owner !== who) return; owner = null; U.uOvK.value = 0; },
+    owns: (who) => owner === who,
+    upload() { tex.needsUpdate = true; },
+    uploadPalette() { ptex.needsUpdate = true; },
   };
 }

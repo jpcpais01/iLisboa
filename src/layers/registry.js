@@ -1,5 +1,5 @@
 // Layer registry: every toggleable layer (live, weather, city) registers here; the dock (src/ui/dock.js) renders it.
-// registerLayer({ id, label, group: 'live' | 'weather' | 'city', icon, set(on), on?, status?, legend?, exclusive? })
+// registerLayer({ id, label, group: 'live' | 'weather' | 'city' | 'analysis', icon, set(on), on?, status?, legend?, exclusive? })
 //   icon: inner markup of a 24×24 stroke SVG; status(): short line under the label; legend: HTMLElement or html string shown while on;
 //   exclusive: layers sharing this key switch each other off (e.g. the weather maps).
 // Returns { id, setOn(v), refresh() }. On/off state persists in localStorage and ?layers=a,b (?live=… still works).

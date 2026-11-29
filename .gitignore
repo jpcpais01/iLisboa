@@ -4,3 +4,4 @@ data/cache
 .vercel
 *.log
 data/detail/city
+__pycache__/
