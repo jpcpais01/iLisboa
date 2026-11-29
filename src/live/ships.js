@@ -336,6 +336,8 @@ export function createShips(ctx) {
     const live = [...vessels.values()].filter((v) => v.ais);
     for (const v of vessels.values()) {
       if (v.src === 'horário') v.hidden = live.some((a) => a.kind === 'ferry' && Math.hypot(a.x - v.x, a.y - v.y) < 500);
+      // a real yacht (AIS) in a marina takes the place of the illustrative ones on and around its berth
+      else if (v.id.startsWith('m:')) v.hidden = live.some((a) => Math.abs(a.x - v.x) < 25 && Math.abs(a.y - v.y) < 25 && Math.hypot(a.x - v.x, a.y - v.y) < Math.max(8, (a.L + v.L) * 0.45));
     }
   }
 

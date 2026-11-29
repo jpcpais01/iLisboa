@@ -2,7 +2,35 @@ import * as THREE from 'three';
 
 export const cityUniforms = { uNight: { value: 0 }, uBounce: { value: new THREE.Color(0, 0, 0) } };   // uBounce: sunlight bounced off the city (main.js setTime)
 // map overlay (src/layers/overlay.js): one texture draped over ground, walls and roofs alike (temperature, rain, freguesias)
-export const overlayUniforms = { uOv: { value: null }, uOvPal: { value: null }, uOvBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uOvK: { value: 0 }, uOvLev: { value: 0 }, uOvMode: { value: 0 }, uOvLift: { value: 0 }, uOvCut: { value: 1 } };
+export const overlayUniforms = { uOv: { value: null }, uOvPal: { value: null }, uOvBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uOvK: { value: 0 }, uOvLev: { value: 0 }, uOvMode: { value: 0 }, uOvLift: { value: 0 }, uOvCut: { value: 1 }, uOvH: { value: null }, uOvHk: { value: 0 }, uOvPaint: { value: 0 } };
+
+// seismic scenario (src/layers/seismic): each building coloured by its expected damage. The intensity field rides the
+// overlay texture (alpha = (I − 0.5) / 11); the building's type comes from its genome era (or its style variant when it
+// has none), its storeys from wall height / storey height. Same formulas as src/layers/seismic/model.js: keep in step.
+export const seismicUniforms = { uSeis: { value: 0 }, uSeisShift: { value: 0 } };
+const SEISMIC_GLSL = /* glsl */`
+#ifdef USE_FOG
+if (uSeis > .5 && uOvK > 0.) {
+  vec2 suv = (vec2(vWP.x, -vWP.z) - uOvBox.xy) / (uOvBox.zw - uOvBox.xy);
+  float sI = texture2D(uOv, clamp(suv, 0., 1.)).a * 11. + .5 + uSeisShift;
+  // walls carry the storey height; roofs only the wall height, so they take the builder's default storey height per style
+  float sFh = vInfo.y > .1 ? vInfo.y : variant < .5 ? 3.4 : variant > 2.5 && variant < 3.5 ? 3.3 : variant > 7.5 ? 2.9 : variant > 3.5 && variant < 4.5 ? 4.4 : 3.;
+  float sH = vInfo.x, sN = max(1., floor(sH / max(sFh, 2.6) + .5));
+  float ty = era;   // 1 vernacular … 7 contemporary (genome), 8 church, 9 palace
+  if (era < .5) ty = variant < .5 ? 2. : variant < 1.5 ? 1. : variant < 2.5 ? 3. : variant < 3.5 ? (sH > 40. ? 7. : 6.) : variant < 4.5 ? 9. : variant < 5.5 ? 8.
+    : variant > 7.5 ? (ms < .6 ? 5. : ms < .8 ? 4. : 6.) : 5.;
+  float sV = ty < 1.5 ? .86 : ty < 2.5 ? .76 : ty < 3.5 ? .84 : ty < 4.5 ? .62 : ty < 5.5 ? .52 : ty < 6.5 ? .44 : ty < 7.5 ? .36 : ty < 8.5 ? .90 : .80;
+  bool mas = ty < 4.5 || ty > 7.5;
+  sV += mas ? (sN <= 2. ? -.04 : sN <= 5. ? .04 : .08) : ty < 5.5 ? (sN <= 3. ? -.02 : sN <= 7. ? .02 : .06) : (sN <= 3. ? -.02 : sN <= 7. ? 0. : .04);
+  float mu = 2.5 * (1. + tanh((sI + 6.25 * sV - 13.1) / 2.3));
+  vec3 c0 = vec3(.247, .608, .353), c1 = vec3(.651, .788, .294), c2 = vec3(.949, .816, .231), c3 = vec3(.949, .549, .157), c4 = vec3(.843, .188, .122), c5 = vec3(.498, 0., 0.);
+  vec3 dc = mu < 1. ? mix(c0, c1, mu) : mu < 2. ? mix(c1, c2, mu - 1.) : mu < 3. ? mix(c2, c3, mu - 2.) : mu < 4. ? mix(c3, c4, mu - 3.) : mix(c4, c5, min(mu - 4., 1.));
+  dc = pow(dc, vec3(2.2));
+  float sL = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, dc / max(dot(dc, vec3(.2126, .7152, .0722)), .04) * (sL * .92 + .02 + uOvLift), .88);
+}
+#endif
+`;
 
 // Buildings: one material for walls, roofs, trims and monuments. Everything a façade shows
 // (bays, frames, shutters, balconies, shopfronts, azulejos, roof tiles, dormers, ashlar) is
@@ -33,14 +61,14 @@ float rect(vec2 lo, vec2 hi, vec2 p, float aa) { return box1(lo.x, hi.x, p.x, aa
 export function buildingMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
   m.onBeforeCompile = (s) => {
-    s.uniforms.uNight = cityUniforms.uNight; Object.assign(s.uniforms, overlayUniforms);
+    s.uniforms.uNight = cityUniforms.uNight; Object.assign(s.uniforms, overlayUniforms, seismicUniforms);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 surf; attribute vec4 aInfo; attribute vec4 aStyle; attribute vec4 aGene;\nvarying vec2 vSurf; varying vec4 vInfo; varying vec4 vStyle; varying vec3 vWP; varying vec4 vGene;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vSurf = (surf - .5) * 512.; vInfo = aInfo * vec4(128., 8., 128., 8.); vStyle = aStyle * vec4(8., 8., 1., 6.); vGene = aGene;
 vWP = (modelMatrix * vec4(transformed, 1.)).xyz;`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + BUILDING_GLSL)
+      .replace('#include <common>', '#include <common>\nuniform float uSeis, uSeisShift;\n' + BUILDING_GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
 float kind = floor(vStyle.x + .5), variant = floor(vStyle.y + .5), bw = max(vStyle.w, .5);
 float seed = floor(vStyle.z * 4096. + .5) / 4096.;   // snap: perspective interpolation wobbles a constant in the last bits, and the hashes amplify that into speckle up close
@@ -417,9 +445,10 @@ if (kind < .5) {                                  // plain trims, chimneys
 diffuseColor.rgb = col;
 `)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(rough, .12, glassAmt);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1., .72, .4) * glow * uNight * 1.6 + diffuseColor.rgb * vec3(1., .8, .55) * flood * uNight * .55;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1., .72, .4) * glow * uNight * 1.6 + diffuseColor.rgb * vec3(1., .8, .55) * flood * uNight * .55;')
+      .replace('#include <tonemapping_fragment>', '#include <tonemapping_fragment>\n' + SEISMIC_GLSL);
   };
-  m.customProgramCacheKey = () => 'ilisboa-buildings-v15';
+  m.customProgramCacheKey = () => 'ilisboa-buildings-v15s';
   return m;
 }
 
