@@ -24,10 +24,6 @@ html, body {
 }
 .sun svg { width: 18px; height: 18px; flex: none; fill: none; stroke: #c98a2b; stroke-width: 1.8; stroke-linecap: round; }
 .sun svg circle { fill: #f0b54a; stroke: none; }
-#attrib {
-  position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); max-width: calc(50vw - 250px); text-align: right;
-  font-size: 10.5px; color: var(--muted); opacity: 0.8; pointer-events: none;
-}
 #loading {
   position: fixed; inset: 0; display: grid; place-content: center; gap: 10px; justify-items: center;
   color: var(--muted); transition: opacity 0.6s ease; pointer-events: none;
@@ -43,16 +39,8 @@ html, body {
   position: fixed; left: 16px; bottom: 76px; font: 11px/1.4 ui-monospace, Menlo, monospace;
   background: var(--glass); padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); white-space: pre;
 }
-@media (max-width: 600px) {
-  #attrib {
-    top: auto; right: 0; left: 0; max-width: none; text-align: center; font-size: 9.5px; padding: 0 16px;
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 50px);
-  }
-}
-#attrib { text-shadow: 0 0 6px rgba(250, 246, 238, 0.95), 0 0 2px rgba(250, 246, 238, 0.9); }
 /* after dusk the sky turns navy: light ink */
 body.night { --ink: #f1ece3; --muted: #b9b2a6; --glass: rgba(28, 32, 44, 0.66); --line: rgba(255, 255, 255, 0.14); }
-body.night #attrib { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
 
 /* ─── live layers ─── */
 .live-card {
@@ -112,7 +100,6 @@ body.night #attrib { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
 
 /* ─── drive mode ─── */
 body.driving .hud, body.driving .sun, body.driving .dock, body.driving .live-card, body.driving .install { display: none !important; }
-body.driving #attrib { opacity: 0.55; }
 
 .drive-hud { position: fixed; inset: 0; pointer-events: none; z-index: 4; color: #fff; }
 .drive-hud[hidden], .drive-pads[hidden] { display: none; }
@@ -190,7 +177,6 @@ body.driving #attrib { opacity: 0.55; }
 @media (pointer: coarse) and (orientation: portrait) {
   .drive-hud .speedo { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 50px); }
 }
-@media (pointer: coarse) { body.driving #attrib { top: auto; bottom: 2px; left: 0; right: 0; font-size: 8.5px; opacity: 0.5; text-align: center; max-width: none; } }
 .drive-hud .road {
   position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px);
   font-size: 15px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; max-width: 70vw; overflow: hidden; text-overflow: ellipsis;

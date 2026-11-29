@@ -1,0 +1,89 @@
+/* ─── bottom-right: live view readout (tap copies), data credits behind ⓘ, compass ring round the nest (src/ui/coords.js) ─── */
+.coords {
+  position: fixed; z-index: 5; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex; align-items: stretch; height: 40px; border-radius: 14px;
+  background: var(--glass); border: 1px solid var(--line); color: var(--ink);
+  backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  box-shadow: 0 2px 10px rgba(40, 30, 20, 0.08); transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.coords button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.co-i {
+  width: 32px; display: grid; place-items: center; color: var(--muted); border-right: 1px solid var(--line) !important; border-radius: 14px 0 0 14px;
+}
+.co-i svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.co-i:hover, .coords.sheet .co-i { color: var(--azul); }
+.co-read {
+  position: relative; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 0 12px 0 10px !important; border-radius: 0 14px 14px 0;
+  text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 0;
+}
+.co-read:hover { background: color-mix(in srgb, var(--glass) 60%, white 40%); }
+body.night .co-read:hover { background: rgba(60, 68, 92, 0.5); }
+.co-ll { display: flex; gap: 8px; font-size: 12.5px; line-height: 1.15; }
+.co-ll b { font-weight: 650; letter-spacing: -0.005em; }
+.co-sub { display: flex; gap: 5px; font-size: 10.5px; line-height: 1.15; color: var(--muted); font-weight: 550; }
+.co-sub i { font-style: normal; opacity: 0.5; }
+.co-alt { color: var(--azul); }
+/* copied: the numbers step aside for a tick */
+.co-ok {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; font-size: 13px; font-weight: 700; color: var(--azul);
+  opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
+}
+.co-ll, .co-sub { transition: opacity 0.18s ease; }
+.coords.flash .co-ok { opacity: 1; }
+.coords.flash .co-ll, .coords.flash .co-sub { opacity: 0; }
+
+/* credits */
+.co-sheet {
+  position: absolute; right: 0; bottom: calc(100% + 8px); width: min(340px, calc(100vw - 32px)); max-height: min(60vh, 420px); overflow-y: auto;
+  padding: 11px 14px 10px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line);
+  backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); box-shadow: 0 8px 28px rgba(40, 30, 20, 0.16);
+  animation: co-pop 0.22s cubic-bezier(.2, .8, .2, 1); transform-origin: bottom right; -webkit-user-select: text; user-select: text;
+}
+body.night .co-sheet { background: rgba(26, 31, 46, 0.9); }
+.co-sheet[hidden] { display: none; }
+.co-sheet h3 { margin: 0 0 6px; font: italic 650 17px/1.2 'Lisboa Display', Georgia, serif; color: var(--azul); }
+.co-sheet ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.co-sheet li { display: flex; flex-direction: column; font-size: 11.5px; line-height: 1.3; }
+.co-sheet small { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.co-sheet a { color: var(--ink); text-decoration: none; }
+.co-sheet a:hover { color: var(--azul); text-decoration: underline; }
+.co-sheet em { font-style: normal; font-size: 10px; color: var(--azul); font-weight: 650; }
+@keyframes co-pop { from { opacity: 0; transform: translateY(4px) scale(0.98); } }
+
+/* when the corner is busy, the readout steps back */
+body .coords.sheet { z-index: 12; }
+body:has(.alf.open) .coords, body.driving .coords { opacity: 0; transform: translateY(6px); pointer-events: none; }
+
+/* the nest sits higher, clear of the readout (desktop) and the time slider (phones) */
+.alf .alf-nest { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 68px); right: calc(max(16px, env(safe-area-inset-right)) + 8px); }
+
+/* compass: a glazed ring round the nest; the rose turns with the heading, a tap on it faces north */
+.alf-compass { position: absolute; left: 50%; top: 50%; width: 88px; height: 88px; margin: -44px 0 0 -44px; pointer-events: none; }
+.alf-compass svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.alf-compass .band {
+  fill: none; stroke: color-mix(in srgb, var(--glaze) 78%, transparent); stroke-width: 13.6;
+  filter: drop-shadow(0 2px 4px rgba(30, 40, 70, 0.18));
+}
+.alf-compass line { stroke: color-mix(in srgb, var(--azul) 45%, transparent); stroke-width: 0.9; stroke-linecap: round; }
+.alf-compass line.m { stroke: color-mix(in srgb, var(--azul) 65%, transparent); stroke-width: 1.2; }
+.alf-compass line.b { stroke: var(--azul); stroke-width: 1.8; }
+.alf-compass .needle { fill: var(--terracotta); }
+.alf-compass .n { font: italic 700 8.6px/1 'Lisboa Display', Georgia, serif; fill: var(--azul); text-anchor: middle; }
+.alf-compass .rose { transition: none; }
+.alf-compass .hit { fill: none; stroke: transparent; stroke-width: 17; pointer-events: stroke; cursor: pointer; }
+.alf-compass.north .needle { fill: color-mix(in srgb, var(--terracotta) 85%, white); }
+.alf-compass.nudge svg { animation: co-nudge 0.4s ease; }
+@keyframes co-nudge { 30% { transform: rotate(-6deg); } 65% { transform: rotate(4deg); } }
+body.night .alf-compass .band { stroke: color-mix(in srgb, #1c2234 80%, transparent); }
+body.night .alf-compass line { stroke: rgba(201, 216, 255, 0.5); }
+body.night .alf-compass line.b { stroke: var(--azul); }
+/* the nest's hover lift shouldn't wobble the ring: it moves with the nest as one piece */
+
+/* phones: the time slider spans the bottom, so the readout sits above it, left of the nest */
+@media (max-width: 600px) {
+  .coords { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 76px); right: calc(max(16px, env(safe-area-inset-right)) + 90px); height: 38px; }
+  .co-ll { font-size: 12px; gap: 6px; }
+  .co-sheet { right: -90px; }
+  body:has(.live-card:not([hidden])) .coords { opacity: 0; pointer-events: none; }
+}
+@media (max-width: 360px) { .co-sub .co-tl, .co-sub i:last-of-type { display: none; } }
