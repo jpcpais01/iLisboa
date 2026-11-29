@@ -1,3 +1,7 @@
+diag 200 0  /json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT ""
+diag 200 0  /json_indicador/pindica.jsp?op=2&varcd=0012234&Dim1=T&Dim2=1106&lang=PT ""
+diag 200 0  /json_indicador/pindicaMeta.jsp?varcd=0011609&lang=PT ""
+diag ERR fetch failed https://ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT
 scanned 0 indicators
 sale candidates none
 nSale candidates none
