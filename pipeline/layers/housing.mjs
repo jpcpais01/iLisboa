@@ -53,7 +53,7 @@ function periodsOf(m) {
   }
   return out.sort((a, b) => a.ord - b.ord);
 }
-// ─── 0. is INE's JSON API answering at all? (on 2026-11-29 it returned empty 200s to everyone for hours) ───
+// ─── 0. is INE's JSON API answering at all? (on 2026-11-29 it returned empty 200s to everyone, all day) ───
 {
   const r = await get(`${ROOT}/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT`);
   say('INE check', r.status, r.text.length, 'bytes');
