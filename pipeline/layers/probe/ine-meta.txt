@@ -1,2 +1,10 @@
-ERR fetch failed
+502 text/html 150 bytes
 https://www.ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0011609&lang=PT
+
+<html>
+<head><title>502 Bad Gateway</title></head>
+<body>
+<center><h1>502 Bad Gateway</h1></center>
+<hr><center>nginx</center>
+</body>
+</html>
