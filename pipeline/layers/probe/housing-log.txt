@@ -1,2 +1,8 @@
-INE check 200 0 bytes
+  retry 502 https://www.ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT
+  retry 502 https://www.ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT
+  retry 502 https://www.ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT
+  retry 502 https://www.ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT
+  retry 502 https://www.ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT
+  retry 502 https://www.ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT
+INE check 0 0 bytes
 INE API answers empty: keeping the current housing.json
