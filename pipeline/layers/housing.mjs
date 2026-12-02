@@ -60,27 +60,39 @@ function periodsOf(m) {
   if (!r.text.length) { say('INE API answers empty: keeping the current housing.json'); writeFileSync(`${PROBE}/housing-log.txt`, log.join('\n')); process.exit(0); }
 }
 // ─── 1. find the indicators by title ───
+// INE titles read like "Valor mediano das vendas de alojamentos familiares nos últimos 12 meses (Metodologia 2022 - €/ m²)
+// por Localização geográfica (NUTS - 2024) e Categoria do alojamento familiar; Trimestral". Variants by city, typology,
+// buyer sector or domicile, apartments only, or annual are other tables: skipped.
 const WANT = {
-  sale: /valor mediano das vendas por m.? de alojamentos familiares nos .ltimos 12 meses/i,
-  nSale: /n.mero de vendas de alojamentos familiares nos .ltimos 12 meses/i,
-  rent: /valor mediano das rendas por m.? de novos contratos de arrendamento de alojamentos familiares nos .ltimos 12 meses/i,
-  nRent: /n.mero de novos contratos de arrendamento de alojamentos familiares nos .ltimos 12 meses/i,
+  sale: /^valor mediano das vendas de alojamentos familiares nos .ltimos 12 meses .*€\/ ?m/i,
+  rent: /^valor mediano das rendas .*novos contratos de arrendamento .*(nos .ltimos 12 meses)?.*€\/ ?m/i,
+  nSale: /^(n.mero de )?vendas de alojamentos familiares nos .ltimos 12 meses .*n\.º/i,
+  nRent: /^(n.mero de )?novos contratos de arrendamento de alojamentos familiares nos .ltimos 12 meses .*n\.º/i,
 };
-// INE's catalogue (xml_indic.jsp) answers empty to scripts, so scan the block of codes where the 2022-methodology local
-// housing series live (sale 0012234 is the anchor: 2019 T4 onwards, down to freguesia) and read each one's title
+const SKIP = /cidade|apartamento|moradia|tipologia|setor institucional|domic|nacionalidade|semestral|; anual|; mensal/i;
+// INE's catalogue (xml_indic.jsp) answers empty to scripts, so the codes are found by scanning blocks of indicator codes
+// once and kept in housing-codes.json; later runs only re-read those.
+const CODES = 'pipeline/layers/housing-codes.json';
+let known = {}; try { known = JSON.parse(readFileSync(CODES, 'utf8')); } catch { /* first run */ }
 const found = [];
-for (let c = 12224; c <= 12272; c++) {
-  const code = String(c).padStart(7, '0'), m = await meta(code);
-  if (m?.IndicadorNome) found.push({ code, title: m.IndicadorNome.replace(/\s+/g, ' ').trim() });
+const scan = async (a, b) => { for (let c = a; c <= b; c++) { const code = String(c).padStart(7, '0'), m = await meta(code); if (m?.IndicadorNome) found.push({ code, title: m.IndicadorNome.replace(/\s+/g, ' ').trim() }); } };
+if (Object.keys(WANT).every((k) => known[k])) for (const code of Object.values(known)) { const m = await meta(code); if (m?.IndicadorNome) found.push({ code, title: m.IndicadorNome.replace(/\s+/g, ' ').trim() }); }
+else {
+  // the 2022-methodology sale tables sit at 0012227–0012255; rents and counts were published separately
+  await scan(12227, 12256);
+  for (const [a, b] of [[11800, 12226], [12257, 12420]]) {
+    if (Object.keys(WANT).every((k) => found.some((f) => WANT[k].test(f.title) && !SKIP.test(f.title)))) break;
+    await scan(a, b);
+  }
 }
 say('scanned', found.length, 'indicators');
-writeFileSync(`${PROBE}/housing-catalogue.txt`, found.map((h) => `${h.code} ${h.title}`).join('\n'));
-const hits = found.filter((f) => /por m.? |n.mero de (vendas|novos contratos)/i.test(f.title) && /alojamentos familiares/i.test(f.title));
+writeFileSync(`${PROBE}/housing-catalogue.txt`, found.filter((f) => /aloja|arrendamento|renda/i.test(f.title)).map((h) => `${h.code} ${h.title}`).join('\n'));
+const hits = found.filter((f) => Object.values(WANT).some((re) => re.test(f.title)));
 writeFileSync(`${PROBE}/housing-hits.txt`, hits.map((h) => `${h.code} ${h.title}`).join('\n'));
 
 const pick = {};
 for (const [key, re] of Object.entries(WANT)) {
-  const cands = hits.filter((h) => re.test(h.title) && !/tipologia|setor institucional|domic|nacionalidade|semestral|anual/i.test(h.title));
+  const cands = hits.filter((h) => re.test(h.title) && !SKIP.test(h.title));
   say(key, 'candidates', cands.map((c) => c.code).join(' ') || 'none');
   let best = null;
   for (const c of cands.slice(0, 8)) {
@@ -97,6 +109,7 @@ for (const [key, re] of Object.entries(WANT)) {
   }
   if (best) pick[key] = best;
 }
+writeFileSync(CODES, JSON.stringify(Object.fromEntries(Object.entries(pick).map(([k, p]) => [k, p.code])), null, 1));
 writeFileSync(`${PROBE}/housing-picked.txt`, Object.entries(pick).map(([k, p]) => `${k} ${p.code} ${p.m.Periodic} ${p.m.UltimoPeriodo} ${p.m.DataUltimaAtualizacao}\n  ${p.m.IndicadorNome}\n  dims: ${JSON.stringify(p.m.Dimensoes?.Descricao_Dim)}`).join('\n\n'));
 
 // ─── 2. the map's regions (freguesias.json) to match against ───
