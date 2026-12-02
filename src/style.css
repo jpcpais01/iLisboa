@@ -519,6 +519,7 @@ body.driving .maplabels, body.driving .map-card { display: none !important; }
 /* ─── Habitação: € per m² card, compare table, legend switch (src/layers/housing.js) ─── */
 .map-card:has(.hab-tiles), .map-card:has(.hab-cmp) { width: min(380px, calc(100vw - 32px)); max-width: none; }
 .hab-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 8px; }
+.hab-tiles.one { grid-template-columns: 1fr; }
 .hab-tile { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px 7px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.35); min-width: 0; }
 body.night .hab-tile { background: rgba(255, 255, 255, 0.05); }
 .hab-tile.on { border-color: color-mix(in srgb, var(--azul) 45%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--azul) 25%, transparent); }
