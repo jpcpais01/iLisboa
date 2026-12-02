@@ -2,10 +2,10 @@ sale 0012234 Trimestral 2.º Trimestre de 2026 2026-10-23
   Valor mediano das vendas de alojamentos familiares nos últimos 12 meses (Metodologia 2022 - €/ m²) por Localização geográfica (NUTS - 2024) e Categoria do alojamento familiar; Trimestral - INE, Estatísticas de preços da habitação ao nível local (Metodologia 2022)
   dims: [{"dim_num":"1","abrv":"Período de referência dos dados (Trimestre)","versao":"XXXXX","nota_dsg":"Os valores respeitantes ao 1.º trimestre de 2026 foram revistos com esta divulgação, na sequência da correção da localização geográfica de 17 registos."},{"dim_num":"2","abrv":"Localização geográfica (NUTS - 2024)","versao":"05431","nota_dsg":"A desagregação geográfica ao nível da freguesia ocorre apenas nos municípios da área metropolitana do Porto, regiões da Grande Lisboa, Península de Setúbal, Algarve e outros municípios com mais de 100 mil habitantes (Censos 2021)."},{"dim_num":"3","abrv":"Categoria do alojamento familiar","versao":"03484"}]
 
-rent 0012571 Trimestral 1.º Trimestre de 2025 2025-06-27
-  Valor mediano das rendas de novos contratos de arrendamento de alojamentos familiares (Metodologia 2021 - €/ m²) por Localização geográfica (NUTS - 2024); Trimestral - INE, Estatísticas de Rendas da Habitação ao nível local
-  dims: [{"dim_num":"1","abrv":"Período de referência dos dados (Trimestre)","versao":"XXXXX"},{"dim_num":"2","abrv":"Localização geográfica (NUTS - 2024)","versao":"05257"}]
+rent 0012598 Semestral 2.º Semestre de 2024 2025-06-27
+  Valor mediano das rendas de novos contratos de arrendamento de alojamentos familiares nos últimos 12 meses (Metodologia 2021 - €/ m²) por Localização geográfica (NUTS - 2024); Semestral - INE, Estatísticas de Rendas da Habitação ao nível local
+  dims: [{"dim_num":"1","abrv":"Período de referência dos dados (Semestre)","versao":"XXXXX"},{"dim_num":"2","abrv":"Localização geográfica (NUTS - 2024)","versao":"05433"}]
 
-nRent 0012572 Trimestral 1.º Trimestre de 2025 2025-06-27
-  Novos contratos de arrendamento de alojamentos familiares (Metodologia 2021 - N.º) por Localização geográfica (NUTS - 2024); Trimestral - INE, Estatísticas de Rendas da Habitação ao nível local
-  dims: [{"dim_num":"1","abrv":"Período de referência dos dados (Trimestre)","versao":"XXXXX"},{"dim_num":"2","abrv":"Localização geográfica (NUTS - 2024)","versao":"05257"}]
+nRent 0012599 Semestral 2.º Semestre de 2024 2025-06-27
+  Novos contratos de arrendamento de alojamentos familiares nos últimos 12 meses (Metodologia 2021 - N.º) por Localização geográfica (NUTS - 2024); Semestral - INE, Estatísticas de Rendas da Habitação ao nível local
+  dims: [{"dim_num":"1","abrv":"Período de referência dos dados (Semestre)","versao":"XXXXX"},{"dim_num":"2","abrv":"Localização geográfica (NUTS - 2024)","versao":"05433"}]

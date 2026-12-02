@@ -1,29 +1,19 @@
-INE check 08:17 200 227903 bytes
-  retry 503 https://www.ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0012794&lang=PT
-  retry 503 https://www.ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0012795&lang=PT
-scanned 1388 indicators
+INE check 08:51 200 227903 bytes
+scanned 5 indicators
 sale candidates 0012234
    0012234 Trimestral 4.º Trimestre de 2019 → 2.º Trimestre de 2026 | 2026-10-23 | Período de referência dos dados (Trimestre) / Localização geográfica (NUTS - 2024) / Categoria do alojamento familiar
      geo 931 dims 3 last 2.º Trimestre de 2026
-rent candidates 0012571 0012573 0012600 0009631
-   0012571 Trimestral 1.º Trimestre de 2020 → 1.º Trimestre de 2025 | 2025-06-27 | Período de referência dos dados (Trimestre) / Localização geográfica (NUTS - 2024)
-     geo 39 dims 2 last 1.º Trimestre de 2025
-   0012573 Trimestral 1.º Trimestre de 2020 → 1.º Trimestre de 2025 | 2025-06-27 | Período de referência dos dados (Trimestre) / Localização geográfica (Municípios com mais de 100 000 habitantes) (N)
-     geo 25 dims 2 last 1.º Trimestre de 2025
+rent candidates 0012598 0012600
+   0012598 Semestral 2.º Semestre de 2020 → 2.º Semestre de 2024 | 2025-06-27 | Período de referência dos dados (Semestre) / Localização geográfica (NUTS - 2024)
+     geo 638 dims 2 last 2.º Semestre de 2024
    0012600 Anual 2020 → 2024 | 2025-06-27 | Período de referência dos dados / Localização geográfica (NUTS - 2024)
      geo 638 dims 2 last 2024
-   0009631 Anual 2017 → 2023 | 2024-03-28 | Período de referência dos dados / Localização geográfica (NUTS - 2013)
-     geo 635 dims 2 last 2023
 nSale candidates none
-nRent candidates 0012572 0012574 0012601 0009632
-   0012572 Trimestral 1.º Trimestre de 2020 → 1.º Trimestre de 2025 | 2025-06-27 | Período de referência dos dados (Trimestre) / Localização geográfica (NUTS - 2024)
-     geo 39 dims 2 last 1.º Trimestre de 2025
-   0012574 Trimestral 1.º Trimestre de 2020 → 1.º Trimestre de 2025 | 2025-06-27 | Período de referência dos dados (Trimestre) / Localização geográfica (Municípios com mais de 100 000 habitantes) (N)
-     geo 25 dims 2 last 1.º Trimestre de 2025
+nRent candidates 0012599 0012601
+   0012599 Semestral 2.º Semestre de 2020 → 2.º Semestre de 2024 | 2025-06-27 | Período de referência dos dados (Semestre) / Localização geográfica (NUTS - 2024)
+     geo 638 dims 2 last 2.º Semestre de 2024
    0012601 Anual 2020 → 2024 | 2025-06-27 | Período de referência dos dados / Localização geográfica (NUTS - 2024)
      geo 638 dims 2 last 2024
-   0009632 Anual 2017 → 2023 | 2024-03-28 | Período de referência dos dados / Localização geográfica (NUTS - 2013)
-     geo 635 dims 2 last 2023
    sale 4.º Trimestre de 2019 2793 rows
    sale 1.º Trimestre de 2020 2793 rows
    sale 2.º Trimestre de 2020 2793 rows
@@ -52,49 +42,26 @@ nRent candidates 0012572 0012574 0012601 0009632
    sale 1.º Trimestre de 2026 2793 rows
    sale 2.º Trimestre de 2026 2793 rows
 sale 0012234 27 periods, 137 places, 75411 rows
-   rent 1.º Trimestre de 2020 39 rows
-   rent 2.º Trimestre de 2020 39 rows
-   rent 3.º Trimestre de 2020 39 rows
-   rent 4.º Trimestre de 2020 39 rows
-   rent 1.º Trimestre de 2021 39 rows
-   rent 2.º Trimestre de 2021 39 rows
-   rent 3.º Trimestre de 2021 39 rows
-   rent 4.º Trimestre de 2021 39 rows
-   rent 1.º Trimestre de 2022 39 rows
-   rent 2.º Trimestre de 2022 39 rows
-   rent 3.º Trimestre de 2022 39 rows
-   rent 4.º Trimestre de 2022 39 rows
-   rent 1.º Trimestre de 2023 39 rows
-   rent 2.º Trimestre de 2023 39 rows
-   rent 3.º Trimestre de 2023 39 rows
-   rent 4.º Trimestre de 2023 39 rows
-   rent 1.º Trimestre de 2024 39 rows
-   rent 2.º Trimestre de 2024 39 rows
-   rent 3.º Trimestre de 2024 39 rows
-   rent 4.º Trimestre de 2024 39 rows
-   rent 1.º Trimestre de 2025 39 rows
-rent 0012571 21 periods, 1 places, 819 rows
-   nRent 1.º Trimestre de 2020 39 rows
-   nRent 2.º Trimestre de 2020 39 rows
-   nRent 3.º Trimestre de 2020 39 rows
-   nRent 4.º Trimestre de 2020 39 rows
-   nRent 1.º Trimestre de 2021 39 rows
-   nRent 2.º Trimestre de 2021 39 rows
-   nRent 3.º Trimestre de 2021 39 rows
-   nRent 4.º Trimestre de 2021 39 rows
-   nRent 1.º Trimestre de 2022 39 rows
-   nRent 2.º Trimestre de 2022 39 rows
-   nRent 3.º Trimestre de 2022 39 rows
-   nRent 4.º Trimestre de 2022 39 rows
-   nRent 1.º Trimestre de 2023 39 rows
-   nRent 2.º Trimestre de 2023 39 rows
-   nRent 3.º Trimestre de 2023 39 rows
-   nRent 4.º Trimestre de 2023 39 rows
-   nRent 1.º Trimestre de 2024 39 rows
-   nRent 2.º Trimestre de 2024 39 rows
-   nRent 3.º Trimestre de 2024 39 rows
-   nRent 4.º Trimestre de 2024 39 rows
-   nRent 1.º Trimestre de 2025 39 rows
-nRent 0012572 21 periods, 1 places, 819 rows
+   rent 2.º Semestre de 2020 638 rows
+   rent 1.º Semestre de 2021 638 rows
+  retry 503 https://www.ine.pt/ine/json_indicador/pindica.jsp?op=2&varcd=0012598&Dim1=S6A20212&lang=PT
+   rent 2.º Semestre de 2021 638 rows
+   rent 1.º Semestre de 2022 638 rows
+   rent 2.º Semestre de 2022 638 rows
+   rent 1.º Semestre de 2023 638 rows
+   rent 2.º Semestre de 2023 638 rows
+   rent 1.º Semestre de 2024 638 rows
+   rent 2.º Semestre de 2024 638 rows
+rent 0012598 9 periods, 137 places, 5742 rows
+   nRent 2.º Semestre de 2020 638 rows
+   nRent 1.º Semestre de 2021 638 rows
+   nRent 2.º Semestre de 2021 638 rows
+   nRent 1.º Semestre de 2022 638 rows
+   nRent 2.º Semestre de 2022 638 rows
+   nRent 1.º Semestre de 2023 638 rows
+   nRent 2.º Semestre de 2023 638 rows
+   nRent 1.º Semestre de 2024 638 rows
+   nRent 2.º Semestre de 2024 638 rows
+nRent 0012599 9 periods, 137 places, 5742 rows
 matched 73 of 74 ; missing 1
 wrote public/layers/housing.json

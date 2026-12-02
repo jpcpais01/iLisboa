@@ -1,50 +1,50 @@
 [
  {
+  "geocod": "1960501",
+  "geodsg": "Belmonte",
+  "ind_string": "2,00",
+  "valor": "2"
+ },
+ {
+  "geocod": "11E0405",
+  "geodsg": "Macedo de Cavaleiros",
+  "ind_string": "2,16",
+  "valor": "2.16"
+ },
+ {
+  "geocod": "11B1712",
+  "geodsg": "Valpaços",
+  "ind_string": "2,27",
+  "valor": "2.27"
+ },
+ {
+  "geocod": "1941817",
+  "geodsg": "Sátão",
+  "ind_string": "2,28",
+  "valor": "2.28"
+ },
+ {
+  "geocod": "1941803",
+  "geodsg": "Castro Daire",
+  "ind_string": "2,38",
+  "valor": "2.38"
+ },
+ {
+  "geocod": "11C1804",
+  "geodsg": "Cinfães",
+  "ind_string": "2,39",
+  "valor": "2.39"
+ },
+ {
+  "geocod": "11D1805",
+  "geodsg": "Lamego",
+  "ind_string": "2,41",
+  "valor": "2.41"
+ },
+ {
   "geocod": "11E",
   "geodsg": "Terras de Trás-os-Montes",
-  "ind_string": "2,36",
-  "valor": "2.36"
- },
- {
-  "geocod": "11C",
-  "geodsg": "Tâmega e Sousa",
-  "ind_string": "2,80",
-  "valor": "2.8"
- },
- {
-  "geocod": "1C3",
-  "geodsg": "Alto Alentejo",
-  "ind_string": "2,97",
-  "valor": "2.97"
- },
- {
-  "geocod": "196",
-  "geodsg": "Beiras e Serra da Estrela",
-  "ind_string": "3,13",
-  "valor": "3.13"
- },
- {
-  "geocod": "195",
-  "geodsg": "Beira Baixa",
-  "ind_string": "3,26",
-  "valor": "3.26"
- },
- {
-  "geocod": "11D",
-  "geodsg": "Douro",
-  "ind_string": "3,32",
-  "valor": "3.32"
- },
- {
-  "geocod": "194",
-  "geodsg": "Viseu Dão Lafões",
-  "ind_string": "3,41",
-  "valor": "3.41"
- },
- {
-  "geocod": "119",
-  "geodsg": "Ave",
-  "ind_string": "3,44",
-  "valor": "3.44"
+  "ind_string": "2,43",
+  "valor": "2.43"
  }
 ]
