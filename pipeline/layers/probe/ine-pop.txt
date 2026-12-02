@@ -5,7 +5,7 @@ https://www.ine.pt/ine/json_indicador/pindica.jsp?op=2&varcd=0011609&Dim1=S7A202
   "IndicadorCod" : "0011609",
   "IndicadorDsg" : "População residente (N.º) por Local de residência à data dos Censos [2021] (NUTS - 2013), Sexo e Grupo etário (Por ciclos de vida); Decenal - INE, Recenseamento da população e habitação - Censos 2021",
   "MetaInfUrl" : "https://www.ine.pt/bddXplorer/htdocs/minfo.jsp?var_cd=0011609&lingua=PT",
-  "DataExtracao" : "2026-12-02T07:51:30.591Z",
+  "DataExtracao" : "2026-12-02T08:28:03.278Z",
   "DataUltimoAtualizacao" : "2022-11-23",
   "UltimoPref" : "2021",
   "Dados" : {
