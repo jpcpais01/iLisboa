@@ -54,9 +54,14 @@ function periodsOf(m) {
   return out.sort((a, b) => a.ord - b.ord);
 }
 // ─── 0. is INE's JSON API answering at all? (on 2026-11-29 it returned empty 200s to everyone, all day) ───
+// It comes and goes (empty, 502, refused for hours), so a run keeps knocking for up to an hour before giving up.
 {
-  const r = await get(`${ROOT}/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT`);
-  say('INE check', r.status, r.text.length, 'bytes');
+  let r = { text: '' };
+  for (let k = 0; k < 9 && !r.text.length; k++) {
+    if (k) await sleep(7 * 60000);
+    r = await get(`${ROOT}/json_indicador/pindicaMeta.jsp?varcd=0012234&lang=PT`, 2);
+    say('INE check', new Date().toISOString().slice(11, 16), r.status, r.text.length, 'bytes');
+  }
   if (!r.text.length) { say('INE API answers empty: keeping the current housing.json'); writeFileSync(`${PROBE}/housing-log.txt`, log.join('\n')); process.exit(0); }
 }
 // ─── 1. find the indicators by title ───
