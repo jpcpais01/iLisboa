@@ -1,0 +1,66 @@
+[
+ {
+  "geocod": "1960904",
+  "geodsg": "Figueira de Castelo Rodrigo",
+  "dim_3": "H12",
+  "dim_3_t": "Existentes",
+  "ind_string": "145",
+  "valor": "145"
+ },
+ {
+  "geocod": "1960904",
+  "geodsg": "Figueira de Castelo Rodrigo",
+  "dim_3": "H1",
+  "dim_3_t": "Total",
+  "ind_string": "156",
+  "valor": "156"
+ },
+ {
+  "geocod": "1920606",
+  "geodsg": "Góis",
+  "dim_3": "H12",
+  "dim_3_t": "Existentes",
+  "ind_string": "207",
+  "valor": "207"
+ },
+ {
+  "geocod": "1920612",
+  "geodsg": "Pampilhosa da Serra",
+  "dim_3": "H12",
+  "dim_3_t": "Existentes",
+  "ind_string": "208",
+  "valor": "208"
+ },
+ {
+  "geocod": "1960909",
+  "geodsg": "Mêda",
+  "dim_3": "H12",
+  "dim_3_t": "Existentes",
+  "ind_string": "211",
+  "valor": "211"
+ },
+ {
+  "geocod": "1960903",
+  "geodsg": "Celorico da Beira",
+  "dim_3": "H1",
+  "dim_3_t": "Total",
+  "ind_string": "214",
+  "valor": "214"
+ },
+ {
+  "geocod": "1960910",
+  "geodsg": "Pinhel",
+  "dim_3": "H12",
+  "dim_3_t": "Existentes",
+  "ind_string": "217",
+  "valor": "217"
+ },
+ {
+  "geocod": "1960910",
+  "geodsg": "Pinhel",
+  "dim_3": "H1",
+  "dim_3_t": "Total",
+  "ind_string": "219",
+  "valor": "219"
+ }
+]

@@ -1,8 +1,38 @@
-  retry ERR fetch failed
-  retry ERR fetch failed
-  retry ERR fetch failed
-  retry ERR fetch failed
-  retry ERR fetch failed
-  retry ERR fetch failed
-INE check 0 0 bytes
-INE API answers empty: keeping the current housing.json
+INE check 07:40 200 227903 bytes
+scanned 599 indicators
+sale candidates 0012234
+   0012234 Trimestral 4.º Trimestre de 2019 → 2.º Trimestre de 2026 | 2026-10-23 | Período de referência dos dados (Trimestre) / Localização geográfica (NUTS - 2024) / Categoria do alojamento familiar
+     geo 931 dims 3 last 2.º Trimestre de 2026
+rent candidates none
+nSale candidates none
+nRent candidates none
+   sale 4.º Trimestre de 2019 2793 rows
+   sale 1.º Trimestre de 2020 2793 rows
+   sale 2.º Trimestre de 2020 2793 rows
+   sale 3.º Trimestre de 2020 2793 rows
+   sale 4.º Trimestre de 2020 2793 rows
+   sale 1.º Trimestre de 2021 2793 rows
+   sale 2.º Trimestre de 2021 2793 rows
+   sale 3.º Trimestre de 2021 2793 rows
+   sale 4.º Trimestre de 2021 2793 rows
+   sale 1.º Trimestre de 2022 2793 rows
+   sale 2.º Trimestre de 2022 2793 rows
+   sale 3.º Trimestre de 2022 2793 rows
+   sale 4.º Trimestre de 2022 2793 rows
+   sale 1.º Trimestre de 2023 2793 rows
+   sale 2.º Trimestre de 2023 2793 rows
+   sale 3.º Trimestre de 2023 2793 rows
+   sale 4.º Trimestre de 2023 2793 rows
+   sale 1.º Trimestre de 2024 2793 rows
+   sale 2.º Trimestre de 2024 2793 rows
+   sale 3.º Trimestre de 2024 2793 rows
+   sale 4.º Trimestre de 2024 2793 rows
+   sale 1.º Trimestre de 2025 2793 rows
+   sale 2.º Trimestre de 2025 2793 rows
+   sale 3.º Trimestre de 2025 2793 rows
+   sale 4.º Trimestre de 2025 2793 rows
+   sale 1.º Trimestre de 2026 2793 rows
+   sale 2.º Trimestre de 2026 2793 rows
+sale 0012234 27 periods, 142 places, 75411 rows
+matched 69 of 74 ; missing 5
+wrote public/layers/housing.json
