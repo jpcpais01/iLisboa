@@ -3,7 +3,8 @@ name: fetch-housing
 # INE publishes quarterly; a daily look is cheap (it stops in seconds when INE answers empty). The sandbox can't reach INE.
 on:
   workflow_dispatch:
-  schedule: [{ cron: "17 6 * * *" }]
+  schedule:
+    - cron: "17 6 * * *"
   push:
     branches: [main]
     paths: [pipeline/layers/housing.mjs, .github/workflows/fetch-housing.yml]
