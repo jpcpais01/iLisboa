@@ -1,7 +1,8 @@
-INE check 200 227903 bytes
-scanned 49 indicators
-sale candidates none
-nSale candidates none
-rent candidates none
-nRent candidates none
-matched 0 of 74 ; missing 74
+  retry ERR fetch failed
+  retry ERR fetch failed
+  retry ERR fetch failed
+  retry ERR fetch failed
+  retry ERR fetch failed
+  retry ERR fetch failed
+INE check 0 0 bytes
+INE API answers empty: keeping the current housing.json
