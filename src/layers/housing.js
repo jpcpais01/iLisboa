@@ -75,7 +75,7 @@ export function createHousing() {
       + `<button type="button" data-m="rent" aria-pressed="${metric === 'rent'}">Arrendamento</button></div>` : '')
       + `<div class="bar" style="background:${rampCss(HAB_STOPS)}"></div>`
       + `<div class="ends"><span>${nf(a)}</span><span>${metric === 'sale' ? nf(Math.round(mid / 100) * 100) : nf(mid, 1)}</span><span>${nf(b)} ${metric === 'sale' ? '€/m²' : '€/m²·mês'}</span></div>`
-      + `<small>${metric === 'sale' ? 'mediana das vendas nos últimos 12 meses' : 'mediana das rendas dos novos contratos do ano'} · INE${data ? ` · ${P[metric]?.at(-1)?.short || ''}` : ''}</small>`;
+      + `<small>${metric === 'sale' ? 'mediana das vendas nos últimos 12 meses' : 'mediana das rendas de novos contratos nos últimos 12 meses'} · INE${data ? ` · ${P[metric]?.at(-1)?.short || ''}` : ''}</small>`;
     for (const b of legend.querySelectorAll('button')) b.onclick = (e) => { e.stopPropagation(); setMetric(b.dataset.m); };
   }
   function setMetric(m) { if (m === metric) return; metric = m; paintLegend(); onMetric(m); }
@@ -141,12 +141,13 @@ export function createHousing() {
       + `<tr><th>T2 ${T2} m²</th><td>${t2(a)}</td><td>${t2(b)}</td><td></td></tr>`
       + (P.rent?.length ? `<tr><th>Rend. bruta</th><td>${yld(a)}</td><td>${yld(b)}</td><td></td></tr>` : '')
       + `</tbody></table>`
+      + (P.rent?.length && P.sale?.length ? `<p class="hab-warn">Compra até ${P.sale.at(-1).short} · renda até ${P.rent.at(-1).short} (últimos dados de rendas por freguesia do INE).</p>` : '')
       + ((stat(a)?.own === false || stat(b)?.own === false) ? '<p class="hab-warn">Uma delas usa o valor do concelho (o INE não a publica).</p>' : '');
   }
   const source = () => {
     const ps = P[metric]?.at(-1)?.short;
     return metric === 'sale' ? `INE · Preços da Habitação ao nível local · medianas a 12 meses${ps ? ` até ${ps}` : ''}`
-      : `INE · Rendas da Habitação ao nível local · mediana dos novos contratos${ps ? ` de ${ps}` : ''}`;
+      : `INE · Rendas da Habitação ao nível local · medianas a 12 meses${ps ? ` até ${ps}` : ''}`;
   };
   const label = (f) => { const s = stat(f); return s?.own ? `<b>${metric === 'sale' ? nf(s.v) : nf(s.v, 1)} €</b><span>${esc(f.name)}</span>` : null; };
 
