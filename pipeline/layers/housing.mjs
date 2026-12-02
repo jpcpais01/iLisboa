@@ -74,7 +74,7 @@ const WANT = {
   nSale: /^(n.mero de )?vendas de alojamentos familiares nos .ltimos 12 meses .*n\.º/i,
   nRent: /^(n.mero de )?novos contratos de arrendamento de alojamentos familiares .*n\.º/i,
 };
-const SKIP = /cidade|apartamento|moradia|tipologia|setor institucional|domic|nacionalidade|semestral|; mensal/i;
+const SKIP = /cidade|apartamento|moradia|tipologia|setor institucional|domic|nacionalidade|munic.pios com mais|; mensal/i;
 // the sale medians come quarterly; INE publishes the parish-level rent medians once a year (0009631, NUTS 2013)
 const ANNUAL_OK = { rent: true, nRent: true };
 const REQUIRED = ['sale', 'rent'];
@@ -114,7 +114,8 @@ for (const [key, re] of Object.entries(WANT)) {
     const nGeo = (m.Dimensoes?.Categoria_Dim || []).reduce((n, d) => n + Object.keys(d).filter((k) => k.startsWith('Dim_Num2_')).length, 0);
     const nDims = (m.Dimensoes?.Descricao_Dim || []).length;
     say('     geo', nGeo, 'dims', nDims, 'last', last?.label);
-    const score = (nGeo > 2500 ? 1e12 : 0) + (last?.ord || 0) * 10 + (quarterly ? 5 : 0) - nDims;
+    // parish level first (a table of NUTS regions or big cities only lists a few dozen places), then the freshest
+    const score = (nGeo > 400 ? 1e12 : 0) + (last?.ord || 0) * 10 + (quarterly ? 5 : 0) + (/12 meses/i.test(c.title) ? 3 : 0) - nDims;
     if (!best || score > best.score) best = { ...c, m, ps, score };
   }
   if (best) pick[key] = best;
