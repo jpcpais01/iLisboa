@@ -1,50 +1,50 @@
 [
  {
-  "geocod": "11A010907",
-  "geodsg": "Fiães",
-  "ind_string": "30",
-  "valor": "30"
+  "geocod": "11B",
+  "geodsg": "Alto Tâmega e Barroso",
+  "ind_string": "108",
+  "valor": "108"
  },
  {
-  "geocod": "16J0501",
-  "geodsg": "Belmonte",
-  "ind_string": "30",
-  "valor": "30"
+  "geocod": "1C2",
+  "geodsg": "Baixo Alentejo",
+  "ind_string": "125",
+  "valor": "125"
  },
  {
-  "geocod": "3003104",
-  "geodsg": "Machico",
-  "ind_string": "30",
-  "valor": "30"
+  "geocod": "1C1",
+  "geodsg": "Alentejo Litoral",
+  "ind_string": "160",
+  "valor": "160"
  },
  {
-  "geocod": "11A131729",
-  "geodsg": "União das freguesias de Sandim, Olival, Lever e Crestuma",
-  "ind_string": "31",
-  "valor": "31"
+  "geocod": "195",
+  "geodsg": "Beira Baixa",
+  "ind_string": "183",
+  "valor": "183"
  },
  {
-  "geocod": "170110911",
-  "geodsg": "Milharado",
-  "ind_string": "31",
-  "valor": "31"
+  "geocod": "1C3",
+  "geodsg": "Alto Alentejo",
+  "ind_string": "192",
+  "valor": "192"
  },
  {
-  "geocod": "1870703",
-  "geodsg": "Borba",
-  "ind_string": "31",
-  "valor": "31"
+  "geocod": "11D",
+  "geodsg": "Douro",
+  "ind_string": "204",
+  "valor": "204"
  },
  {
-  "geocod": "1500803",
-  "geodsg": "Aljezur",
-  "ind_string": "32",
-  "valor": "32"
+  "geocod": "11E",
+  "geodsg": "Terras de Trás-os-Montes",
+  "ind_string": "216",
+  "valor": "216"
  },
  {
-  "geocod": "11A010916",
-  "geodsg": "Mozelos",
-  "ind_string": "33",
-  "valor": "33"
+  "geocod": "1C4",
+  "geodsg": "Alentejo Central",
+  "ind_string": "277",
+  "valor": "277"
  }
 ]

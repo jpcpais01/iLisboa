@@ -1,50 +1,50 @@
 [
  {
-  "geocod": "16J0501",
-  "geodsg": "Belmonte",
-  "ind_string": "1,88",
-  "valor": "1.88"
+  "geocod": "11E",
+  "geodsg": "Terras de Trás-os-Montes",
+  "ind_string": "2,36",
+  "valor": "2.36"
  },
  {
-  "geocod": "16G1817",
-  "geodsg": "Sátão",
-  "ind_string": "2,07",
-  "valor": "2.07"
+  "geocod": "11C",
+  "geodsg": "Tâmega e Sousa",
+  "ind_string": "2,80",
+  "valor": "2.8"
  },
  {
-  "geocod": "11C1302",
-  "geodsg": "Baião",
-  "ind_string": "2,11",
-  "valor": "2.11"
+  "geocod": "1C3",
+  "geodsg": "Alto Alentejo",
+  "ind_string": "2,97",
+  "valor": "2.97"
  },
  {
-  "geocod": "11D0914",
-  "geodsg": "Vila Nova de Foz Côa",
-  "ind_string": "2,20",
-  "valor": "2.2"
+  "geocod": "196",
+  "geodsg": "Beiras e Serra da Estrela",
+  "ind_string": "3,13",
+  "valor": "3.13"
  },
  {
-  "geocod": "1870703",
-  "geodsg": "Borba",
-  "ind_string": "2,24",
-  "valor": "2.24"
+  "geocod": "195",
+  "geodsg": "Beira Baixa",
+  "ind_string": "3,26",
+  "valor": "3.26"
  },
  {
-  "geocod": "11E0405",
-  "geodsg": "Macedo de Cavaleiros",
-  "ind_string": "2,25",
-  "valor": "2.25"
+  "geocod": "11D",
+  "geodsg": "Douro",
+  "ind_string": "3,32",
+  "valor": "3.32"
  },
  {
-  "geocod": "11B1712",
-  "geodsg": "Valpaços",
-  "ind_string": "2,34",
-  "valor": "2.34"
+  "geocod": "194",
+  "geodsg": "Viseu Dão Lafões",
+  "ind_string": "3,41",
+  "valor": "3.41"
  },
  {
-  "geocod": "11E0407",
-  "geodsg": "Mirandela",
-  "ind_string": "2,43",
-  "valor": "2.43"
+  "geocod": "119",
+  "geodsg": "Ave",
+  "ind_string": "3,44",
+  "valor": "3.44"
  }
 ]

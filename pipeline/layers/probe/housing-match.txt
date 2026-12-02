@@ -1,20 +1,9 @@
-matched 70 of 74
+matched 73 of 74
 missing:
 8 Seixal
-8 Póvoa de Santo Adrião e Olival Basto
-8 Pontinha e Famões
-8 Ramada e Caneças
 
 INE places in the area:
-111605 Paredes de Coura
-111603 Melgaço
-111606 Ponte da Barca
-111604 Monção
-111608 Valença
-111601 Arcos de Valdevez
 150607 União das freguesias de Baixa da Banheira e Vale da Amoreira
-111610 Vila Nova de Cerveira
-111607 Ponte de Lima
 150804 Quinta do Anjo
 150407 Santo António da Charneca
 150603 Moita
@@ -22,11 +11,9 @@ INE places in the area:
 111414 União das freguesias de Castanheira do Ribatejo e Cachoeiras
 150601 Alhos Vedros
 111123 União das freguesias de Almargem do Bispo, Pêro Pinheiro e Montelavar
-111609 Viana do Castelo
 150803 Pinhal Novo
 150410 União das freguesias de Barreiro e Lavradio
 150409 União das freguesias de Alto do Seixalinho, Santo André e Verderena
-111602 Caminha
 150802 Palmela
 151205 Setúbal (São Sebastião)
 111412 União das freguesias de Alhandra, São João dos Montes e Calhandriz
@@ -76,9 +63,11 @@ INE places in the area:
 111515 Falagueira-Venda Nova
 110728 União das freguesias de Santa Iria de Azoia, São João da Talha e Bobadela
 111513 Águas Livres
+111609 União das freguesias de Póvoa de Santo Adrião e Olival Basto
 150312 União das freguesias de Almada, Cova da Piedade, Pragal e Cacilhas
 150314 União das freguesias de Charneca de Caparica e Sobreda
 111514 Encosta do Sol
+111608 União das freguesias de Pontinha e Famões
 111002 Barcarena
 110611 Carnide
 111128 União das freguesias de Sintra (Santa Maria e São Miguel, São Martinho e São Pedro de Penaferrim)
@@ -87,7 +76,9 @@ INE places in the area:
 110902 Carvoeira
 110906 Ericeira
 110727 União das freguesias de Sacavém e Prior Velho
+111603 Odivelas
 111105 Colares
+111610 União das freguesias de Ramada e Caneças
 111009 Porto Salvo
 111512 Alfragide
 110618 Lumiar
