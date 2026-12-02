@@ -12,7 +12,7 @@ https://www.ine.pt/ine/json_indicador/pindicaMeta.jsp?varcd=0011609&lang=PT
   "PrecisaoDecimal" : "0",
   "Lingua" : "PT",
   "DataUltimaAtualizacao" : "2022-11-23",
-  "DataExtracao" : "2026-12-02T08:28:06.693Z",
+  "DataExtracao" : "2026-12-02T09:02:24.985Z",
   "Dimensoes" : {
     "Descricao_Dim" : [ {
       "dim_num" : "1",

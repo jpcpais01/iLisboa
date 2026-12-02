@@ -1,4 +1,4 @@
-200 application/json 1071005 bytes
+200 application/json 1069756 bytes
 https://api.ipma.pt/open-data/observation/meteorology/stations/observations.json
 
 {
