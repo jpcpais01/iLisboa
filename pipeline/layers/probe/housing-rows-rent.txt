@@ -1,0 +1,50 @@
+[
+ {
+  "geocod": "16J0501",
+  "geodsg": "Belmonte",
+  "ind_string": "1,88",
+  "valor": "1.88"
+ },
+ {
+  "geocod": "16G1817",
+  "geodsg": "Sátão",
+  "ind_string": "2,07",
+  "valor": "2.07"
+ },
+ {
+  "geocod": "11C1302",
+  "geodsg": "Baião",
+  "ind_string": "2,11",
+  "valor": "2.11"
+ },
+ {
+  "geocod": "11D0914",
+  "geodsg": "Vila Nova de Foz Côa",
+  "ind_string": "2,20",
+  "valor": "2.2"
+ },
+ {
+  "geocod": "1870703",
+  "geodsg": "Borba",
+  "ind_string": "2,24",
+  "valor": "2.24"
+ },
+ {
+  "geocod": "11E0405",
+  "geodsg": "Macedo de Cavaleiros",
+  "ind_string": "2,25",
+  "valor": "2.25"
+ },
+ {
+  "geocod": "11B1712",
+  "geodsg": "Valpaços",
+  "ind_string": "2,34",
+  "valor": "2.34"
+ },
+ {
+  "geocod": "11E0407",
+  "geodsg": "Mirandela",
+  "ind_string": "2,43",
+  "valor": "2.43"
+ }
+]

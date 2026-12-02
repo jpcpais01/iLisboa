@@ -1,0 +1,50 @@
+[
+ {
+  "geocod": "11A010907",
+  "geodsg": "Fiães",
+  "ind_string": "30",
+  "valor": "30"
+ },
+ {
+  "geocod": "16J0501",
+  "geodsg": "Belmonte",
+  "ind_string": "30",
+  "valor": "30"
+ },
+ {
+  "geocod": "3003104",
+  "geodsg": "Machico",
+  "ind_string": "30",
+  "valor": "30"
+ },
+ {
+  "geocod": "11A131729",
+  "geodsg": "União das freguesias de Sandim, Olival, Lever e Crestuma",
+  "ind_string": "31",
+  "valor": "31"
+ },
+ {
+  "geocod": "170110911",
+  "geodsg": "Milharado",
+  "ind_string": "31",
+  "valor": "31"
+ },
+ {
+  "geocod": "1870703",
+  "geodsg": "Borba",
+  "ind_string": "31",
+  "valor": "31"
+ },
+ {
+  "geocod": "1500803",
+  "geodsg": "Aljezur",
+  "ind_string": "32",
+  "valor": "32"
+ },
+ {
+  "geocod": "11A010916",
+  "geodsg": "Mozelos",
+  "ind_string": "33",
+  "valor": "33"
+ }
+]
