@@ -114,7 +114,9 @@ export function createHousing() {
     const sa = stat(f, 'sale'), re = stat(f, 'rent'), rk = rank(f, all);
     const rows = [];
     if (sa || re) rows.push(`<div class="hab-t2"><span>Um T2 de ${T2} m²</span><b>${sa ? `≈ ${nf(Math.round((sa.v * T2) / 1000) * 1000)} €` : ''}${sa && re ? ' · ' : ''}${re ? `≈ ${nf(Math.round((re.v * T2) / 10) * 10)} €/mês` : ''}</b></div>`);
-    if (sa && re) rows.push(`<div><span>Rendibilidade bruta</span><b>${nf(((re.v * 12) / sa.v) * 100, 1)} % ao ano</b></div>`);
+    // rents and sales can be published for different years: say which rent year the yield uses when they differ
+    const ry = (s) => +(String(s?.period).match(/\d{4}/)?.[0] || 0);
+    if (sa && re) rows.push(`<div><span>Rendibilidade bruta${ry(re) !== ry(sa) ? ` (rendas ${re.period})` : ''}</span><b>${nf(((re.v * 12) / sa.v) * 100, 1)} % ao ano</b></div>`);
     if (rk) rows.push(`<div><span>${metric === 'sale' ? 'Compra' : 'Renda'}</span><b>${rk.r}.ª mais cara de ${rk.n} no mapa</b></div>`);
     const s = stat(f); if (s) { const v = vsRef(s.v, metric); if (v) rows.push(`<div><span></span><b class="dim">${v}</b></div>`); }
     const own = (sa || re)?.own;

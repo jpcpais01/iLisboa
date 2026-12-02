@@ -89,8 +89,9 @@ else {
   // the 2022-methodology sale tables sit at 0012227–0012255; rents and counts were published separately
   if (known.sale) { const m = await meta(known.sale); if (m?.IndicadorNome) found.push({ code: known.sale, title: m.IndicadorNome.replace(/\s+/g, ' ').trim() }); } else await scan(12227, 12256);
   // rents (Estatísticas de Rendas ao nível local, since 2017) were first published around 0009631
-  for (const [a, b] of [[9600, 9760], [10000, 10160], [10900, 11060], [11800, 12226], [12257, 12420]]) {
-    if (REQUIRED.every((k) => found.some((f) => WANT[k].test(f.title) && !SKIP.test(f.title)))) break;
+  // INE suspended the rent statistics in 2024 and resumed them in June 2026 under new codes: the newest block first
+  for (const [a, b] of [[12421, 12800], [9600, 9760], [10000, 10160], [10900, 11060], [11800, 12226], [12257, 12420]]) {
+    if (REQUIRED.every((k) => found.some((f) => WANT[k].test(f.title) && !SKIP.test(f.title) && !/metodologia 2021/i.test(f.title)))) break;
     await scan(a, b);
   }
 }
@@ -125,7 +126,8 @@ writeFileSync(`${PROBE}/housing-picked.txt`, Object.entries(pick).map(([k, p]) =
 const regions = JSON.parse(readFileSync(`${OUT}/freguesias.json`, 'utf8'));
 // the concelhos of Greater Lisbon: names repeat across the country (Alvalade, São Vicente, Seixal…)
 const AREA = /^(1105|1106|1107|1109|1110|1111|1114|1115|1116|1502|1503|1504|1506|1507|1508|1510|1511|1512)/;
-const dtmnfr = (g) => { const m = String(g).match(/(\d{4}(?:\d{2})?)$/); return m ? m[1] : null; };
+// geocod = NUTS III prefix (3 chars) + DTMN (concelho, 4) or DTMNFR (freguesia, 6); bare codes for older tables
+const dtmnfr = (g) => { g = String(g); if (/^\d{4}$|^\d{6}$/.test(g)) return g; if (g.length === 7) return /^\d{4}$/.test(g.slice(3)) ? g.slice(3) : null; if (g.length === 9) return /^\d{6}$/.test(g.slice(3)) ? g.slice(3) : null; return null; };
 
 // ─── 3. fetch every quarter since 2019 for each indicator (each call returns the whole country for one period) ───
 const SINCE = 2019;
