@@ -70,24 +70,27 @@ function periodsOf(m) {
 // buyer sector or domicile, apartments only, or annual are other tables: skipped.
 const WANT = {
   sale: /^valor mediano das vendas de alojamentos familiares nos .ltimos 12 meses .*€\/ ?m/i,
-  rent: /^valor mediano das rendas .*novos contratos de arrendamento .*(nos .ltimos 12 meses)?.*€\/ ?m/i,
+  rent: /^valor mediano das rendas (por m.? )?de novos contratos de arrendamento .*€\/ ?m/i,
   nSale: /^(n.mero de )?vendas de alojamentos familiares nos .ltimos 12 meses .*n\.º/i,
-  nRent: /^(n.mero de )?novos contratos de arrendamento de alojamentos familiares nos .ltimos 12 meses .*n\.º/i,
+  nRent: /^(n.mero de )?novos contratos de arrendamento de alojamentos familiares .*n\.º/i,
 };
-const SKIP = /cidade|apartamento|moradia|tipologia|setor institucional|domic|nacionalidade|semestral|; anual|; mensal/i;
+const SKIP = /cidade|apartamento|moradia|tipologia|setor institucional|domic|nacionalidade|semestral|; mensal/i;
+// the sale medians come quarterly; INE publishes the parish-level rent medians once a year (0009631, NUTS 2013)
+const ANNUAL_OK = { rent: true, nRent: true };
+const REQUIRED = ['sale', 'rent'];
 // INE's catalogue (xml_indic.jsp) answers empty to scripts, so the codes are found by scanning blocks of indicator codes
 // once and kept in housing-codes.json; later runs only re-read those.
 const CODES = 'pipeline/layers/housing-codes.json';
 let known = {}; try { known = JSON.parse(readFileSync(CODES, 'utf8')); } catch { /* first run */ }
 const found = [];
 const scan = async (a, b) => { for (let c = a; c <= b; c++) { const code = String(c).padStart(7, '0'), m = await meta(code); if (m?.IndicadorNome) found.push({ code, title: m.IndicadorNome.replace(/\s+/g, ' ').trim() }); } };
-if (Object.keys(WANT).every((k) => known[k])) for (const code of Object.values(known)) { const m = await meta(code); if (m?.IndicadorNome) found.push({ code, title: m.IndicadorNome.replace(/\s+/g, ' ').trim() }); }
+if (REQUIRED.every((k) => known[k])) for (const code of Object.values(known)) { const m = await meta(code); if (m?.IndicadorNome) found.push({ code, title: m.IndicadorNome.replace(/\s+/g, ' ').trim() }); }
 else {
   // the 2022-methodology sale tables sit at 0012227–0012255; rents and counts were published separately
   if (known.sale) { const m = await meta(known.sale); if (m?.IndicadorNome) found.push({ code: known.sale, title: m.IndicadorNome.replace(/\s+/g, ' ').trim() }); } else await scan(12227, 12256);
   // rents (Estatísticas de Rendas ao nível local, since 2017) were first published around 0009631
   for (const [a, b] of [[9600, 9760], [10000, 10160], [10900, 11060], [11800, 12226], [12257, 12420]]) {
-    if (Object.keys(WANT).every((k) => found.some((f) => WANT[k].test(f.title) && !SKIP.test(f.title)))) break;
+    if (REQUIRED.every((k) => found.some((f) => WANT[k].test(f.title) && !SKIP.test(f.title)))) break;
     await scan(a, b);
   }
 }
@@ -98,7 +101,7 @@ writeFileSync(`${PROBE}/housing-hits.txt`, hits.map((h) => `${h.code} ${h.title}
 
 const pick = {};
 for (const [key, re] of Object.entries(WANT)) {
-  const cands = hits.filter((h) => re.test(h.title) && !SKIP.test(h.title));
+  const cands = hits.filter((h) => re.test(h.title) && !SKIP.test(h.title) && (ANNUAL_OK[key] || !/; anual/i.test(h.title)));
   say(key, 'candidates', cands.map((c) => c.code).join(' ') || 'none');
   let best = null;
   for (const c of cands.slice(0, 8)) {

@@ -75,7 +75,7 @@ export function createHousing() {
       + `<button type="button" data-m="rent" aria-pressed="${metric === 'rent'}">Arrendamento</button></div>` : '')
       + `<div class="bar" style="background:${rampCss(HAB_STOPS)}"></div>`
       + `<div class="ends"><span>${nf(a)}</span><span>${metric === 'sale' ? nf(Math.round(mid / 100) * 100) : nf(mid, 1)}</span><span>${nf(b)} ${metric === 'sale' ? '€/m²' : '€/m²·mês'}</span></div>`
-      + `<small>${metric === 'sale' ? 'mediana das vendas' : 'mediana das rendas de novos contratos'} nos últimos 12 meses · INE${data ? ` · ${P[metric]?.at(-1)?.short || ''}` : ''}</small>`;
+      + `<small>${metric === 'sale' ? 'mediana das vendas nos últimos 12 meses' : 'mediana das rendas dos novos contratos do ano'} · INE${data ? ` · ${P[metric]?.at(-1)?.short || ''}` : ''}</small>`;
     for (const b of legend.querySelectorAll('button')) b.onclick = (e) => { e.stopPropagation(); setMetric(b.dataset.m); };
   }
   function setMetric(m) { if (m === metric) return; metric = m; paintLegend(); onMetric(m); }
@@ -97,7 +97,7 @@ export function createHousing() {
     const s = stat(f, k);
     if (!s) return `<div class="hab-tile"><span class="k">${title}</span><b>—</b><span class="hab-n">sem dados INE</span></div>`;
     return `<div class="hab-tile${k === metric ? ' on' : ''}"><span class="k">${title}</span><b>${k === 'sale' ? nf(s.v) : nf(s.v, 1)}<i> €/m²${k === 'rent' ? '/mês' : ''}</i></b>${yoy(s)}${spark(s.series, k)}`
-      + `${s.n ? `<span class="hab-n">${nf(s.n)} ${k === 'sale' ? 'vendas' : 'contratos'} em 12 meses</span>` : ''}</div>`;
+      + `${s.n ? `<span class="hab-n">${nf(s.n)} ${k === 'sale' ? 'vendas em 12 meses' : `novos contratos em ${s.period}`}</span>` : ''}</div>`;
   }
   function rank(f, all, k = metric) {
     const s = stat(f, k); if (!s?.own) return null;
@@ -143,7 +143,8 @@ export function createHousing() {
   }
   const source = () => {
     const ps = P[metric]?.at(-1)?.short;
-    return `INE · ${metric === 'sale' ? 'Preços da Habitação' : 'Rendas da Habitação'} ao nível local · medianas a 12 meses${ps ? ` até ${ps}` : ''}`;
+    return metric === 'sale' ? `INE · Preços da Habitação ao nível local · medianas a 12 meses${ps ? ` até ${ps}` : ''}`
+      : `INE · Rendas da Habitação ao nível local · mediana dos novos contratos${ps ? ` de ${ps}` : ''}`;
   };
   const label = (f) => { const s = stat(f); return s?.own ? `<b>${metric === 'sale' ? nf(s.v) : nf(s.v, 1)} €</b><span>${esc(f.name)}</span>` : null; };
 
