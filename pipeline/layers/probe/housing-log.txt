@@ -1,5 +1,5 @@
-INE check 07:40 200 227903 bytes
-scanned 599 indicators
+INE check 07:53 200 227903 bytes
+scanned 1023 indicators
 sale candidates 0012234
    0012234 Trimestral 4.º Trimestre de 2019 → 2.º Trimestre de 2026 | 2026-10-23 | Período de referência dos dados (Trimestre) / Localização geográfica (NUTS - 2024) / Categoria do alojamento familiar
      geo 931 dims 3 last 2.º Trimestre de 2026
@@ -33,6 +33,6 @@ nRent candidates none
    sale 4.º Trimestre de 2025 2793 rows
    sale 1.º Trimestre de 2026 2793 rows
    sale 2.º Trimestre de 2026 2793 rows
-sale 0012234 27 periods, 142 places, 75411 rows
-matched 69 of 74 ; missing 5
+sale 0012234 27 periods, 143 places, 75411 rows
+matched 70 of 74 ; missing 4
 wrote public/layers/housing.json
