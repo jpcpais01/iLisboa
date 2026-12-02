@@ -84,8 +84,9 @@ const scan = async (a, b) => { for (let c = a; c <= b; c++) { const code = Strin
 if (Object.keys(WANT).every((k) => known[k])) for (const code of Object.values(known)) { const m = await meta(code); if (m?.IndicadorNome) found.push({ code, title: m.IndicadorNome.replace(/\s+/g, ' ').trim() }); }
 else {
   // the 2022-methodology sale tables sit at 0012227–0012255; rents and counts were published separately
-  await scan(12227, 12256);
-  for (const [a, b] of [[11800, 12226], [12257, 12420]]) {
+  if (known.sale) { const m = await meta(known.sale); if (m?.IndicadorNome) found.push({ code: known.sale, title: m.IndicadorNome.replace(/\s+/g, ' ').trim() }); } else await scan(12227, 12256);
+  // rents (Estatísticas de Rendas ao nível local, since 2017) were first published around 0009631
+  for (const [a, b] of [[9600, 9760], [10000, 10160], [10900, 11060], [11800, 12226], [12257, 12420]]) {
     if (Object.keys(WANT).every((k) => found.some((f) => WANT[k].test(f.title) && !SKIP.test(f.title)))) break;
     await scan(a, b);
   }
@@ -114,7 +115,7 @@ for (const [key, re] of Object.entries(WANT)) {
   }
   if (best) pick[key] = best;
 }
-writeFileSync(CODES, JSON.stringify(Object.fromEntries(Object.entries(pick).map(([k, p]) => [k, p.code])), null, 1));
+writeFileSync(CODES, JSON.stringify({ ...known, ...Object.fromEntries(Object.entries(pick).map(([k, p]) => [k, p.code])) }, null, 1));
 writeFileSync(`${PROBE}/housing-picked.txt`, Object.entries(pick).map(([k, p]) => `${k} ${p.code} ${p.m.Periodic} ${p.m.UltimoPeriodo} ${p.m.DataUltimaAtualizacao}\n  ${p.m.IndicadorNome}\n  dims: ${JSON.stringify(p.m.Dimensoes?.Descricao_Dim)}`).join('\n\n'));
 
 // ─── 2. the map's regions (freguesias.json) to match against ───
@@ -139,8 +140,8 @@ for (const [key, p] of Object.entries(pick)) {
     if (!rowsSeen && rows.length) writeFileSync(`${PROBE}/housing-rows-${key}.txt`, JSON.stringify(rows.slice(0, 8), null, 1));
     rowsSeen += rows.length;
     for (const r of rows) {
-      const code = dtmnfr(r.geocod);
-      if (!code || !(AREA.test(code) || r.geocod === 'PT' || /^(1A|1B|170|17)$/.test(r.geocod))) continue;
+      const code = r.geocod === 'PT' ? 'PT' : dtmnfr(r.geocod);
+      if (!code || !(code === 'PT' || AREA.test(code) || /^(1A|1B|170|17)$/.test(r.geocod))) continue;
       // a category dimension (Total / existentes / novos) when there is one
       const catT = norm(r.dim_3_t || 'total'), slot = /novo/.test(catT) ? 'new' : /existente/.test(catT) ? 'existing' : /total|^t$/.test(catT) || !r.dim_3 ? 'total' : null;
       if (!slot) continue;
