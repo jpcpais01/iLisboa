@@ -1,0 +1,34 @@
+# Solo (CORVO): Copernicus EGMS ground motion for the Lisbon region → release asset egms/egms.bin.gz.
+# Needs the EGMS_TOKEN secret (free EU Login account at egms.land.copernicus.eu; the portal shows the download token).
+# EGMS publishes a new yearly update; the monthly run picks it up.
+name: fetch-egms
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 3 * *'
+  push:
+    branches: [main]
+    paths: ['pipeline/egms/**', '.github/workflows/fetch-egms.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: pipeline/egms
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node pipeline/egms/build.mjs
+        env:
+          EGMS_TOKEN: ${{ secrets.EGMS_TOKEN }}
+      - name: publish
+        if: hashFiles('egms-out/egms.bin.gz') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view egms >/dev/null 2>&1 || gh release create egms --title 'EGMS ground motion (Lisbon)' --notes 'Copernicus EGMS L3 Ortho, Lisbon region, built by fetch-egms. Data © European Union, Copernicus Land Monitoring Service.'
+          gh release upload egms egms-out/egms.bin.gz --clobber
