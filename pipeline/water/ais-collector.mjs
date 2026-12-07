@@ -6,8 +6,13 @@
 // It also keeps the intelligence the viewer shows on a ship's card:
 //  · track: where each ship has been over the last 24 h (a point every 25 m of movement, or 10 min)
 //  · dwell: since when a ship has been stopped, and where (port terminal, marina, or at anchor)
-//  · anomalies: 'gap' (a moving ship well inside the coverage went silent) and 'loiter' (an hour circling slowly
-//    inside a small area, away from any quay, marina or anchorage, without saying it is anchored)
+//  · anomalies: 'gap' (a moving ship went silent for longer than this feed's own silences almost ever last, and where it
+//    was heading stays inside the coverage) and 'loiter' (an hour circling inside a small area, away from any quay, marina
+//    or anchorage, without saying it is anchored)
+//  · coverage: aisstream relays volunteer receivers, so even a ferry crossing mid-Tagus is heard only every 1–30 min
+//    (measured Dec 7: gaps of 800–1700 s between positions of ferries that never stopped transmitting). A silence only
+//    means something against that: every gap between two positions of a moving ship is kept for 24 h (cover.json), and
+//    a ship is flagged only when its silence is rarer than 1 in 200 of those, counted while we were actually listening.
 // State survives restarts: each run starts from the last published snapshot and tracks.
 // Env: AISSTREAM_KEY (repo secret), GH_TOKEN (Action token, to upload), DURATION s (how long to run), GITHUB_REPOSITORY.
 import fs from 'node:fs';
@@ -42,6 +47,20 @@ function placeAt(x, y) {
   return '';
 }
 
+// ─── what we heard, and when we were deaf ───
+// deaf: intervals with no message at all (our own restarts, websocket reconnects, an aisstream outage) — a ship's silence
+// is only counted while we were listening. gaps: [t, seconds, zone] between consecutive positions of a moving ship.
+const cover = { deaf: [[0, Math.round(T0 / 1000)]], gaps: [], heard: 0 };
+const ZONE = (x) => (x < -9000 ? 0 : x < 3500 ? 1 : 2);   // the bar and the sea · the city's river front · Mar da Palha
+function deafOverlap(a, b) { let o = 0; for (const [d0, d1] of cover.deaf) o += Math.max(0, Math.min(b, d1) - Math.max(a, d0)); return o; }
+const silentFor = (s, t) => Math.max(0, t - s.t - deafOverlap(s.t, t));
+function rarity(sec, zone) {   // share of moving ships' gaps at least this long: zone first, the whole feed if the zone is thin
+  let G = cover.gaps.filter((g) => g[2] === zone); if (G.length < 200) G = cover.gaps;
+  if (G.length < 200) return null;   // still learning this feed's rhythm
+  let k = 0; for (const g of G) if (g[1] >= sec) k++;
+  return (k + 1) / (G.length + 1);
+}
+
 // ─── state ───
 const ships = new Map();   // mmsi → { mmsi, name, type, dim, dest, call, lat, lon, x, y, sog, cog, hdg, nav, t, trk: [t,x,y,…], stop: {since,x,y}|null }
 function restore() {
@@ -56,6 +75,14 @@ function restore() {
         t: s.t - age, trk: tr[mmsi] || [], stop: stopSince ? { since: stopSince, x, y } : null });
     }
     console.log(`restored ${ships.size} ships from the last snapshot`);
+    try {
+      gh('release', 'download', TAG, '-R', REPO, '-p', 'cover.json', '-D', OUT, '--clobber');
+      const c = JSON.parse(fs.readFileSync(path.join(OUT, 'cover.json'), 'utf8')), cut = now() - 86400;
+      cover.gaps = (c.gaps || []).filter((g) => g[0] > cut);
+      // everything between the last run's last message and our start we did not hear
+      cover.deaf = [...(c.deaf || []).filter((d) => d[1] > cut), [c.heard || 0, Math.round(T0 / 1000)]];
+      console.log(`coverage: ${cover.gaps.length} gaps of moving ships restored`);
+    } catch { /* first run with coverage */ }
   } catch (e) { console.log('no previous snapshot:', String(e.message).slice(0, 200)); }
 }
 
@@ -69,6 +96,8 @@ function take(m) {
     const lat = num(b.Latitude) ?? num(md.latitude), lon = num(b.Longitude) ?? num(md.longitude);
     if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
     const t = now(), [x, y] = fwd(lat, lon), sog0 = num(b.Sog), sog = (sog0 != null && sog0 < 102 ? sog0 : 0) * 0.5144,   /* 102.3 kn = 'not available' */ nav = num(b.NavigationalStatus) ?? 15;
+    // the feed's rhythm: how long a moving ship goes unheard between two positions (only time we were listening)
+    if (s.t && s.sog > 1 && sog > 1 && t > s.t) { const g = silentFor(s, t); if (g >= 1) { cover.gaps.push([t, g, ZONE(x)]); if (cover.gaps.length > 30000) cover.gaps.splice(0, 5000); } }
     Object.assign(s, { lat, lon, x, y, sog, cog: num(b.Cog), hdg: num(b.TrueHeading), nav, t });
     if (ty === 'ExtendedClassBPositionReport') { if (b.Name) s.name = b.Name.trim(); if (b.Type) s.type = b.Type; if (b.Dimension) s.dim = b.Dimension; }
     // track: a point every 25 m moved, or every 10 min
@@ -93,9 +122,14 @@ function take(m) {
 const edgeDist = (lat, lon) => Math.min((lat - BOX[0][0]) * 111000, (BOX[1][0] - lat) * 111000, (lon - BOX[0][1]) * 87000, (BOX[1][1] - lon) * 87000);
 function flags(s, t) {
   const f = [];
-  const age = t - s.t;
-  // a moving ship well inside the coverage that stopped reporting (switched off, or a receiver blind spot)
-  if (age > 900 && s.sog > 1 && edgeDist(s.lat, s.lon) > 5000) f.push(`gap:${age}`);
+  const age = t - s.t, quiet = silentFor(s, t);
+  // a moving ship whose silence (while we listened) is rarer than 1 in 200 of this feed's own gaps, ≥ 30 min, and which —
+  // sailing on as it was for up to 30 min — would still be well inside the coverage, not out at sea past the receivers
+  if (quiet >= 1800 && s.sog > 1 && s.nav !== 1 && s.nav !== 5) {
+    const p = rarity(quiet, ZONE(s.x)), go = Math.min(quiet, 1800) * s.sog, c = ((s.cog ?? 0) * Math.PI) / 180;
+    const [la, lo] = inv(s.x + Math.sin(c) * go, s.y + Math.cos(c) * go);
+    if (p != null && p < 0.005 && edgeDist(s.lat, s.lon) > 5000 && edgeDist(la, lo) > 5000) f.push(`gap:${quiet}`, `p:${p.toPrecision(2)}`);
+  }
   // an hour or more drifting slowly inside 800 m, not alongside, not at a marina, not declaring anchor
   if (s.nav !== 1 && s.nav !== 5 && age < 600) {
     const tr = s.trk, from = t - 3600;
@@ -104,7 +138,9 @@ function flags(s, t) {
     if (n >= 4 && first <= from) {
       cx /= n; cy /= n; let r = 0;
       for (let i = 0; i < tr.length; i += 3) if (tr[i] >= from - 600) r = Math.max(r, Math.hypot(tr[i + 1] - cx, tr[i + 2] - cy));
-      if (r < 800 && r > 60 && !placeAt(cx, cy)) f.push(`loiter:${t - first}`);
+      let run = 0, px = null, py = null;   // path actually sailed in the hour: a boat swinging at anchor covers almost none
+      for (let i = 0; i < tr.length; i += 3) if (tr[i] >= from - 600) { if (px != null) run += Math.hypot(tr[i + 1] - px, tr[i + 2] - py); px = tr[i + 1]; py = tr[i + 2]; }
+      if (r < 800 && r > 150 && run > 3000 && !placeAt(cx, cy)) f.push(`loiter:${t - first}`);
     }
   }
   return f.join(' ');
@@ -124,7 +160,9 @@ function snapshot() {
     rows.push([mmsi, s.name, s.type || 0, r1(s.x), r1(s.y), r1(s.sog), s.cog != null && s.cog < 360 ? r1(s.cog) : null, s.hdg != null && s.hdg < 360 ? s.hdg : null,
       s.nav, L > 0 && L < 500 ? L : 0, B > 0 && B < 80 ? B : 0, s.dest, age, s.call, dwell, dwell ? (s.nav === 1 && !placeAt(s.x, s.y) ? 'fundeado' : placeAt(s.x, s.y)) : '', fl]);
   }
-  return { t, since: Math.round(T0 / 1000), src: 'aisstream.io · coletor contínuo', s: rows };
+  const G = cover.gaps.map((g) => g[1]).sort((a, b) => a - b), q = (f) => (G.length ? G[Math.min(G.length - 1, Math.floor(f * G.length))] : null);
+  // cover: the feed's own silences between positions of moving ships, last 24 h (n, median, 90th, 99th percentile, s)
+  return { t, since: Math.round(T0 / 1000), src: 'aisstream.io · coletor contínuo', cover: { n: G.length, p50: q(0.5), p90: q(0.9), p99: q(0.99), deaf: Math.round(deafOverlap(t - 3600, t)) }, s: rows };
 }
 function upload(files) {
   try { gh('release', 'upload', TAG, '-R', REPO, '--clobber', ...files.map((f) => path.join(OUT, f))); }
@@ -139,7 +177,9 @@ function publish() {
     const tracks = {};
     for (const [mmsi, s] of ships) if (s.trk.length > 3) tracks[mmsi] = s.trk;
     fs.writeFileSync(path.join(OUT, 'tracks.json'), JSON.stringify({ t: snap.t, tracks }));
-    files.push('tracks.json'); lastTracks = Date.now();
+    const cut = now() - 86400; cover.gaps = cover.gaps.filter((g) => g[0] > cut); cover.deaf = cover.deaf.filter((d) => d[1] > cut);
+    fs.writeFileSync(path.join(OUT, 'cover.json'), JSON.stringify({ t: snap.t, heard: cover.heard, deaf: cover.deaf, gaps: cover.gaps }));
+    files.push('tracks.json', 'cover.json'); lastTracks = Date.now();
   }
   upload(files);
   console.log(new Date().toISOString(), `${snap.s.length} ships (${snap.s.filter((r) => r[14]).length} stopped, ${snap.s.filter((r) => r[16]).length} flagged), ${ships.size} heard in all, ${stats.msgs} msgs, connection #${stats.conns}`);
@@ -159,6 +199,7 @@ function connect() {
     });
     ws.on('message', (data) => {
       alive = Date.now();
+      const tn = now(); if (cover.heard && tn - cover.heard > 90) cover.deaf.push([cover.heard, tn]); cover.heard = tn;
       let m; try { m = JSON.parse(data.toString()); } catch { return; }
       if (m.error) { console.log('aisstream:', m.error); ws.close(); return; }
       stats.msgs++; take(m);

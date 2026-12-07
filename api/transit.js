@@ -18,6 +18,9 @@ async function get(url, as) {
 
 export default async function handler(req, res) {
   const now = Date.now() / 1000;
+  // ?all=1 (the pattern collector): every vehicle of both networks, not only those inside the map box. A line's fleet is
+  // then counted whole, against its whole timetable: a route that runs along the box edge no longer flickers in and out.
+  const all = !!req.query?.all, keep = (lat, lon) => all || inBox(lat, lon);
   const [carris, cm] = await Promise.allSettled([get(CARRIS, 'buf'), get(CM, 'json')]);
   // [kind, id, line, x, y, bearing|-1, speed m/s|-1, age s, route name, pattern id (CM only),
   //  trip id, stop id, status (0 incoming, 1 stopped at, 2 in transit), GTFS route id, direction id|-1] — the station cards match trips with these
@@ -27,7 +30,7 @@ export default async function handler(req, res) {
     const { vehicles } = decodeVehicles(carris.value);
     let n = 0;
     for (const v of vehicles) {
-      if (!isFinite(v.lat) || !inBox(v.lat, v.lon) || now - v.ts > STALE) continue;
+      if (!isFinite(v.lat) || !keep(v.lat, v.lon) || now - v.ts > STALE) continue;
       const [line, name] = ROUTES[v.route] || [v.route.split('_')[0], ''];
       const m = /^(\d+)E$/.exec(line);
       const kind = m ? (+m[1] < 50 ? 'tram' : 'lift') : 'bus';
@@ -40,7 +43,7 @@ export default async function handler(req, res) {
     let n = 0;
     for (const v of cm.value) {
       const ts = v.timestamp / 1000;
-      if (!inBox(v.lat, v.lon) || now - ts > STALE) continue;
+      if (!Number.isFinite(v.lat) || !keep(v.lat, v.lon) || now - ts > STALE) continue;
       const [x, y] = fwd(v.lat, v.lon);
       out.push(['cm', 'm' + v.id, v.line_id || '', r1(x), r1(y), v.bearing ?? -1, v.speed >= 0 ? r1(v.speed / 3.6) : -1, Math.round(now - ts), '', v.pattern_id || '', v.trip_id || '', v.stop_id || '', ST[v.current_status] ?? 2, v.route_id || '', v.direction_id ?? -1]); n++;
     }

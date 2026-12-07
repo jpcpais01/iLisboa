@@ -65,7 +65,7 @@ export const kindOf = (key) => KINDS[key.slice(0, 2)];
 const LAMBDA = 0.94;   // forgetting per update of one (day type, slot): ~16 matching days of memory
 const K_ALL = 2;       // how many days' worth the all-day-types pool counts for, against this day type's own history
 export class Baseline {
-  constructor() { this.m = new Map(); }
+  constructor() { this.m = new Map(); this.v = 2; }
   arr(key) { let a = this.m.get(key); if (!a) this.m.set(key, (a = new Float32Array(DT * SLOTS * STRIDE))); return a; }
   // weighted stats of slot s (± neighbours) for day type d (or all day types when d < 0)
   pool(a, d, s) {
@@ -108,7 +108,7 @@ export class Baseline {
   }
   // binary: u32 header length, JSON header {keys}, then the floats
   toBuffer() {
-    const keys = [...this.m.keys()], head = Buffer.from(JSON.stringify({ v: 1, slots: SLOTS, dt: DT, stride: STRIDE, keys }));
+    const keys = [...this.m.keys()], head = Buffer.from(JSON.stringify({ v: this.v || 2, slots: SLOTS, dt: DT, stride: STRIDE, keys }));
     const n = DT * SLOTS * STRIDE, body = new Float32Array(keys.length * n);
     keys.forEach((k, j) => body.set(this.m.get(k), j * n));
     const len = Buffer.alloc(4); len.writeUInt32LE(head.length);
@@ -119,6 +119,7 @@ export class Baseline {
     const n = DT * SLOTS * STRIDE, off = 4 + hl, ab = buf.buffer.slice(buf.byteOffset + off, buf.byteOffset + buf.length);
     const f = new Float32Array(ab);
     head.keys.forEach((k, j) => b.m.set(k, f.slice(j * n, (j + 1) * n)));
+    b.v = head.v || 1;
     return b;
   }
   // days of history behind the busiest signal of a kind (what the UI calls "a aprender")
@@ -150,7 +151,7 @@ export class Detector {
       st[0] = Math.min(CUSUM.h[2] + 3, Math.max(0, st[0] + zc - CUSUM.k));
       st[1] = Math.min(CUSUM.h[2] + 3, Math.max(0, st[1] - zc - CUSUM.k));
       this.S.set(key, st);
-      out.push({ key, x: o.x, m: e.m, sd: e.sd, z, n: e.n, up: st[0], dn: st[1], meta: o.meta, strong: !!priors.get(key)?.strong });
+      out.push({ key, x: o.x, m: e.m, sd: e.sd, z, n: e.n, own: e.own, up: st[0], dn: st[1], meta: o.meta, strong: !!priors.get(key)?.strong });
     }
     // signals that went silent decay towards zero
     for (const [key, st] of this.S) if (!obs.has(key)) { st[0] *= 0.7; st[1] *= 0.7; if (st[0] + st[1] < 0.1) this.S.delete(key); }
@@ -174,8 +175,12 @@ export function alarmsOf(results) {
     if (dir * r.z < 0.5 || Math.abs(r.x - r.m) < (k.minEff || 0)) continue;
     // little history and no strong prior: at most "baixo" (still shown, labelled as learning)
     // severity also needs size: "alto" only for a deviation at least twice the smallest one that matters
+    // a timetable prior alone is not experience: a line must have been watched on ~2 days of this day type (own weight ≥ 4:
+    // one day counts 2 over the slot and its neighbours) before it can raise more than a learning note. The timetable
+    // can be wrong (event shuttles left in the calendar, short-turn variants) and the feed has its own habits.
+    const learning = r.strong ? (r.own ?? 0) < 4 : r.n < 3;
     const eff = Math.abs(r.x - r.m) / (k.minEff || 1), cap = eff >= 2 ? 2 : eff >= 1.5 ? 1 : 0;
-    al.push({ ...r, S, dir, lv: Math.min(cap, r.n < 3 && !r.strong ? 0 : lv), learning: r.n < 3 && !r.strong });
+    al.push({ ...r, S, dir, lv: Math.min(cap, learning ? 0 : lv), learning });
   }
   return al;
 }

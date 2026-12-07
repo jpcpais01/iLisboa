@@ -26,7 +26,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
-import { fwd, inv } from '../../api/_lib/geo.js';
+import { fwd, inv, inBox } from '../../api/_lib/geo.js';
 import { GnssWatch } from './gnss.mjs';
 import { Baseline, Detector, alarmsOf, cluster, lisbon, kindOf, KINDS, SLOTS, SLOT_S, SEV, DTYPE, CUSUM } from './model.mjs';
 
@@ -78,10 +78,11 @@ function loadSchedule() {
       const R = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')), key = `ln:${R.op}:${R.line}`;
       let L = SCHED.lines.get(key); if (!L) SCHED.lines.set(key, (L = { trips: [], name: R.name, sx: 0, sy: 0, sn: 0 }));
       for (const p of R.patterns) {
-        const total = p.d?.[p.d.length - 1] || 1;
-        let inLen = 0;   // the part of the route inside the live box: only those vehicles can be counted
-        for (const run of p.shape || []) for (let i = 3; i < run.length; i += 2) { inLen += Math.hypot(run[i] - run[i - 2], run[i + 1] - run[i - 1]); L.sx += run[i]; L.sy += run[i + 1]; L.sn++; }
-        const frac = Math.min(1, inLen / total);
+        for (const run of p.shape || []) for (let i = 3; i < run.length; i += 2) { L.sx += run[i]; L.sy += run[i + 1]; L.sn++; }
+        // every vehicle of the line is counted, wherever it is (api/transit ?all), so every trip counts whole. (Until Dec 7
+        // only the in-box share was counted: lines along the box edge flickered, and circular routes, whose stored shape
+        // is a 0-length loop, had a timetable of 0 vehicles: "3 veículos, normal 0" alerts all day.)
+        const frac = 1;
         for (const [, svc, s0, pi] of p.trips) { const prof = p.prof[pi]; L.trips.push([svc, s0, prof?.[prof.length - 1] || 1800, frac]); }
       }
     }
@@ -125,10 +126,13 @@ function restore() {
   } catch (e) { log('nothing to restore yet:', String(e.stderr || e.message).slice(0, 160)); }
   try { gh('release', 'download', TAG, '-R', REPO, '-p', 'gnss.json', '-D', OUT, '--clobber'); gnss = GnssWatch.fromJSON(JSON.parse(fs.readFileSync(path.join(OUT, 'gnss.json'), 'utf8'))); log(`gnss: ${gnss.buckets.size} buckets restored`); } catch { /* fresh */ }
   try { base = Baseline.fromBuffer(zlib.gunzipSync(fs.readFileSync(path.join(OUT, 'baseline.bin.gz')))); log(`baseline: ${base.m.size} signals, ${base.days().toFixed(1)} days of traffic`); } catch { /* fresh */ }
+  // v1 baselines counted only each line's vehicles inside the map box; from v2 lines are counted whole: their history restarts
+  let resetLn = false;
+  if ((base.v || 1) < 2) { for (const k of [...base.m.keys()]) if (/^(ln|op):/.test(k)) base.m.delete(k); resetLn = true; base.v = 2; log('baseline v1: line/operator counts restart (now counted whole)'); }
   try {
     const st = JSON.parse(fs.readFileSync(path.join(OUT, 'state.json'), 'utf8'));
-    for (const [k, v] of st.S || []) det.S.set(k, v);
-    open = st.open || []; for (const [k, m] of st.meta || []) metaOf.set(k, m);
+    for (const [k, v] of st.S || []) if (!(resetLn && /^(ln|op):/.test(k))) det.S.set(k, v);
+    open = (st.open || []).filter((e) => !(resetLn && /^(ln|op):/.test(e.main || ''))); for (const [k, m] of st.meta || []) metaOf.set(k, m);
     if (st.day?.date === lisbon(clock()).date) day = st.day;
     log(`state: ${det.S.size} running sums, ${open.length} open events`);
   } catch { /* fresh */ }
@@ -152,7 +156,7 @@ async function call(mod, query = {}) {
 }
 const SRC = SIM ? await import('./sim.mjs').then((m) => m.createSim(clock, { sched: (date, s) => [...SCHED.lines.keys()].map((k) => [k, scheduled(k, date, s) || 0]) })) : {
   traffic: async () => (process.env.TOMTOM_KEY ? (await call('../../api/traffic.js')).body : getJSON(`${SITE}/api/traffic`, 60000)),
-  transit: async () => (await call('../../api/transit.js')).body,
+  transit: async () => (await call('../../api/transit.js', { all: 1 })).body,   // whole networks: lines are counted whole
   planes: async () => getJSON('https://api.adsb.lol/v2/point/38.73/-9.15/45', 10000),
   ships: async () => getJSON(`https://github.com/${REPO}/releases/download/ais-live/ships.json?t=${clock()}`, 15000),
   events: async () => getJSON(`${SITE}/api/events`, 30000),
@@ -204,9 +208,11 @@ async function readTransit() {
   for (const v of d.v || []) {
     const [kind, id, line, x, y, , , age] = v, op = kind === 'cm' ? 'm' : 'c';
     if ((op === 'c' && !okC) || (op === 'm' && !okM) || age > 240) continue;
+    // lines on the map only (the timetables we hold): the rest of the metropolitan network is out of scope
+    if (SCHED.lines.size && !SCHED.lines.has(`ln:${op}:${line}`)) continue;
     tot[op]++; per[op].set(line, (per[op].get(line) || 0) + 1);
     const f = lastFix.get(id), ts = t - age;
-    if (f && ts - f[0] >= 45 && ts - f[0] <= 240) {
+    if (f && ts - f[0] >= 45 && ts - f[0] <= 240 && inBox(...inv(x, y))) {
       const sp = Math.hypot(x - f[1], y - f[2]) / (ts - f[0]);
       if (sp < 25) { const [cx, cy] = cellOf((x + f[1]) / 2, (y + f[2]) / 2); add(`bs:${cx},${cy}`, sp, { m: { x: (cx + 0.5) * CELL, y: (cy + 0.5) * CELL, cx, cy } }); add('bs:all', sp, { m: { x: 0, y: 1500, city: 1 } }); }
     }
@@ -302,12 +308,23 @@ function slotValues() {
   return vals;
 }
 function priorsFor(vals, L) {
-  const pri = new Map(), opSum = { c: 0, m: 0 }, opHave = { c: false, m: false };
+  const pri = new Map(), opSum = { c: 0, m: 0 }, opHave = { c: false, m: false }, sch = new Map();
   for (const key of SCHED.lines.keys()) {
     const n = scheduled(key, L.date, L.slot); if (n == null) continue;
-    const op = key.split(':')[1]; opSum[op] += n; opHave[op] = true;
-    if (vals.has(key)) pri.set(key, { m: 0.85 * n, sd: Math.max(0.8, 0.3 * n), k: 3, strong: true, sched: n });   // 0 scheduled is knowledge too
+    const op = key.split(':')[1]; opSum[op] += n; opHave[op] = true; sch.set(key, n);
   }
+  // the network's own ratio of vehicles seen to vehicles timetabled right now (GPS coverage, buses waiting at a terminus
+  // between trips, the timetable's own slack): each line is judged against its timetable × this ratio, i.e. against the
+  // rest of its network at this minute, not against a fixed guess (was 0.85 for everyone: CM runs ~1.15, Carris ~0.85)
+  const ratio = {};
+  for (const op of ['c', 'm']) {
+    let o = 0, n = 0;
+    for (const [key, v] of sch) if (key[3] === op && vals.has(key)) { n += v; o += vals.get(key); }
+    ratio[op] = n >= 20 ? Math.max(0.5, Math.min(1.6, o / n)) : 1;
+  }
+  // k 1.5: the timetable is where a line starts, but two days of its own history outweigh it (a timetabled line that never
+  // runs, like an event shuttle left in the GTFS calendar, stops alerting instead of being "missing" every day)
+  for (const [key, n] of sch) if (vals.has(key)) { const m = ratio[key[3]] * n; pri.set(key, { m, sd: Math.max(0.8, 0.3 * m), k: 1.5, strong: true, sched: n }); }   // 0 scheduled is knowledge too
   for (const op of ['c', 'm']) if (opHave[op]) pri.set(`op:${op}`, { m: 0.85 * opSum[op], sd: Math.max(4, 0.15 * opSum[op]), k: 3, strong: true, sched: opSum[op] });
   return pri;
 }
@@ -335,7 +352,7 @@ function describe(g, L, all) {
   if (L.holiday) why.push(`Feriado: ${L.holiday}`);
   // a known event in reach, now or within its traffic window (matches and concerts pull crowds hours before and after)
   const known = [];
-  if (!city || k === 'op') for (const e of ctx.cityEv) {
+  if ((!city && k !== 'ln') || k === 'op') for (const e of ctx.cityEv) {
     const w = e.imp || { r: 600, a: e.a - 5400, b: (e.b || e.a + 7200) + 3600 };
     const reach = (w.r || 600) + r + 700;
     if (k !== 'op' && Math.hypot(e.x - x, e.y - y) > reach) continue;
@@ -345,8 +362,8 @@ function describe(g, L, all) {
   }
   known.sort((a, b) => (b.n || 0) - (a.n || 0) || (b.imp?.lvl || 0) - (a.imp?.lvl || 0));
   for (const e of known.slice(0, 2)) why.push(`${{ match: 'Jogo', concert: 'Concerto', show: 'Espectáculo', street: 'Evento na rua', demo: 'Manifestação', works: 'Obra', closure: 'Corte de via', incident: 'Ocorrência TomTom', film: 'Filmagem', culture: 'Evento' }[e.k] || 'Evento'}: ${e.t}${e.s ? ` (${e.s})` : ''}${e.day ? '' : `, ${hhmm(e.a)}${e.b ? '–' + hhmm(e.b) : ''}`}${e.n ? `, ~${Math.round(e.n).toLocaleString('pt-PT')} pessoas` : ''}`);
-  if (!known.length && v?.cap >= 9000 && (k === 'tr' || k === 'bs' || k === 'lo' || k === 'ln')) why.push(`Perto de ${v.name} (${v.cap.toLocaleString('pt-PT')} lugares): jogo, concerto ou evento?`);
-  else if (v && !v.cap) why.push(`Junto a: ${v.name}`);
+  if (!known.length && v?.cap >= 9000 && (k === 'tr' || k === 'bs' || k === 'lo')) why.push(`Perto de ${v.name} (${v.cap.toLocaleString('pt-PT')} lugares): jogo, concerto ou evento?`);
+  else if (v && !v.cap && k !== 'ln') why.push(`Junto a: ${v.name}`);
   if (k === 'tr' || k === 'bs') {
     let cl = 0; for (const a of g) if (a.meta?.cx != null) cl += ctx.closures.get(`${a.meta.cx},${a.meta.cy}`) || 0;
     if (cl > 50) why.push(`TomTom indica ${cl > 1000 ? (cl / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(cl) + ' m'} de via cortada ou parada aqui`);
@@ -361,21 +378,27 @@ function describe(g, L, all) {
   if (k === 'ln' && dir < 0 && main.sched != null) why.push(`O horário prevê ${fmtN(main.sched, 'ln')} veículos nesta altura`);
   if (k === 'lo') { const m = metaOf.get(main.key); if (m?.last) why.push(`Último: ${m.last.filter(Boolean).join(' · ')}`); why.push('Normalmente sem helicópteros a esta hora aqui: polícia, emergência médica, televisão ou obra?'); }
   // corroboration: another kind of sensor deviating in the same place at the same time
-  const corr = new Set();
-  for (const b of all) {
-    const kb = b.key.slice(0, 2); if (kb === k || b.meta?.city || b.meta?.x == null) continue;
+  // Only place-bound sensors can corroborate each other (cars, buses, low helicopters in the same km², deviating the same
+  // way, both past their learning days). A bus line or the airport has no single place: its "position" is a route
+  // centroid, so until Dec 7 every short line was "Confirmado por outro sensor" by whatever cell sat near that centroid.
+  const SPATIAL = new Set(['tr', 'bs', 'lo']), corr = new Set();
+  if (SPATIAL.has(k) && !city) for (const b of all) {
+    const kb = b.key.slice(0, 2); if (kb === k || !SPATIAL.has(kb) || b.meta?.city || b.meta?.x == null || b.learning) continue;
+    if (kb !== 'lo' && k !== 'lo' && b.dir !== dir) continue;   // slow cars + slow buses agree; one slow, one fast don't
     if (Math.hypot(b.meta.x - x, b.meta.y - y) < 1500 + r) corr.add(kb);
   }
   for (const c of corr) why.push(`Confirmado por outro sensor: ${KINDS[c].name}`);
   const S = Math.max(...g.map((a) => Math.max(a.up, a.dn)));
   let sev = Math.max(...g.map((a) => a.lv));
-  if (corr.size && sev < 2 && !g.every((a) => a.learning)) sev++;
-  if (g.length >= 3 && sev < 2 && !g.every((a) => a.learning)) sev++;
+  const learning = g.every((a) => a.learning);
+  if (corr.size && sev < 2 && !learning) sev++;
+  if (g.length >= 3 && SPATIAL.has(k) && sev < 2 && !learning) sev++;
   const [lat, lon] = inv(x, y);
   return {
-    kind: k, sev, score: r1(S * (1 + 0.5 * corr.size) * (1 + Math.log(g.length))), title, where: [fr, v && !city ? (v.d < 400 ? v.name : `perto de ${v.name}`) : ''].filter(Boolean).join(' · ') || (city ? 'Toda a cidade' : ''),
+    kind: k, sev, score: r1(S * (1 + 0.5 * corr.size) * (1 + Math.log(g.length))), title,
+    where: k === 'ln' ? 'percurso inteiro da carreira' : k === 'op' || k === 'ap' ? (k === 'ap' ? 'Aeroporto Humberto Delgado' : 'toda a rede') : [fr, v && !city ? (v.d < 400 ? v.name : `perto de ${v.name}`) : ''].filter(Boolean).join(' · ') || (city ? 'Toda a cidade' : ''),
     why, dir, x: Math.round(x), y: Math.round(y), lat: r3(lat * 1000) / 1000, lon: r3(lon * 1000) / 1000, r: Math.round(r + (k === 'lo' ? CELL_LO : CELL) * 0.7),
-    learning: g.every((a) => a.learning), corr: [...corr], explained: known.length ? known.slice(0, 2).map((e) => e.id) : undefined,
+    learning, corr: [...corr], explained: known.length ? known.slice(0, 2).map((e) => e.id) : undefined,
     sigs: g.slice(0, 8).map((a) => ({ key: a.key, label: a.meta?.label || '', x: r3(a.x), m: r3(a.m), sd: r3(a.sd), z: r1(a.z) })),
     main: main.key, norm: `${DTYPE[L.dtype]} ${String(L.h).padStart(2, '0')}:${String(L.mi).padStart(2, '0')}`,
   };
@@ -401,7 +424,7 @@ let lastSlotEnd = 0;
 // 18:00 must not become "normal" for 18:30 just because it was there at 18:15)
 function learnDay(d) {
   let n = 0;
-  for (const [key, v] of Object.entries(d.sig)) v.forEach((x, s) => { if (x != null) { base.update(key, d.dtype, s, x, d.pri?.[key]?.[s] ? { m: d.pri[key][s][0], sd: d.pri[key][s][1], k: 3, strong: true } : null); n++; } });
+  for (const [key, v] of Object.entries(d.sig)) v.forEach((x, s) => { if (x != null) { base.update(key, d.dtype, s, x, d.pri?.[key]?.[s] ? { m: d.pri[key][s][0], sd: d.pri[key][s][1], k: 1.5, strong: true } : null); n++; } });
   log(`learned ${d.date} (${DTYPE[d.dtype]}): ${n} values`);
 }
 function finish(tEnd) {
@@ -430,7 +453,7 @@ function finish(tEnd) {
   for (const f of ctx.shipFlags) {
     const gap = /gap:(\d+)/.exec(f.flags), loit = /loiter:(\d+)/.exec(f.flags), [lat, lon] = inv(f.x, f.y);
     evs.push({ kind: 'sx', sev: 0, score: 5, title: gap ? `${f.name || 'Navio ' + f.mmsi} deixou de emitir AIS há ${Math.round(gap[1] / 60)} min` : `${f.name || 'Navio ' + f.mmsi} às voltas há ${Math.round(loit[1] / 60)} min`,
-      where: f.place || ZONES[zoneOf(f.x)]?.[2] || 'Tejo', why: [gap ? 'Navegava dentro da cobertura e calou-se: transponder desligado ou zona sem recepção' : 'Devagar numa área pequena, longe de cais, marina ou fundeadouro, sem se declarar fundeado'],
+      where: f.place || ZONES[zoneOf(f.x)]?.[2] || 'Tejo', why: gap ? [`Silêncio mais longo do que ${(() => { const p = +(/p:([\d.e-]+)/.exec(f.flags)?.[1] || 0); return p ? `${Math.round((1 - p) * 1000) / 10}%` : '99,5%'; })()} das pausas normais deste feed (os recetores AIS voluntários ouvem cada navio só de 1 a 30 min)`, 'Seguindo o rumo que levava, continuaria dentro da cobertura: transponder desligado, avaria, ou recetor em baixo'] : ['Uma hora a navegar numa área pequena, longe de cais, marina ou fundeadouro, sem se declarar fundeado'],
       dir: 0, x: Math.round(f.x), y: Math.round(f.y), lat: r3(lat * 1000) / 1000, lon: r3(lon * 1000) / 1000, r: 400, learning: false, corr: [], sigs: [{ key: `sx:${f.mmsi}`, label: f.name || String(f.mmsi), x: 0, m: 0, sd: 1, z: 0 }], main: `sx:${f.mmsi}`, norm: '' });
   }
   track(evs, tEnd);

@@ -83,7 +83,7 @@ export default async function handler(req, res) {
   if (snap) {
     const now = Date.now() / 1000, d = Math.round(now - snap.t);
     res.setHeader('Cache-Control', 'public, s-maxage=20, stale-while-revalidate=60');
-    return res.status(200).send(JSON.stringify({ t: Math.round(now), src: 'collector', since: snap.since, s: snap.s.map((r) => { const o = r.slice(); o[12] += d; return o; }) }));
+    return res.status(200).send(JSON.stringify({ t: Math.round(now), src: 'collector', since: snap.since, cover: snap.cover, s: snap.s.map((r) => { const o = r.slice(); o[12] += d; return o; }) }));
   }
   const key = process.env.AISSTREAM_KEY;
   if (!key) { res.setHeader('Cache-Control', 'public, s-maxage=300'); return res.status(200).send(JSON.stringify({ error: 'nokey' })); }

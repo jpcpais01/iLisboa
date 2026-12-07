@@ -18,7 +18,7 @@ if (days.length < HOLD + 4) { console.log(`need at least ${HOLD + 4} days, have 
 const train = days.slice(0, -HOLD), test = days.slice(-HOLD);
 console.log(`${days.length} days: learning ${train[0].date}…${train.at(-1).date}, testing ${test.map((d) => d.date).join(', ')}`);
 
-const prior = (d, key, s) => (d.pri?.[key]?.[s] ? { m: d.pri[key][s][0], sd: d.pri[key][s][1], k: 3, strong: true } : null);   // the timetable, as the collector stored it
+const prior = (d, key, s) => (d.pri?.[key]?.[s] ? { m: d.pri[key][s][0], sd: d.pri[key][s][1], k: 1.5, strong: true } : null);   // the timetable, as the collector stored it
 function learn(base, naive, d) {
   for (const [key, v] of Object.entries(d.sig)) v.forEach((x, s) => {
     if (x == null) return;
