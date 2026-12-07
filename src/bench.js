@@ -7,14 +7,15 @@ import * as THREE from 'three';
 // lat, lon, range (m from the ground point), heading (deg), tilt (deg from straight down) — Google Earth convention, as ?cam
 const VIEWS = [
   { id: 'alfama-street', cam: [38.7110, -9.1310, 160, 230, 78] },
-  { id: 'baixa-300m', cam: [38.7100, -9.1375, 650, 200, 55] },
-  { id: 'ref-8km', pos: [-2700, 8000, 5300], tgt: [300, 35, 280] },   // the Nov 2026 laptop reference view
+  { id: 'baixa-300m', cam: [38.7100, -9.1375, 650, 200, 55], floor: true },
+  { id: 'ref-8km', pos: [-2700, 8000, 5300], tgt: [300, 35, 280], floor: true },   // the Nov 2026 laptop reference view
   { id: 'high-30km', cam: [38.7200, -9.1400, 30000, 0, 35] },
   { id: 'orbit-8km', pos: [-2700, 8000, 5300], tgt: [300, 35, 280], orbit: true },
 ];
 const KINDS = [['buildings', /^(buildings|b_|bld)/], ['detail', /^(detail|d_)/], ['trees', /tree/i], ['terrain', /^terrain/], ['far-ground', /^ft_/],
   ['far-blocks', /^fb_/], ['water', /water|river/i], ['cars', /car/i], ['country', /country|cty/i]];
 const kindOf = (o) => { const n = o.name || o.parent?.name || ''; for (const [k, re] of KINDS) if (re.test(n)) return k; return 'other'; };
+const FLAT = new THREE.MeshBasicMaterial({ color: 0x8899aa });
 const frame = () => new Promise((r) => requestAnimationFrame(r));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : 0; };
@@ -108,11 +109,23 @@ export async function runBench({ renderer, scene, camera, controls, ll, t0 }) {
       for (const k in kinds) kinds[k] = +(kinds[k] / 20).toFixed(2);
     }
     for (let i = 0; i < 10 && frameQ.length; i++) { await frame(); frameQ = drain(frameQ, (_, ms) => gpu.push(ms)); }
+    // raster floor: the same building triangles with a one-line shader. The gap to the full cost is what a visibility
+    // buffer (shade each pixel once, after rasterising ids) can win back, so this decides the engine plan.
+    let floor = null;
+    if (ext && v.floor) {
+      const swapped = [];
+      scene.traverse((o) => { if (o.isMesh && ['buildings', 'detail'].includes(kindOf(o))) { swapped.push([o, o.material]); o.material = FLAT; } });
+      const k2 = {}; let pend = [];
+      for (let i = 0; i < 20; i++) { perDraw = []; await frame(); pend = pend.concat(perDraw); perDraw = null; await frame(); pend = drain(pend, ([k], ms) => { k2[k] = (k2[k] || 0) + ms; }); }
+      for (let i = 0; i < 30 && pend.length; i++) { await frame(); pend = drain(pend, ([k], ms) => { k2[k] = (k2[k] || 0) + ms; }); }
+      for (const [o, m] of swapped) o.material = m;
+      floor = { buildings: +((k2.buildings || 0) / 20).toFixed(2), detail: +((k2.detail || 0) / 20).toFixed(2) };
+    }
     const r = {
       id: v.id, settleMs, frames: N,
       fps: +(1000 / q(gaps, 0.5)).toFixed(1), frameMs: { p50: +q(gaps, 0.5).toFixed(2), p95: +q(gaps, 0.95).toFixed(2), worst: +Math.max(...gaps).toFixed(1) },
       gpuMs: gpu.length ? { p50: +q(gpu, 0.5).toFixed(2), p95: +q(gpu, 0.95).toFixed(2), n: gpu.length } : null,
-      gpuByKind: Object.keys(kinds).length ? kinds : null,
+      gpuByKind: Object.keys(kinds).length ? kinds : null, rasterFloor: floor,
       draws: info.render.calls, tris: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures,
       jsHeapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null,
       camera: [...camera.position.toArray(), ...controls.target.toArray()].map((x) => +x.toFixed(1)),
@@ -122,6 +135,7 @@ export async function runBench({ renderer, scene, camera, controls, ll, t0 }) {
     log(`  ${r.fps} fps · frame p50 ${r.frameMs.p50} ms p95 ${r.frameMs.p95} worst ${r.frameMs.worst}` +
       (r.gpuMs ? `\n  GPU p50 ${r.gpuMs.p50} ms p95 ${r.gpuMs.p95}` : '\n  GPU timer not available on this device') +
       (r.gpuByKind ? '\n  ' + Object.entries(r.gpuByKind).sort((a, b) => b[1] - a[1]).map(([k, ms]) => `${k} ${ms}`).join(' · ') : '') +
+      (floor ? `\n  raster floor: buildings ${floor.buildings} · detail ${floor.detail} ms` : '') +
       `\n  ${r.draws} draws · ${(r.tris / 1e6).toFixed(2)} M tris · settle ${(settleMs / 1000).toFixed(1)} s`);
   }
   if (ext) { renderer.render = origRender; renderer.renderBufferDirect = origRBD; }
