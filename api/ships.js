@@ -13,7 +13,7 @@ const LISTEN = 14000, CONNECT = 22000,   // aisstream answers the websocket upgr
       KEEP = 20 * 60 * 1000;
 const mem = (globalThis.__ais ??= { pos: new Map(), stat: new Map(), t: 0, err: '', diag: {} });
 
-function listen(key) {
+function listen(key, box = BOX, ms = LISTEN, onMsg = take, types = ['PositionReport', 'StandardClassBPositionReport', 'ExtendedClassBPositionReport', 'ShipStaticData', 'StaticDataReport']) {
   return new Promise((resolve) => {
     let ws, done = false;
     const t0 = Date.now(), dg = (mem.diag = { opened: false, msgs: 0, types: {}, close: null, ms: 0 });
@@ -21,8 +21,8 @@ function listen(key) {
     let timer = setTimeout(() => finish('aisstream: no connection'), CONNECT);
     try { ws = new WS('wss://stream.aisstream.io/v0/stream', { perMessageDeflate: true }); } catch (e) { return finish(`websocket: ${e.message}`); }
     ws.binaryType = 'arraybuffer';
-    ws.onopen = () => { dg.opened = true; dg.openMs = Date.now() - t0; clearTimeout(timer); timer = setTimeout(() => finish(), LISTEN); ws.send(JSON.stringify({ APIKey: key, BoundingBoxes: [BOX],
-      FilterMessageTypes: ['PositionReport', 'StandardClassBPositionReport', 'ExtendedClassBPositionReport', 'ShipStaticData', 'StaticDataReport'] })); };
+    ws.onopen = () => { dg.opened = true; dg.openMs = Date.now() - t0; clearTimeout(timer); timer = setTimeout(() => finish(), ms); ws.send(JSON.stringify({ APIKey: key, BoundingBoxes: [box],
+      FilterMessageTypes: types })); };
     ws.onerror = (e) => finish(`websocket error ${e?.message || e?.error?.message || ''}`);
     ws.onclose = (e) => { dg.close = [e?.code, e?.reason]; finish(); };
     const dec = new TextDecoder();
@@ -31,7 +31,7 @@ function listen(key) {
       try { m = JSON.parse(typeof ev.data === 'string' ? ev.data : dec.decode(ev.data)); } catch { return; }
       if (m.error) return finish(`aisstream: ${m.error}`);
       dg.msgs++; dg.types[m.MessageType] = (dg.types[m.MessageType] || 0) + 1;
-      take(m);
+      onMsg(m);
     };
   });
 }
@@ -72,8 +72,46 @@ async function collector() {
   return col.snap && Date.now() / 1000 - col.snap.t < 300 ? col.snap : null;
 }
 
+// ─── ?world=1: the whole world (CORVO's globe). One ~10 s global listen per 2 min (CDN), whatever aisstream's terrestrial
+// receivers hear: coastal waters and busy lanes, not the open ocean (that needs satellite AIS). A warm instance keeps
+// what it heard for 30 min, so successive listens add up. [mmsi, name, AIS type, lat, lon, sog kn, cog°, age s, destination]
+const world = (globalThis.__aisW ??= { pos: new Map(), stat: new Map(), t: 0, err: '' });
+function takeWorld(m) {
+  const md = m.MetaData || {}, mmsi = md.MMSI ?? md.mmsi, t = m.MessageType, b = m.Message?.[t];
+  if (!mmsi || !b) return;
+  const st = world.stat.get(mmsi) || {};
+  const name = (md.ShipName || '').trim(); if (name) st.name = name;
+  if (t === 'PositionReport' || t === 'StandardClassBPositionReport') {
+    const lat = num(b.Latitude), lon = num(b.Longitude);
+    if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180 || (lat === 0 && lon === 0)) return;
+    world.pos.set(mmsi, { lat, lon, sog: num(b.Sog) < 102 ? num(b.Sog) : 0, cog: num(b.Cog), t: Date.now() });
+  } else if (t === 'ShipStaticData') { if (b.Type) st.type = b.Type; if (b.Destination) st.dest = b.Destination.trim(); if (b.Name) st.name = b.Name.trim(); }
+  st.t = Date.now(); world.stat.set(mmsi, st);
+}
+async function worldShips(res) {
+  const key = process.env.AISSTREAM_KEY;
+  if (!key) { res.setHeader('Cache-Control', 'public, s-maxage=300'); return res.status(200).send(JSON.stringify({ error: 'nokey' })); }
+  if (Date.now() - world.t > 60000) {
+    const before = mem.err; mem.err = '';
+    await listen(key, [[-90, -180], [90, 180]], 10000, takeWorld, ['PositionReport', 'StandardClassBPositionReport', 'ShipStaticData']);
+    world.err = mem.err; mem.err = before; world.t = Date.now();
+  }
+  const now = Date.now(), out = [];
+  for (const [mmsi, p] of world.pos) {
+    if (now - p.t > 30 * 60000) { world.pos.delete(mmsi); continue; }
+    const s = world.stat.get(mmsi) || {};
+    out.push([mmsi, s.name || '', s.type || 0, +p.lat.toFixed(4), +p.lon.toFixed(4), p.sog != null ? +p.sog.toFixed(1) : null, p.cog != null && p.cog < 360 ? Math.round(p.cog) : null, Math.round((now - p.t) / 1000), s.dest || '']);
+  }
+  for (const [mmsi, s] of world.stat) if (now - s.t > 3 * 3600000) world.stat.delete(mmsi);
+  if (!out.length && world.err) { res.setHeader('Cache-Control', 'public, s-maxage=20'); return res.status(502).send(JSON.stringify({ error: world.err })); }
+  out.sort((a, b) => a[7] - b[7]);
+  res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
+  res.status(200).send(JSON.stringify({ t: Math.round(now / 1000), s: out.slice(0, 15000), n: out.length, note: 'AIS terrestre: águas costeiras', err: world.err || undefined }));
+}
+
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json');
+  if (req.query?.world) return worldShips(res);
   if (req.query?.track) {   // one ship's last 24 h: [t, x, y, …]
     if (Date.now() - col.tat > 60000) { col.tat = Date.now(); try { col.tracks = await asset('tracks.json'); } catch { /* keep */ } }
     res.setHeader('Cache-Control', 'public, s-maxage=60');
