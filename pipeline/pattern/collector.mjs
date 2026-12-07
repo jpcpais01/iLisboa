@@ -27,6 +27,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { fwd, inv } from '../../api/_lib/geo.js';
+import { GnssWatch } from './gnss.mjs';
 import { Baseline, Detector, alarmsOf, cluster, lisbon, kindOf, KINDS, SLOTS, SLOT_S, SEV, DTYPE, CUSUM } from './model.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
@@ -122,6 +123,7 @@ function restore() {
   try {
     gh('release', 'download', TAG, '-R', REPO, '-p', 'baseline.bin.gz', '-p', 'state.json', '-p', 'events.json', '-D', OUT, '--clobber');
   } catch (e) { log('nothing to restore yet:', String(e.stderr || e.message).slice(0, 160)); }
+  try { gh('release', 'download', TAG, '-R', REPO, '-p', 'gnss.json', '-D', OUT, '--clobber'); gnss = GnssWatch.fromJSON(JSON.parse(fs.readFileSync(path.join(OUT, 'gnss.json'), 'utf8'))); log(`gnss: ${gnss.buckets.size} buckets restored`); } catch { /* fresh */ }
   try { base = Baseline.fromBuffer(zlib.gunzipSync(fs.readFileSync(path.join(OUT, 'baseline.bin.gz')))); log(`baseline: ${base.m.size} signals, ${base.days().toFixed(1)} days of traffic`); } catch { /* fresh */ }
   try {
     const st = JSON.parse(fs.readFileSync(path.join(OUT, 'state.json'), 'utf8'));
@@ -156,6 +158,21 @@ const SRC = SIM ? await import('./sim.mjs').then((m) => m.createSim(clock, { sch
   events: async () => getJSON(`${SITE}/api/events`, 30000),
   weather: async () => getJSON('https://api.open-meteo.com/v1/forecast?latitude=38.7139&longitude=-9.1394&current=temperature_2m,precipitation,rain,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,visibility&timezone=Europe%2FLisbon'),
 };
+
+// GNSS interference (pipeline/pattern/gnss.mjs): wide ADS-B polls over Iberia and the Atlantic approaches, plus the
+// European theatres where jamming is routine (Baltic, Black Sea rim, eastern Mediterranean) as a reference.
+const GNSS_POINTS = [[39.6, -8.2], [41.5, -4.0], [37.5, -4.5], [41.8, 1.8], [38.5, -15.0], [43.5, -8.5],   // Portugal, Spain, Atlantic
+  [55.5, 20.0], [58.5, 24.5], [60.0, 28.5], [54.3, 13.5],   // Baltic
+  [45.0, 28.5], [43.0, 25.0], [35.0, 33.0], [33.5, 35.5], [37.5, 26.5]];   // Black Sea rim, Cyprus–Levant, Aegean
+let gnss = new GnssWatch(), gnssAt = 0;
+async function readGnss() {
+  let ok = 0;
+  for (const [la, lo] of GNSS_POINTS) {
+    try { const d = await getJSON(`https://api.adsb.lol/v2/point/${la}/${lo}/250`, 20000); gnss.ingest(d.ac, clock()); ok++; } catch (e) { log('gnss', la, lo, e.message); }
+    await new Promise((r) => setTimeout(r, 1500));   // gentle on the community API
+  }
+  poll('gnss', ok > GNSS_POINTS.length / 2);
+}
 
 async function readTraffic() {
   let d; try { d = await SRC.traffic(); } catch (e) { poll('traffic', false); return log('traffic:', e.message); }
@@ -470,6 +487,7 @@ function publish(final = false) {
   const L = lisbon(lastNow.t - SLOT_S), up = [];
   up.push(...files({ 'now.json': JSON.stringify(lastNow), 'state.json': saveState(), 'events.json': JSON.stringify({ t: clock(), events: log30.map(({ series, ...e }) => e) }) }));
   up.push(...saveDay());
+  if (!SIM) up.push(...files({ 'gnss.json': JSON.stringify(gnss.toJSON(clock())) }));
   if (final || clock() - lastToday >= 3600) { up.push(...files({ 'today.json': todayJSON(L) })); lastToday = clock(); }
   if (final || clock() - lastBase >= 3600) { up.push(...files({ 'baseline.bin.gz': zlib.gzipSync(base.toBuffer()) })); lastBase = clock(); }
   upload(up);
@@ -484,7 +502,7 @@ function prune() {   // day archives older than 120 days
 }
 
 // ─── the loop: 30 s ticks ───
-const EVERY = { planes: 30, transit: 60, ships: 120, traffic: 300, weather: 900, events: 900 };
+const EVERY = { gnss: 180, planes: 30, transit: 60, ships: 120, traffic: 300, weather: 900, events: 900 };
 const lastRun = {};
 async function tick() {
   const t = clock(), jobs = [];
@@ -495,6 +513,7 @@ async function tick() {
   if (due('transit')) jobs.push(readTransit());
   if (due('ships')) jobs.push(readShips());
   if (due('traffic')) jobs.push(readTraffic());
+  if (!SIM && due('gnss')) readGnss().catch((e) => log('gnss:', e.message));   // (not awaited: ~25 s of polite polls)
   await Promise.all(jobs);
   const s = Math.floor(t / SLOT_S);
   if (slotOf == null) slotOf = s;

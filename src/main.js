@@ -17,6 +17,7 @@ import { initLive } from './live/index.js';
 import { initLayers } from './layers/index.js';
 import { registerLayer } from './layers/registry.js';
 import { initSight } from './layers/sight.js';
+import { initGnss } from './intel/gnss.js';
 import { initAnalysis } from './analysis/index.js';
 import { carGeometries, carPaint } from './cars.js';
 import { initDrive } from './drive/index.js';
@@ -1233,6 +1234,7 @@ controls.addEventListener('end', () => {
 const live = initLive({ scene, camera, renderer, canvas, ll, bounds: { minX, minY, maxX, maxY }, chase, night: cityUniforms.uNight, mobile: isMobile, lod: () => lodK }); window.__live = live;
 // map layers (weather: temperature, wind, rain; city: freguesias, density): src/layers, off until toggled
 const layers = initLayers({ renderer, scene, camera, controls, canvas, ground: live.ground, curve: country.curve, bounds: { minX, minY, maxX, maxY }, mobile: isMobile, night: cityUniforms.uNight, sky, hud, onCloud: setOvercast, invalidate }); window.__layers = layers;
+try { initGnss(); } catch (e) { console.error('gnss', e); }
 // Análise: sun hours and rooftop solar, from the drawn city (src/analysis): what it draws its shadows from
 const analysis = initAnalysis({ renderer, scene, camera, controls, canvas, hud, ground: live.ground, invalidate, mobile: isMobile, collect: () => {
   const build = [], ground = [], trees = [];
