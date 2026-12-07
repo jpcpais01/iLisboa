@@ -35,13 +35,14 @@ import { initPhoto } from './ui/photo.js';
 import { beaconUniforms } from './live/beacons.js';
 
 const isMobile = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
-const SHOW_STATS = new URLSearchParams(location.search).has('stats');
+const BENCH = new URLSearchParams(location.search).has('bench');   // ?bench: fixed-view benchmark (src/bench.js); pins dpr + detail
+const SHOW_STATS = BENCH || new URLSearchParams(location.search).has('stats');
 
 // ─── renderer ───────────────────────────────────────────────────────────
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
 const MAX_PR = Math.min(devicePixelRatio, isMobile ? 1.5 : 2);
-let pixelRatio = MAX_PR;   // phones: 1.5 is sharp at arm's length and costs half the pixels of 2
+let pixelRatio = +new URLSearchParams(location.search).get('dpr') || MAX_PR;   // phones: 1.5 is sharp at arm's length and costs half the pixels of 2
 renderer.setPixelRatio(pixelRatio);
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -719,7 +720,7 @@ const _fwd = new THREE.Vector3();
 window.__stream = () => stream(true);   // for checks: stream without waiting for frames
 window.__tileStats = () => tiles.reduce((o, t) => { const k = t.state === 2 ? t.mode : t.state ? 'loading' : 'idle'; o[k] = (o[k] || 0) + 1; return o; }, {});
 const rectDist = (b, x, y) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3]));
-const LOD_PIN = +new URLSearchParams(location.search).get('lod') || 0;   // ?lod=1 pins it, for checks on slow test machines
+const LOD_PIN = +new URLSearchParams(location.search).get('lod') || (BENCH ? 1 : 0);   // ?lod=1 pins it, for checks on slow test machines
 let inflight = 0, lodK = LOD_PIN || 1;   // lodK scales detail distances; drops on devices that stay slow at dpr 1
 function stream(force) {
   // following something: stream around where it will be in a few seconds, at a range that counts its height above the ground
@@ -1375,7 +1376,7 @@ renderer.setAnimationLoop((now) => {
   frames++; acc += raw;
   if (acc > 1) {
     const fps = frames / acc;
-    if (ready && introT >= 1) {
+    if (ready && introT >= 1 && !BENCH) {
       if (fps < 52 && pixelRatio > 1) { if (++slow >= 2) { pixelRatio = Math.max(1, pixelRatio - 0.25); curRatio = pixelRatio; renderer.setPixelRatio(pixelRatio); renderer.setSize(innerWidth, innerHeight, false); slow = 0; } }
       else if (fps < 45 && lodK > 0.55 && !LOD_PIN) { if (++slow >= 2) { lodK = Math.max(0.55, lodK - 0.15); slow = 0; } }   // still slow at dpr 1: pull the detail distances in
       else slow = 0;
@@ -1439,3 +1440,4 @@ try {
   document.querySelector('#loading span').textContent = 'Lisboa não carregou. Recarregue a página.';
 }
 window.__ready = true;
+if (BENCH) import('./bench.js').then((b) => b.runBench({ renderer, scene, camera, controls, ll, t0: 0 })).catch((e) => console.error('bench', e));
