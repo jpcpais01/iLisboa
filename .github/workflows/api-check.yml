@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          sleep 20
+          sleep 150   # let Vercel finish the deploy this push started
           for site in https://i-lisboa.vercel.app https://corvo-peach.vercel.app; do
             curl -s "$site/api/cameras" -H "cache-control: no-cache" -o /tmp/c.json; head -c 200 /tmp/c.json; echo; cat /tmp/c.json | python3 -c "import json,sys; d=json.load(sys.stdin); n={}; [n.__setitem__(c['src'], n.get(c['src'],0)+1) for c in d['cams']]; print('$site', d.get('sources'), n)"
           done
