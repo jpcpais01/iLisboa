@@ -190,7 +190,7 @@ gl_FragColor.rgb = toneMapping( gl_FragColor.rgb );
 // reads as flat and muddy. This is a hue-preserving curve (Khronos PBR Neutral's shoulder) after a gentle log-space contrast
 // around mid-grey and a little vibrance; the gain keeps the exposure calibration made for ACES (mid-grey lands where it did).
 const GQ = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
-const G = { gain: +GQ.get('gg') || 1.08, con: +GQ.get('gc') || 1.2, sat: +GQ.get('gs') || 1.2, warm: GQ.has('gw') ? +GQ.get('gw') : 0.035 };
+const G = { gain: +GQ.get('gg') || 1.08, con: +GQ.get('gc') || 1.2, sat: +GQ.get('gs') || 1.06, warm: GQ.has('gw') ? +GQ.get('gw') : 0.015 };
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', /* glsl */`
 vec3 CustomToneMapping( vec3 color ) {
   color *= toneMappingExposure * ${(G.gain * 1.41).toFixed(4)};

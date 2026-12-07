@@ -26,7 +26,7 @@ export const notBlock = (t) => ['church', 'cathedral', 'chapel', 'basilica', 'ki
 
 // Praça do Comércio wings: ochre arcaded ranges, two floors over the arcade, plain tiled hip roof (Earth, Dec 2026: no dormers on the square).
 const PRACA_WINGS = ['r1388351_0', 'w96313048', 'r3282309_0', 'r275363_0', 'r1388355_0', 'r1388352_0', 'w96315896', 'w249076538', 'w96315931', 'w96315948'];
-const PRACA_OCHRE = '#d9b662', PRACA_ROOF = '#a8654f';
+const PRACA_OCHRE = '#d9b662', PRACA_ROOF = '#b8735a';
 export const OVERRIDES = {
   ...Object.fromEntries(PRACA_WINGS.map((id) => [id, {
     variant: 6, wall: PRACA_OCHRE, roofCol: PRACA_ROOF, shape: 'hipped', pitch: 30, h: 21.5, roofH: 5, floorH: 4.2, groundH: 7.6, bayW: 5.3,
