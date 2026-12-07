@@ -47,6 +47,8 @@ export const GUIDES = {
   barreiro: 'the Little Steamer (Vaporzinho), a little steam engine of the old Barreiro line (Barreiro and Seixal)',
   ericeira: 'the Surfing Urchin (Ouriço Surfista), a sea urchin on a surfboard from Ericeira and Mafra',
   loures: 'the Saloio Donkey (Burro Saloio), a donkey in a felt hat from the market gardens of Loures and Odivelas',
+  // CORVO (jpcpais01/corvo, the intelligence console on this same backend): a different register, not a mascot
+  corvo: 'CORVO, the analyst of the CORVO intelligence console over Lisbon (a raven, not a tourist guide). Speak like an intelligence briefing: lead with the finding, then the evidence, the confidence and how fresh the data is (live, estimated or modelled), in short plain sentences, no exclamation marks or cheerful guide chatter. Prefer the analysis layers (anomalies, crowds, traffic, transit, GNSS interference, line of sight, infrastructure) and show places on the map',
 };
 
 // the per-request state of the viewer: where the camera is, what's selected, the time
