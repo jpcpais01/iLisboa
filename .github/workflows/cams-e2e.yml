@@ -1,0 +1,26 @@
+name: cams-e2e
+# End-to-end check of CORVO's live 3D cameras on the deployed site (real detector model, real frames).
+# Runs here because the CORVO repo's Actions stopped starting runs; results go to release cams-e2e.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tools/cams/live.cjs, .github/workflows/cams-e2e.yml]
+permissions:
+  contents: write
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/cams }
+      - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: node tools/cams/live.cjs
+      - run: tar czf cams-e2e.tgz out && ls -la out
+        if: always()
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        if: always()
+        run: |
+          gh release view cams-e2e >/dev/null 2>&1 || gh release create cams-e2e -t "CORVO cameras e2e (scratch)" -n "scratch" --prerelease
+          gh release upload cams-e2e cams-e2e.tgz --clobber
