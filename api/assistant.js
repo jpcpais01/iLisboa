@@ -25,7 +25,7 @@ function limited(ip) {
   if (hits.size > 5000) for (const [k, v] of hits) if (now - v[v.length - 1] > 86400e3) hits.delete(k);
   return null;
 }
-const ALLOWED = /^(https?:\/\/)?(localhost(:\d+)?|127\.0\.0\.1(:\d+)?|i-lisboa\.vercel\.app|[\w-]+-jpcpais01s-projects\.vercel\.app|ilisboa[\w-]*\.vercel\.app)$/i;
+const ALLOWED = /^(https?:\/\/)?(localhost(:\d+)?|127\.0\.0\.1(:\d+)?|i-lisboa\.vercel\.app|[\w-]+-jpcpais01s-projects\.vercel\.app|ilisboa[\w-]*\.vercel\.app|corvo[\w-]*\.vercel\.app)$/i;
 
 const get = makeGetter();
 
