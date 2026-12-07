@@ -2,6 +2,7 @@
 # minute) for /api/ships. Each run lasts up to 5 h 45 min; the half-hourly schedule starts a fresh one, which cancels the
 # previous (so a code change takes effect within 30 min, and a late scheduler never leaves a gap). State carries over
 # through the published snapshot. Needs the repository secret AISSTREAM_KEY (same key as in Vercel).
+# Schedules fire only from the default branch (main since Dec 7 2026).
 name: ais-collector
 on:
   schedule:
