@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const fr = await (await fetch(`${site}/api/cameras?frame=yt-ilovelx`)).arrayBuffer(); fs.writeFileSync('out/frame.jpg', Buffer.from(fr));
   await p.goto(`${site}/?stats&cam=38.7125,-9.1340,1400,250,62`);
   await p.waitForFunction(() => window.__ready, null, { timeout: 600000 });
-  const ok = await p.evaluate(async () => { await window.__cams.load(); return !!window.__cams.data; });
+  const ok = await p.evaluate(async () => { const d = await window.__cams.load(); const n = {}; for (const c of d?.cams || []) n[c.src] = (n[c.src] || 0) + 1; return { list: !!d, bySource: n, sources: d?.sources }; });
   await p.evaluate(() => window.__cams.open('yt-ilovelx'));
   await p.waitForFunction(() => window.__cams.live3d?.status.dets || window.__cams.live3d?.status.error, null, { timeout: 300000 }).catch(() => {});
   const st = await p.evaluate(() => ({ on: window.__cams.on, status: window.__cams.live3d?.status, card: document.querySelector('.cam-3d')?.innerText }));
