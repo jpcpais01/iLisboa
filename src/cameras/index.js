@@ -13,7 +13,7 @@ import { claimTap, tapClaimed, setProbe } from '../pick.js';
 const R_PIN = 60000, R_CONE = 9000;   // m from the camera
 const COL = { road: new THREE.Color(0xf0a020), city: new THREE.Color(0x7c4dd8), stale: new THREE.Color(0x9a948c), hover: new THREE.Color(0xffffff) };
 const CONE_LEN = 170, CONE_HALF = (26 * Math.PI) / 180, SEG = 10;
-const OPS = { lusoponte: 'Lusoponte', brisa: 'Brisa', windy: 'Windy' };
+const OPS = { lusoponte: 'Lusoponte', brisa: 'Brisa', windy: 'Windy', youtube: 'YouTube' };
 
 export function initCameras({ scene, camera, canvas, live, mobile = false, invalidate = () => {} }) {
   const ground = live.ground;
