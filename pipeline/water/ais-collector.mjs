@@ -233,12 +233,16 @@ function connect() {
     });
     ws.on('message', (data) => {
       alive = Date.now();
-      const tn = now(); if (cover.heard && tn - cover.heard > 90) cover.deaf.push([cover.heard, tn]); cover.heard = tn;
       let m; try { m = JSON.parse(data.toString()); } catch { return; }
       if (m.error) { console.log('aisstream:', m.error); ws.close(); return; }
       stats.msgs++; takeWorld(m);
       const md = m.MetaData || {}, la = num(md.latitude) ?? num(md.Latitude), lo = num(md.longitude) ?? num(md.Longitude);
-      if (inBox(la, lo) || (la == null && ships.has(md.MMSI ?? md.mmsi))) { stats.box++; take(m); }
+      if (inBox(la, lo) || (la == null && ships.has(md.MMSI ?? md.mmsi))) {
+        // deafness is judged on Lisbon's own traffic: world messages keep the socket alive even when every receiver
+        // around the Tagus is down, and that must not count as "listening" when a ship's silence is weighed
+        const tn = now(); if (cover.heard && tn - cover.heard > 90) cover.deaf.push([cover.heard, tn]); cover.heard = tn;
+        stats.box++; take(m);
+      }
     });
     const done = (why) => { clearInterval(watchdog); console.log('closed:', why); resolve(); };
     ws.on('close', (c, r) => done(`${c} ${r}`));
