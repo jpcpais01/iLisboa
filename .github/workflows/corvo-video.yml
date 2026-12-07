@@ -1,0 +1,38 @@
+name: corvo-video
+# CORVO brand video: frame-exact renders of the deployed site (virtual clock, swiftshader). Results go to release corvo-video.
+on:
+  workflow_dispatch:
+    inputs:
+      job: { description: 'script in tools/video (explore | rec)', default: 'explore' }
+      shots: { description: 'shot ids (space separated) for rec', default: '' }
+  push:
+    branches: [claude/project-thread-o1gnvi]
+    paths: [tools/video/run.json]
+permissions:
+  contents: write
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { m: '${{ steps.p.outputs.m }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/video }
+      - id: p
+        run: echo "m=$(node -e "const r=require('./tools/video/run.json');console.log(JSON.stringify(r.jobs))")" >> $GITHUB_OUTPUT
+  run:
+    needs: plan
+    strategy: { fail-fast: false, matrix: { j: '${{ fromJson(needs.plan.outputs.m) }}' } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/video }
+      - run: cd tools/video && npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: cd tools/video && OUT=$GITHUB_WORKSPACE/out ${{ matrix.j.env }} node ${{ matrix.j.script }} ${{ matrix.j.args }}
+      - if: always()
+        run: cd out && ls -la && tar cf ../${{ matrix.j.name }}.tar . 
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        if: always()
+        run: |
+          gh release view corvo-video >/dev/null 2>&1 || gh release create corvo-video -t "CORVO video renders (scratch)" -n "scratch" --prerelease
+          gh release upload corvo-video ${{ matrix.j.name }}.tar --clobber
