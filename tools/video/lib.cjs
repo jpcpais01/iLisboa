@@ -6,7 +6,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 async function open({ query = '', hash = '' } = {}) {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--js-flags=--max-old-space-size=6144'] });
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR, locale: 'en-GB', timezoneId: 'Europe/Lisbon' });
+  const ctx = await browser.newContext({ viewport: { width: 720, height: 480 }, deviceScaleFactor: DPR, locale: 'en-GB', timezoneId: 'Europe/Lisbon' });
   await ctx.addInitScript({ path: path.join(__dirname, 'vclock.js') });
   await ctx.addInitScript(() => { try { localStorage.setItem('corvo.lang', 'en'); } catch { } });
   const page = await ctx.newPage();
@@ -18,6 +18,10 @@ async function open({ query = '', hash = '' } = {}) {
   await page.addStyleTag({ content: '#stats{display:none!important}' }).catch(() => {});
   await page.waitForFunction(() => window.__ready && window.__dbg, null, { timeout: 900000, polling: 1000 });
   log('ready');
+  await page.waitForFunction(() => window.__settle, null, { timeout: 120000, polling: 1000 }).catch(() => log('no settle'));
+  await page.evaluate(() => { const l = document.getElementById('loading'); if (l) l.remove(); });
+  await page.setViewportSize({ width: W, height: H }); await sleep(3000);
+  log('sized', W, H, DPR);
   const cdp = await ctx.newCDPSession(page);
   return { browser, ctx, page, cdp, logs };
 }
