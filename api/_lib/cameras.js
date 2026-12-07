@@ -47,3 +47,19 @@ export const BRISA = [
 export const brisaImage = (id) => `https://s3.eu-west-1.amazonaws.com/brisa-vvservices-prod-images/CAM_${id}.png`;
 export const VIAVERDE_LIST = 'https://www.viaverde.pt/DesktopModules/Traffic/Handlers/Api.ashx?action=cameras&lang=pt-PT';
 export const RADIUS_KM = 45;
+// City webcams streamed on YouTube. A browser can't read a YouTube player's pixels and YouTube blocks datacentre
+// downloads, so what we can use is the stream's own live thumbnail (i.ytimg.com …/maxresdefault_live.jpg, 1280×720,
+// refreshed by YouTube every few minutes). Position: solved against the LiDAR city (CORVO tools/cams), not published.
+// The I love Lx camera turns between presets (Castelo, Baixa, Sé, Amoreiras…), named in the picture's caption.
+export const YOUTUBE = [
+  // id, name, place, lat, lon, videoId, channel link
+  ['yt-ilovelx', 'I love Lx · Chiado', 'Chiado', 38.70913, -9.14164, 'tKIgNtEgLN0', 'https://www.youtube.com/@IloveLx'],
+];
+export const ytThumb = (v) => `https://i.ytimg.com/vi/${v}/maxresdefault_live.jpg`;
+// pictures the frame proxy may fetch (by camera id): only these, never an arbitrary URL
+export function frameSource(id) {
+  const lp = LUSOPONTE.find((c) => c[0] === id); if (lp) return { url: lp[6], every: 60, lusoponte: true };
+  const yt = YOUTUBE.find((c) => c[0] === id); if (yt) return { url: ytThumb(yt[5]), every: 150 };
+  const m = /^br-(\d+)$/.exec(id); if (m) return { url: brisaImage(+m[1]), every: 60 };
+  return null;
+}

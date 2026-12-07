@@ -5,7 +5,9 @@
 //    Free tier rules we follow: their image URLs only, at their size or smaller, each linked to the Windy page or player,
 //    "Webcams provided by windy.com" in the card. Image tokens last ~15 min, so the list is refetched rather than stored.
 import { fwd, r1 } from './_lib/geo.js';
-import { LUSOPONTE, BRISA, brisaImage, VIAVERDE_LIST, RADIUS_KM } from './_lib/cameras.js';
+import { LUSOPONTE, BRISA, brisaImage, VIAVERDE_LIST, RADIUS_KM, YOUTUBE, ytThumb, frameSource } from './_lib/cameras.js';
+import https from 'node:https';
+import tls from 'node:tls';
 
 const C = { lat: 38.72, lon: -9.14 };   // centre of the radius
 const km = (lat, lon) => { const [x, y] = fwd(lat, lon); const [cx, cy] = fwd(C.lat, C.lon); return Math.hypot(x - cx, y - cy) / 1000; };
@@ -103,9 +105,55 @@ async function windy(key) {
   } catch (e) { return { cams, state: String(e.message || e) }; }
 }
 
+function youtube() {
+  return YOUTUBE.map(([id, name, place, lat, lon, v, link]) => ({ id, src: 'youtube', name, place, lat, lon, head: null, img: ytThumb(v), every: 150,
+    link: `https://www.youtube.com/watch?v=${v}`, channel: link, credit: name.split(' · ')[0], ptz: true }));
+}
+
+// ─── ?frame=<camera id>: the camera's latest picture, same bytes, with CORS so the 3D view can paint it on the city ───
+// (browsers refuse to use another site's pixels in WebGL unless that site allows it; none of these operators do)
+// Lusoponte serves an incomplete certificate chain: fetch the missing intermediate from the address its own certificate
+// names (AIA) once, and trust it on top of the normal roots — verification stays on.
+let lpCA = null;
+const getBuf = (url, opt = {}) => new Promise((ok, no) => {
+  const r = https.get(url, { timeout: 6000, headers: { 'user-agent': 'Mozilla/5.0 (CORVO camera frames)' }, ...opt }, (res) => {
+    if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) { res.resume(); return getBuf(new URL(res.headers.location, url).href, opt).then(ok, no); }
+    const parts = []; res.on('data', (d) => parts.push(d)); res.on('end', () => ok({ status: res.statusCode, headers: res.headers, body: Buffer.concat(parts) }));
+  });
+  r.on('timeout', () => r.destroy(new Error('timeout'))); r.on('error', no);
+});
+async function lusopontePem() {
+  if (lpCA) return lpCA;
+  const der = await new Promise((ok, no) => {
+    import('node:http').then(({ default: http }) => http.get('http://crt.sectigo.com/SectigoPublicServerAuthenticationCAOVR36.crt', (res) => {
+      const parts = []; res.on('data', (d) => parts.push(d)); res.on('end', () => ok(Buffer.concat(parts)));
+    }).on('error', no));
+  });
+  const pem = `-----BEGIN CERTIFICATE-----\n${der.toString('base64').match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----\n`;
+  return (lpCA = [...tls.rootCertificates, pem]);
+}
+async function frame(req, res) {
+  const src = frameSource(String(req.query.frame || ''));
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  if (!src) { res.status(404).send('unknown camera'); return; }
+  try {
+    let r;
+    try { r = await getBuf(src.url, src.lusoponte ? { ca: await lusopontePem() } : {}); }
+    catch (e) { if (!src.lusoponte) throw e; lpCA = null; r = await getBuf(src.url, { ca: await lusopontePem() }); }
+    if (r.status !== 200 || !r.body.length) { res.status(502).send(`camera answered ${r.status}`); return; }
+    res.setHeader('Content-Type', r.headers['content-type'] || 'image/jpeg');
+    if (r.headers['last-modified']) res.setHeader('Last-Modified', r.headers['last-modified']);
+    res.setHeader('X-Frame-Age', r.headers['last-modified'] ? String(Math.max(0, Math.round((Date.now() - Date.parse(r.headers['last-modified'])) / 1000))) : '');
+    res.setHeader('Access-Control-Expose-Headers', 'Last-Modified, X-Frame-Age');
+    res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${Math.round(src.every / 3)}, stale-while-revalidate=${src.every}`);
+    res.status(200).send(r.body);
+  } catch (e) { res.status(502).send(String(e.message || e)); }
+}
+
 export default async function handler(req, res) {
+  if (req.query?.frame) return frame(req, res);
   const [b, w] = await Promise.all([brisa(), windy(process.env.WINDY_KEY)]);
-  const official = [...lusoponte(), ...b.cams];
+  const official = [...lusoponte(), ...b.cams, ...youtube()];
   await Promise.all(official.map(async (c) => {
     const a = await age(c.img);
     c.age = a.ok ? a.age : null;
