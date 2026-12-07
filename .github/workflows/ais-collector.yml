@@ -16,11 +16,13 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: write
+  actions: write
 jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
+      - run: echo "START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
@@ -38,3 +40,12 @@ jobs:
           AISSTREAM_KEY: ${{ secrets.AISSTREAM_KEY }}
           GH_TOKEN: ${{ github.token }}
           DURATION: '20400'
+      # hand over to the next run ourselves: GitHub's cron is best-effort (it stayed silent for hours after the default
+      # branch changed). Only after a real run (≥ 30 min), so a fast failure can't loop; a cancelled run (a newer one
+      # took over) hands over nothing.
+      - name: hand over
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ $(( $(date +%s) - START )) -gt 1800 ]; then gh api -X POST repos/${{ github.repository }}/actions/workflows/ais-collector.yml/dispatches -f ref=main; else echo "short run: no hand-over"; fi
