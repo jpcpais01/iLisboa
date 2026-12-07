@@ -14,7 +14,7 @@ const VIEWS = [
 ];
 const KINDS = [['buildings', /^(buildings|b_|bld)/], ['detail', /^(detail|d_)/], ['trees', /tree/i], ['terrain', /^terrain/], ['far-ground', /^ft_/],
   ['far-blocks', /^fb_/], ['water', /water|river/i], ['cars', /car/i], ['country', /country|cty/i]];
-const kindOf = (o) => { const n = o.name || o.parent?.name || ''; for (const [k, re] of KINDS) if (re.test(n)) return k; return 'other'; };
+const kindOf = (o) => { const n = o.name || o.parent?.name || ''; for (const [k, re] of KINDS) if (re.test(n)) return k; return 'other:' + (n || o.material?.type || o.type).slice(0, 24); };
 const FLAT = new THREE.MeshBasicMaterial({ color: 0x8899aa });
 const frame = () => new Promise((r) => requestAnimationFrame(r));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -33,7 +33,11 @@ export async function runBench({ renderer, scene, camera, controls, ll, t0 }) {
   log(`iLisboa bench · ${res.gpu} · dpr ${res.dpr} · ${innerWidth}×${innerHeight}\nready after ${(res.startup.readyMs / 1000).toFixed(1)} s`);
 
   // GPU timing: one query per frame round renderer.render, or (sampled frames) one per draw, binned by kind of mesh
-  let perDraw = null, frameQ = [];
+  let perDraw = null, frameQ = [], cpuR = [], loaf = [];
+  // where the main thread goes: Long Animation Frame entries (Chrome 123+) attribute each slow frame's scripts by function
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) loaf.push(e); }).observe({ type: 'long-animation-frame', buffered: false }); } catch { /* not supported */ }
+  const R0 = renderer.render;
+  renderer.render = function (s, c) { const t = performance.now(); R0.call(this, s, c); cpuR.push(performance.now() - t); };
   const origRender = renderer.render.bind(renderer), origRBD = renderer.renderBufferDirect.bind(renderer);
   if (ext) {
     renderer.render = (s, c) => {
@@ -86,7 +90,7 @@ export async function runBench({ renderer, scene, camera, controls, ll, t0 }) {
     const settleMs = await settle();
     for (let i = 0; i < 60; i++) await frame();   // warm: shaders compiled, uploads done
     // frame times (+ GPU per frame)
-    const gaps = [], gpu = []; let last = performance.now(); frameQ = [];
+    const gaps = [], gpu = []; let last = performance.now(); frameQ = []; cpuR = []; loaf = [];
     const c0 = new THREE.Vector3().copy(camera.position).sub(controls.target);
     const N = 240;
     for (let i = 0; i < N; i++) {
@@ -96,6 +100,10 @@ export async function runBench({ renderer, scene, camera, controls, ll, t0 }) {
     }
     if (v.orbit) camera.position.copy(controls.target).add(c0);
     const info = renderer.info;
+    const cpu = cpuR.slice(), lf = loaf.slice(), by = new Map();
+    for (const e of lf) for (const sc of e.scripts || []) { const k = `${sc.sourceFunctionName || sc.invoker || '?'} @ ${(sc.sourceURL || '').split('/').pop()}:${sc.sourceCharPosition ?? ''}`; by.set(k, (by.get(k) || 0) + sc.duration); }
+    const loafTop = [...by].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, ms]) => [k, +(ms / N).toFixed(2)]);
+    const loafStats = lf.length ? { frames: lf.length, blockingMs: +(lf.reduce((a, e) => a + (e.blockingDuration || 0), 0) / N).toFixed(2), scriptMs: +(lf.reduce((a, e) => a + (e.scripts || []).reduce((b, sc) => b + sc.duration, 0), 0) / N).toFixed(2), renderMs: +(lf.reduce((a, e) => a + (e.renderStart ? e.startTime + e.duration - e.renderStart : 0), 0) / N).toFixed(2) } : null;
     const shot = renderer.domElement.toDataURL('image/png');   // (right after a frame: the drawing buffer still holds it)
     // GPU by kind of mesh: 20 sampled frames, one query per draw
     const kinds = {};
@@ -107,6 +115,8 @@ export async function runBench({ renderer, scene, camera, controls, ll, t0 }) {
       }
       for (let i = 0; i < 30 && pend.length; i++) { await frame(); pend = drain(pend, ([k], ms) => { kinds[k] = (kinds[k] || 0) + ms; }); }
       for (const k in kinds) kinds[k] = +(kinds[k] / 20).toFixed(2);
+      let oth = 0; for (const k of Object.keys(kinds)) if (k.startsWith('other:')) { oth += kinds[k]; if (kinds[k] < 0.15) delete kinds[k]; }
+      kinds.other = +oth.toFixed(2);
     }
     for (let i = 0; i < 10 && frameQ.length; i++) { await frame(); frameQ = drain(frameQ, (_, ms) => gpu.push(ms)); }
     // raster floor: the same building triangles with a one-line shader. The gap to the full cost is what a visibility
@@ -126,6 +136,7 @@ export async function runBench({ renderer, scene, camera, controls, ll, t0 }) {
       fps: +(1000 / q(gaps, 0.5)).toFixed(1), frameMs: { p50: +q(gaps, 0.5).toFixed(2), p95: +q(gaps, 0.95).toFixed(2), worst: +Math.max(...gaps).toFixed(1) },
       gpuMs: gpu.length ? { p50: +q(gpu, 0.5).toFixed(2), p95: +q(gpu, 0.95).toFixed(2), n: gpu.length } : null,
       gpuByKind: Object.keys(kinds).length ? kinds : null, rasterFloor: floor,
+      cpuRenderMs: cpu.length ? { p50: +q(cpu, 0.5).toFixed(2), p95: +q(cpu, 0.95).toFixed(2) } : null, longFrames: loafStats, loafTop,
       draws: info.render.calls, tris: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures,
       jsHeapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null,
       camera: [...camera.position.toArray(), ...controls.target.toArray()].map((x) => +x.toFixed(1)),
@@ -135,10 +146,13 @@ export async function runBench({ renderer, scene, camera, controls, ll, t0 }) {
     log(`  ${r.fps} fps · frame p50 ${r.frameMs.p50} ms p95 ${r.frameMs.p95} worst ${r.frameMs.worst}` +
       (r.gpuMs ? `\n  GPU p50 ${r.gpuMs.p50} ms p95 ${r.gpuMs.p95}` : '\n  GPU timer not available on this device') +
       (r.gpuByKind ? '\n  ' + Object.entries(r.gpuByKind).sort((a, b) => b[1] - a[1]).map(([k, ms]) => `${k} ${ms}`).join(' · ') : '') +
+      (r.cpuRenderMs ? `\n  CPU in renderer.render p50 ${r.cpuRenderMs.p50} ms p95 ${r.cpuRenderMs.p95}` : '') +
+      (loafTop.length ? '\n  main thread (ms/frame): ' + loafTop.slice(0, 5).map(([k, ms]) => `${k} ${ms}`).join(' · ') : '') +
       (floor ? `\n  raster floor: buildings ${floor.buildings} · detail ${floor.detail} ms` : '') +
       `\n  ${r.draws} draws · ${(r.tris / 1e6).toFixed(2)} M tris · settle ${(settleMs / 1000).toFixed(1)} s`);
   }
   if (ext) { renderer.render = origRender; renderer.renderBufferDirect = origRBD; }
+  renderer.render = R0;
   window.__benchResult = res;
   log('\ndone.');
   const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:8px;margin-top:8px;white-space:normal';
