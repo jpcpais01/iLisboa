@@ -5,7 +5,8 @@
 //
 // egms.bin: u32 header length, header JSON { release, dates: [YYYY-MM-DD quarterly], n, scale }, then per point:
 //   i32 lat·1e6, i32 lon·1e6, i16 vU (mm/yr ×100), i16 sdU (×100), i16 accU (mm/yr² ×100), i16 vE (×100, −32768 none),
-//   i16 rmse (mm ×10), then dates.length × i16 displacement U (mm ×10, relative to the first epoch).
+//   i16 rmse (mm ×10); then, for the ns points that move (|vU| ≥ 1.5 mm/yr: the stable ones' series carry nothing and
+//   would blow the 4.5 MB function limit), u32 point index + dates.length × i16 displacement U (mm ×10, from epoch 0).
 import { execSync } from 'node:child_process';
 import { createReadStream, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { createInterface } from 'node:readline';
@@ -57,18 +58,18 @@ const u = await read(U.csv, true), ew = Ed ? await read(Ed.csv, false) : { pts: 
 const all = u.dates.map((d) => Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8)));
 const pick = []; for (let y = +u.dates[0].slice(0, 4); y <= +u.dates.at(-1).slice(0, 4); y++) for (const m of [0, 3, 6, 9]) { const t = Date.UTC(y, m, 1); let b = -1, bd = 1e15; all.forEach((a, i) => { if (Math.abs(a - t) < bd) { bd = Math.abs(a - t); b = i; } }); if (bd < 40 * 864e5 && !pick.includes(b)) pick.push(b); }
 const dates = pick.map((i) => new Date(all[i]).toISOString().slice(0, 10));
-const n = u.pts.size, rec = 18 + 2 * dates.length, buf = Buffer.alloc(n * rec);
+const n = u.pts.size, buf = Buffer.alloc(n * 18), ser = [];
 const i16 = (v) => (isFinite(v) ? Math.max(-32767, Math.min(32767, Math.round(v))) : -32768);
 let o = 0, k = 0, stats = { up: 0, down: 0 };
 for (const [key, p] of u.pts) {
   buf.writeInt32LE(Math.round(p.lat * 1e6), o); buf.writeInt32LE(Math.round(p.lon * 1e6), o + 4);
   buf.writeInt16LE(i16(p.v * 100), o + 8); buf.writeInt16LE(i16(p.sd * 100), o + 10); buf.writeInt16LE(i16(p.acc * 100), o + 12);
   const e = ew.pts.get(key); buf.writeInt16LE(e ? i16(e.v * 100) : -32768, o + 14); buf.writeInt16LE(i16(p.rmse * 10), o + 16);
-  const t0 = p.ts[pick[0]] || 0; pick.forEach((i, j) => buf.writeInt16LE(i16((p.ts[i] - t0) * 10), o + 18 + 2 * j));
+  if (Math.abs(p.v) >= 1.5) { const b = Buffer.alloc(4 + 2 * dates.length), t0 = p.ts[pick[0]] || 0; b.writeUInt32LE(k, 0); pick.forEach((i, j) => b.writeInt16LE(i16((p.ts[i] - t0) * 10), 4 + 2 * j)); ser.push(b); }
   if (p.v < -2) stats.down++; else if (p.v > 2) stats.up++;
-  o += rec; k++;
+  o += 18; k++;
 }
-const head = Buffer.from(JSON.stringify({ release: U.rel.replace(/_1$/, '').replace('_', '–'), tile: TILE, product: 'EGMS L3 Ortho (100 m, Up + East)', dates, n, built: new Date().toISOString().slice(0, 10) }));
+const head = Buffer.from(JSON.stringify({ release: U.rel.replace(/_1$/, '').replace('_', '–'), tile: TILE, product: 'EGMS L3 Ortho (100 m, Up + East)', dates, n, ns: ser.length, built: new Date().toISOString().slice(0, 10) }));
 const len = Buffer.alloc(4); len.writeUInt32LE(head.length);
-writeFileSync(`${OUT}/egms.bin.gz`, gzipSync(Buffer.concat([len, head, buf]), { level: 9 }));
-console.log(`points ${n} · epochs ${dates.length} (${dates[0]} → ${dates.at(-1)}) · subsiding >2 mm/yr ${stats.down} · rising ${stats.up} · E matched ${ew.pts.size ? 'yes' : 'no'}`);
+writeFileSync(`${OUT}/egms.bin.gz`, gzipSync(Buffer.concat([len, head, buf, ...ser]), { level: 9 }));
+console.log(`points ${n} (series ${ser.length}) · epochs ${dates.length} (${dates[0]} → ${dates.at(-1)}) · subsiding >2 mm/yr ${stats.down} · rising ${stats.up} · E matched ${ew.pts.size ? 'yes' : 'no'}`);
