@@ -1,0 +1,16 @@
+name: api-check
+# Quick check of the deployed camera API from outside (the dev sandbox can't reach vercel.app): sources + counts.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/api-check.yml]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          sleep 150   # let Vercel finish the deploy this push started
+          for site in https://i-lisboa.vercel.app https://corvo-peach.vercel.app; do
+            curl -s "$site/api/cameras?nocache=$(date +%s)" | python3 -c "import json,sys; d=json.load(sys.stdin); n={}; [n.__setitem__(c['src'], n.get(c['src'],0)+1) for c in d['cams']]; print('$site', d.get('sources'), n)"
+          done
