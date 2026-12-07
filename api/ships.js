@@ -88,12 +88,20 @@ function takeWorld(m) {
   } else if (t === 'ShipStaticData') { if (b.Type) st.type = b.Type; if (b.Destination) st.dest = b.Destination.trim(); if (b.Name) st.name = b.Name.trim(); }
   st.t = Date.now(); world.stat.set(mmsi, st);
 }
+const wcol = (globalThis.__aisWCol ??= { snap: null, at: 0 });
 async function worldShips(res) {
+  // the collector's world snapshot (every 2 min) first; a direct listen only while it isn't there
+  if (Date.now() - wcol.at > 30000) { wcol.at = Date.now(); try { wcol.snap = await asset('world.json'); } catch { /* keep */ } }
+  if (wcol.snap && Date.now() / 1000 - wcol.snap.t < 600) {
+    const d = Math.round(Date.now() / 1000 - wcol.snap.t);
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+    return res.status(200).send(JSON.stringify({ ...wcol.snap, t: Math.round(Date.now() / 1000), s: wcol.snap.s.map((r) => { const o = r.slice(); o[7] += d; return o; }) }));
+  }
   const key = process.env.AISSTREAM_KEY;
   if (!key) { res.setHeader('Cache-Control', 'public, s-maxage=300'); return res.status(200).send(JSON.stringify({ error: 'nokey' })); }
   if (Date.now() - world.t > 60000) {
     const before = mem.err; mem.err = '';
-    await listen(key, [[-90, -180], [90, 180]], 10000, takeWorld, ['PositionReport', 'StandardClassBPositionReport', 'ShipStaticData']);
+    await listen(key, [[-90, -180], [90, 180]], 9000, takeWorld, ['PositionReport', 'StandardClassBPositionReport', 'ShipStaticData']);
     world.err = mem.err; mem.err = before; world.t = Date.now();
   }
   const now = Date.now(), out = [];

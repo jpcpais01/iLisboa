@@ -25,6 +25,10 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../.
 const KEY = process.env.AISSTREAM_KEY, REPO = process.env.GITHUB_REPOSITORY || 'jpcpais01/iLisboa', TAG = 'ais-live';
 const DURATION = +(process.env.DURATION || 20700) * 1000, T0 = Date.now();
 const BOX = [[38.30, -9.80], [39.05, -8.50]];   // the whole diorama and its sea, the bar to Alcochete
+// the same connection also hears the whole world (one subscription, two boxes) for CORVO's globe: world.json every 2 min.
+// Lisbon's logic only sees messages inside BOX, exactly as when the subscription was BOX alone.
+const WORLD = [[-90, -180], [90, 180]];
+const inBox = (lat, lon) => lat != null && lon != null && lat >= BOX[0][0] && lat <= BOX[1][0] && lon >= BOX[0][1] && lon <= BOX[1][1];
 const OUT = '/tmp/ais'; fs.mkdirSync(OUT, { recursive: true });
 if (!KEY) { console.log('AISSTREAM_KEY not set: add it as a repository secret (Settings → Secrets → Actions). Nothing to do.'); process.exit(0); }
 
@@ -164,6 +168,35 @@ function snapshot() {
   // cover: the feed's own silences between positions of moving ships, last 24 h (n, median, 90th, 99th percentile, s)
   return { t, since: Math.round(T0 / 1000), src: 'aisstream.io · coletor contínuo', cover: { n: G.length, p50: q(0.5), p90: q(0.9), p99: q(0.99), deaf: Math.round(deafOverlap(t - 3600, t)) }, s: rows };
 }
+// ─── the world (positions only, last 30 min) ───
+const world = { pos: new Map(), stat: new Map() };
+function takeWorld(m) {
+  const md = m.MetaData || {}, mmsi = md.MMSI ?? md.mmsi, ty = m.MessageType, b = m.Message?.[ty];
+  if (!mmsi || !b) return;
+  if (ty === 'PositionReport' || ty === 'StandardClassBPositionReport' || ty === 'ExtendedClassBPositionReport') {
+    const lat = num(b.Latitude), lon = num(b.Longitude);
+    if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180 || (lat === 0 && lon === 0)) return;
+    const sog = num(b.Sog), cog = num(b.Cog);
+    world.pos.set(mmsi, [lat, lon, sog != null && sog < 102 ? sog : null, cog != null && cog < 360 ? cog : null, now()]);
+    const nm = (md.ShipName || '').trim(); if (nm) { const st = world.stat.get(mmsi) || {}; st.name = nm; st.t = now(); world.stat.set(mmsi, st); }
+  } else if (ty === 'ShipStaticData') {
+    const st = world.stat.get(mmsi) || {};
+    if (b.Name) st.name = b.Name.trim(); if (b.Type) st.type = b.Type; if (b.Destination) st.dest = b.Destination.trim();
+    st.t = now(); world.stat.set(mmsi, st);
+  }
+}
+let lastWorld = 0;
+function worldSnap() {
+  const t = now(), rows = [];
+  for (const [mmsi, p] of world.pos) {
+    if (t - p[4] > 1800) { world.pos.delete(mmsi); continue; }
+    const s = world.stat.get(mmsi) || {};
+    rows.push([mmsi, s.name || '', s.type || 0, +p[0].toFixed(4), +p[1].toFixed(4), p[2] != null ? +p[2].toFixed(1) : null, p[3] != null ? Math.round(p[3]) : null, t - p[4], s.dest || '']);
+  }
+  for (const [mmsi, s] of world.stat) if (t - s.t > 3 * 3600) world.stat.delete(mmsi);
+  rows.sort((a, b) => a[7] - b[7]);
+  return { t, src: 'aisstream.io · coletor contínuo (mundo)', n: rows.length, note: 'AIS terrestre: águas costeiras', s: rows.slice(0, 25000) };
+}
 function upload(files) {
   try { gh('release', 'upload', TAG, '-R', REPO, '--clobber', ...files.map((f) => path.join(OUT, f))); }
   catch (e) { console.log('upload failed:', String(e.stderr || e.message).slice(0, 300)); }
@@ -181,12 +214,13 @@ function publish() {
     fs.writeFileSync(path.join(OUT, 'cover.json'), JSON.stringify({ t: snap.t, heard: cover.heard, deaf: cover.deaf, gaps: cover.gaps }));
     files.push('tracks.json', 'cover.json'); lastTracks = Date.now();
   }
+  if (Date.now() - lastWorld > 120000) { const w = worldSnap(); fs.writeFileSync(path.join(OUT, 'world.json'), JSON.stringify(w)); files.push('world.json'); lastWorld = Date.now(); console.log(`world: ${w.n} ships in 30 min`); }
   upload(files);
-  console.log(new Date().toISOString(), `${snap.s.length} ships (${snap.s.filter((r) => r[14]).length} stopped, ${snap.s.filter((r) => r[16]).length} flagged), ${ships.size} heard in all, ${stats.msgs} msgs, connection #${stats.conns}`);
+  console.log(new Date().toISOString(), `${snap.s.length} ships (${snap.s.filter((r) => r[14]).length} stopped, ${snap.s.filter((r) => r[16]).length} flagged), ${ships.size} heard in all, ${stats.msgs} msgs (${stats.box} in the box), connection #${stats.conns}`);
 }
 
 // ─── the websocket, reconnecting forever ───
-const stats = { msgs: 0, conns: 0 };
+const stats = { msgs: 0, conns: 0, box: 0 };
 function connect() {
   return new Promise((resolve) => {
     stats.conns++;
@@ -195,14 +229,16 @@ function connect() {
     const watchdog = setInterval(() => { if (Date.now() - alive > 120000) { console.log('silent for 2 min, reconnecting'); ws.terminate(); } }, 15000);
     ws.on('open', () => {
       console.log(`connected (#${stats.conns})`);
-      ws.send(JSON.stringify({ APIKey: KEY, BoundingBoxes: [BOX], FilterMessageTypes: ['PositionReport', 'StandardClassBPositionReport', 'ExtendedClassBPositionReport', 'ShipStaticData', 'StaticDataReport'] }));
+      ws.send(JSON.stringify({ APIKey: KEY, BoundingBoxes: [BOX, WORLD], FilterMessageTypes: ['PositionReport', 'StandardClassBPositionReport', 'ExtendedClassBPositionReport', 'ShipStaticData', 'StaticDataReport'] }));
     });
     ws.on('message', (data) => {
       alive = Date.now();
       const tn = now(); if (cover.heard && tn - cover.heard > 90) cover.deaf.push([cover.heard, tn]); cover.heard = tn;
       let m; try { m = JSON.parse(data.toString()); } catch { return; }
       if (m.error) { console.log('aisstream:', m.error); ws.close(); return; }
-      stats.msgs++; take(m);
+      stats.msgs++; takeWorld(m);
+      const md = m.MetaData || {}, la = num(md.latitude) ?? num(md.Latitude), lo = num(md.longitude) ?? num(md.Longitude);
+      if (inBox(la, lo) || (la == null && ships.has(md.MMSI ?? md.mmsi))) { stats.box++; take(m); }
     });
     const done = (why) => { clearInterval(watchdog); console.log('closed:', why); resolve(); };
     ws.on('close', (c, r) => done(`${c} ${r}`));
