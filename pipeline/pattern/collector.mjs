@@ -116,6 +116,7 @@ const det = new Detector();
 let open = [];        // open events
 let log30 = [];       // closed events, 30 days
 let day = null;       // { date, dtype, sig: { key: [96] }, meta: { key: {...} }, wx: [96] }
+let learnedLate = null;   // a finished day restored from state and learned at start (archived once below)
 const metaOf = new Map();   // key → { x, y, cx, cy, label }
 let lastNow = null;
 
@@ -134,6 +135,9 @@ function restore() {
     for (const [k, v] of st.S || []) if (!(resetLn && /^(ln|op):/.test(k))) det.S.set(k, v);
     open = (st.open || []).filter((e) => !(resetLn && /^(ln|op):/.test(e.main || ''))); for (const [k, m] of st.meta || []) metaOf.set(k, m);
     if (st.day?.date === lisbon(clock()).date) day = st.day;
+    // a day that ended while no run was alive (a run stops at 23:50, the next starts at 00:05) is still learned: until
+    // Dec 7 it was silently dropped, and the baseline stayed empty (66 bytes) since the first run on Nov 29
+    else if (st.day?.date && st.day.date < lisbon(clock()).date && Object.keys(st.day.sig || {}).length) { learnDay(st.day); learnedLate = st.day; }
     log(`state: ${det.S.size} running sums, ${open.length} open events`);
   } catch { /* fresh */ }
   try { log30 = JSON.parse(fs.readFileSync(path.join(OUT, 'events.json'), 'utf8')).events || []; } catch { /* none */ }
@@ -549,6 +553,7 @@ if (!DRY) {
 }
 loadSchedule();
 restore();
+if (learnedLate) { const keep = day; day = learnedLate; saveDay(true); day = keep; }
 prune();
 let stopping = false;
 async function stop(why) {
