@@ -523,6 +523,16 @@ export function waterMaterial(mask) {
       .replace('#include <common>', `#include <common>
 varying vec3 vWPos; uniform float uTime; uniform float uNight;
 uniform sampler2D uRiver; uniform vec4 uRiverBox; uniform vec4 uWind;
+// cubic B-spline sampling in 4 bilinear taps: the 20 m river grid read bilinearly draws its shallows and shore as stair-stepped
+// squares (João, Dec 7); the B-spline is C2-smooth, so depth contours come out as soft natural curves
+vec4 riverCubic(vec2 uv) {
+  vec2 sz = vec2(textureSize(uRiver, 0)), st = uv * sz - .5, i = floor(st), f = st - i;
+  vec2 f2 = f * f, f3 = f2 * f;
+  vec2 w0 = (1. - 3. * f + 3. * f2 - f3) / 6., w1 = (4. - 6. * f2 + 3. * f3) / 6., w2 = (1. + 3. * f + 3. * f2 - 3. * f3) / 6., w3 = f3 / 6.;
+  vec2 g0 = w0 + w1, g1 = w2 + w3, h0 = (w1 / g0 - .5 + i) / sz, h1 = (w3 / g1 + 1.5 + i) / sz;
+  vec4 a = textureLod(uRiver, vec2(h0.x, h0.y), 0.), b = textureLod(uRiver, vec2(h1.x, h0.y), 0.), c = textureLod(uRiver, vec2(h0.x, h1.y), 0.), d = textureLod(uRiver, vec2(h1.x, h1.y), 0.);
+  return g0.y * (g0.x * a + g1.x * b) + g1.y * (g0.x * c + g1.x * d);
+}
 uniform highp sampler2D uLampBins; uniform vec4 uBin; uniform float uKg;
 #define NWAKE ${NWAKE}
 uniform vec4 uWakeA[NWAKE]; uniform vec4 uWakeB[NWAKE]; uniform int uWakes;
@@ -535,7 +545,7 @@ float wn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   float t = uTime, dist = length(cameraPosition - vWPos);
   float fw = length(fwidth(p)) + 1e-4;                       // metres per pixel here
   vec2 ruv = vec2((p.x - uRiverBox.x) / uRiverBox.z, (uRiverBox.y - p.y) / uRiverBox.w);
-  vec4 rv = texture2D(uRiver, ruv);
+  vec4 rv = fw < 15. ? riverCubic(ruv) : texture2D(uRiver, ruv);   // far off (a texel under a pixel) the mipmapped tap is right
   float depth = rv.g * rv.g * 40., shoreD = rv.b * 1020.;
   if (rv.r < .02 || any(lessThan(ruv, vec2(0.))) || any(greaterThan(ruv, vec2(1.)))) {
     // outside the river texture: the open-sea plane carries its own depth in its mask's green (public/water/ocean.png)
