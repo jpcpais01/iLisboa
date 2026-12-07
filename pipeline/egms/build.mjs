@@ -23,7 +23,7 @@ function download(comp) {
   for (const rel of RELEASES) {
     const f = `EGMS_L3_${TILE}_100km_${comp}_${rel}`, zip = `${OUT}/${f}.zip`;
     if (!existsSync(zip)) {
-      const code = execSync(`curl -sS -L -o ${zip} -w '%{http_code}' 'https://egms.land.copernicus.eu/insar-api/archive/download/${f}.zip?id=${TOKEN}'`).toString();
+      let code = '000'; try { code = execSync(`curl -sS -L -o ${zip} -w '%{http_code}' 'https://egms.land.copernicus.eu/insar-api/archive/download/${f}.zip?id=${TOKEN}'`).toString(); } catch (e) { console.warn(f, 'download failed', e.message.split('\n')[0]); }
       console.log(f, code);
       if (code !== '200') { execSync(`rm -f ${zip}`); continue; }
     }
