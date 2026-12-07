@@ -58,15 +58,60 @@ export function createCrowds({ ground, camera, canvas, labels, card, hud, mobile
   };
   // profile value of class k at fractional local hour h
   const prof = (type, k, h) => { const P = meta.profiles[type][k], i = Math.floor(h) % 24, t = h - Math.floor(h); return P[i] + (P[(i + 1) % 24] - P[i]) * t; };
+  // ── live nowcast: the hourly model, corrected by what is happening now ──
+  //  · events (Eventos layer: matches, concerts, fairs with an expected crowd): people at the venue, arriving over the 2 h
+  //    before, leaving over the hour after, spread over the venue and its surroundings (σ = 40 + 2.5·√n m)
+  //  · rain (HUD weather): fewer people at sights, stations' squares and out at night (−18 % / −10 % at ≥ 2 mm/h)
+  // Each correction is listed on the card, so the number says what moved it. Corrections are estimates, not counts.
+  const epochAt = (h) => { const l = lisbonNow(), d = l.getTime() - Date.now(), m = new Date(l); m.setHours(0, 0, 0, 0); return (m.getTime() + h * 3600e3 - d) / 1000; };
+  const presence = (e, ts) => {
+    if (!(e.n >= 1500) || !isFinite(e.x)) return 0;
+    if (e.day) { const lh = new Date((ts * 1000) + (lisbonNow().getTime() - Date.now())).getHours(); return ts >= e.a && ts <= e.b && lh >= 10 && lh < 20 ? 0.35 : 0; }   // all-day: turnover, ~⅓ there at once
+    if (ts < e.a - 7200 || ts > e.b + 3600) return 0;
+    if (ts < e.a) return ((ts - (e.a - 7200)) / 7200) ** 2;
+    if (ts <= e.b) return 1;
+    return 1 - (ts - e.b) / 3600;
+  };
+  let lastCorr = [], evCache = null, evAt = 0;
+  const evList = () => {   // the Eventos layer's list if it loaded; else our own copy (15 min)
+    const d = window.__events?.data?.ev; if (d) return d;
+    if (Date.now() - evAt > 900000) { evAt = Date.now(); fetch('/api/events').then((r) => r.json()).then((j) => { evCache = j.ev || []; painted = ''; }).catch(() => {}); }
+    return evCache || [];
+  };
+  function corrections(t) {
+    const ts = epochAt(t.h), out = [];
+    for (const e of evList()) { const p = presence(e, ts); if (p > 0.02) out.push({ kind: 'event', e, add: e.n * p, label: `${e.t} · +${nf(rnd(e.n * p))}` }); }
+    const w = window.__weather, live = (hud?.live?.() ?? true) && Math.abs((hud?.hour?.() ?? t.h) - (lisbonNow().getHours() + lisbonNow().getMinutes() / 60)) < 0.5;
+    const mm = live ? +(w?.current?.precipitation ?? w?.current?.rain ?? 0) : 0;
+    if (mm >= 0.3) out.push({ kind: 'rain', k: Math.min(1, mm / 2), label: `chuva ${mm.toFixed(1)} mm/h · menos gente ao ar livre` });
+    return out;
+  }
   function compute(t, out = people) {
     const n = meta.H * meta.W, K = meta.classes.length, w = [];
-    for (let k = 0; k < K; k++) w.push(meta.ppd * prof(t.type, k, t.h));
+    const corr = corrections(t), rain = corr.find((c) => c.kind === 'rain');
+    for (let k = 0; k < K; k++) {
+      const id = meta.classes[k].id;
+      const wet = rain ? 1 - rain.k * (id === 'turistas' || id === 'polos' ? 0.18 : id === 'noite' ? 0.1 : 0) : 1;
+      w.push(meta.ppd * prof(t.type, k, t.h) * wet);
+    }
     out.fill(0);
     for (let k = 0; k < K; k++) { const wk = w[k], o = k * n; if (wk) for (let i = 0; i < n; i++) out[i] += cap[o + i] * wk; }
+    for (const c of corr) {
+      if (c.kind !== 'event') continue;
+      const sg = 40 + 2.5 * Math.sqrt(c.e.n), R = 3 * sg, cs = cellAt(c.e.x, c.e.y); if (cs < 0) continue;
+      const r0 = Math.floor(cs / meta.W), c0 = cs % meta.W, dr = Math.ceil(R / (meta.dlat * M_LAT)), dc = Math.ceil(R / (meta.dlon * M_LON));
+      const cells = []; let wsum = 0;
+      for (let r = Math.max(0, r0 - dr); r <= Math.min(meta.H - 1, r0 + dr); r++) for (let cc = Math.max(0, c0 - dc); cc <= Math.min(meta.W - 1, c0 + dc); cc++) {
+        const [x, y] = cellXY(r, cc), d2 = (x - c.e.x) ** 2 + (y - c.e.y) ** 2; if (d2 > R * R) continue;
+        const wt = Math.exp(-d2 / (2 * sg * sg)); cells.push([r * meta.W + cc, wt]); wsum += wt;
+      }
+      for (const [i, wt] of cells) out[i] += (c.add * wt) / wsum;
+    }
+    if (out === people) lastCorr = corr;
     return out;
   }
   function paint() {
-    const t = when(), key = `${t.type}${Math.round(t.h * 4)}`;
+    const t = when(), key = `${t.type}${Math.round(t.h * 4)}|${Math.floor(Date.now() / 60000)}|${(evList()).length}|${window.__weather?.current?.precipitation ?? ''}`;
     if (key === painted) return; painted = key;
     compute(t);
     const d = ov.data, c = [0, 0, 0];
@@ -103,9 +148,10 @@ export function createCrowds({ ground, camera, canvas, labels, card, hud, mobile
         ...parts.filter((p) => p[1] / tot > 0.04).sort((a, b) => b[1] - a[1]).map((p) => [p[0], `${Math.round((p[1] / tot) * 100)} %`]),
         f && frTot ? ['Freguesia agora', `${nf(rnd(frTot[fid[i]]))} · ${f.name}`] : null,
         f?.pop ? ['', `${nf(f.pop)} residentes (Censos 2021)`] : null,
+        ...lastCorr.filter((c) => c.kind === 'rain' || Math.hypot(c.e.x - cellXY(Math.floor(i / meta.W), i % meta.W)[0], c.e.y - cellXY(Math.floor(i / meta.W), i % meta.W)[1]) < 3 * (40 + 2.5 * Math.sqrt(c.e.n))).map((c) => ['Ao vivo', c.label]),
       ].filter(Boolean),
       html: spark,
-      src: 'Estimativa · modelo calibrado com contagens de telemóveis Vodafone/CML (2022) · ±11 % por freguesia',
+      src: 'Estimativa ao vivo · modelo horário calibrado com contagens Vodafone/CML (2022, ±11 % por freguesia), corrigido por eventos e meteorologia de agora',
       onClose: () => { sel = null; },
     });
   }
@@ -139,7 +185,7 @@ export function createCrowds({ ground, camera, canvas, labels, card, hud, mobile
   return {
     legend,
     get on() { return on; },
-    status: () => { if (!on || !meta) return ''; const t = when(); return `estimativa · ${t.type === 'util' ? 'dia útil' : t.type === 'sabado' ? 'sábado' : 'domingo'} ${Math.floor(t.h)}h`; },
+    status: () => { if (!on || !meta) return ''; const t = when(); return `ao vivo (estimado)${lastCorr.length ? ` · ${lastCorr.length} correção(ões)` : ''} · ${t.type === 'util' ? 'dia útil' : t.type === 'sabado' ? 'sábado' : 'domingo'} ${Math.floor(t.h)}h`; },
     set(v) {
       on = v;
       if (v) load().then(() => { if (!on) return; painted = ''; paint(); ov.show(owner, { k: 0.72, mode: 1 }); labels.show(true); });
