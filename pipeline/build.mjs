@@ -2274,6 +2274,7 @@ for (const r of rails) { // two rails per track
     const jose = polysB.find((p) => p.id === 'w663318739'), o = jose ? jose.c : sq.c, SP = 33, HW = 0.45;
     const base = srgb('#dcd6c8'), band = srgb('#a99f8e');
     gm.fillRings([sq.outer, ...sq.holes], (i) => {
+      if (gcls[i] === SURF.asphalt) return;   // the carriageway along the arcades stays asphalt, with its paint (Earth: grey lanes in front of the wings)
       const x = minX + ((i % gm.w) + 0.5) * SS - o[0], y = maxY - (Math.floor(i / gm.w) + 0.5) * SS - o[1];
       const d1 = x * -n1[1] + y * n1[0], d2 = x * -n2[1] + y * n2[0];
       const m1 = Math.abs(((d1 % SP) + SP * 1.5) % SP - SP / 2), m2 = Math.abs(((d2 % SP) + SP * 1.5) % SP - SP / 2);

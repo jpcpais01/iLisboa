@@ -396,8 +396,8 @@ if (kind < .5) {                                  // plain trims, chimneys
       float inA = 1. - smoothstep(-aa, aa, sd);
       vec3 back = mix(vec3(.10, .09, .085), vec3(.24, .22, .2), smoothstep(0., gh, y));
       back = mix(back, vec3(.06, .055, .05), rect(vec2(-.75, 0.), vec2(.75, 3.1), vec2(ux, y), aa));   // shop door at the back
-      vec3 pier = wallC * (.97 + .03 * grime);
-      pier = mix(pier, stoneC, box1(-9., .7, y, aa) + box1(spring - .35, spring, y, aa) * step(hwA - .05, abs(ux)));
+      vec3 pier = stoneC * (.95 + .05 * grime);                                  // the whole arcade storey is dressed lioz (Earth), not rendered ochre
+      pier = mix(pier, stoneC * .9, box1(-9., .7, y, aa) + box1(spring - .35, spring, y, aa) * step(hwA - .05, abs(ux)));
       pier = mix(pier, stoneC * 1.04, (1. - smoothstep(.35 - aa, .35 + aa, abs(sd + .18))) * step(spring - .1, y));  // voussoir ring
       col = mix(pier, back, inA);
       glassAmt = 0.; glow = inA * .45 * smoothstep(1., 4., y);

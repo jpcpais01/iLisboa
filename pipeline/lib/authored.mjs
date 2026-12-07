@@ -24,12 +24,12 @@ export const BAIXA_ZONES = [
 // not part of a block: churches, monuments, banks with their own architecture stay procedural/authored
 export const notBlock = (t) => ['church', 'cathedral', 'chapel', 'basilica', 'kiosk', 'roof', 'shed', 'hut', 'service', 'train_station'].includes(t.building) || t.amenity === 'place_of_worship' || !!t.historic || t.tourism === 'museum' || t.amenity === 'bank' || t.man_made === 'arch';
 
-// Praça do Comércio wings: ochre arcaded ranges, two floors over the arcade, dormered roof.
+// Praça do Comércio wings: ochre arcaded ranges, two floors over the arcade, plain tiled hip roof (Earth, Dec 2026: no dormers on the square).
 const PRACA_WINGS = ['r1388351_0', 'w96313048', 'r3282309_0', 'r275363_0', 'r1388355_0', 'r1388352_0', 'w96315896', 'w249076538', 'w96315931', 'w96315948'];
 const PRACA_OCHRE = '#d9b662', PRACA_ROOF = '#a8654f';
 export const OVERRIDES = {
   ...Object.fromEntries(PRACA_WINGS.map((id) => [id, {
-    variant: 6, wall: PRACA_OCHRE, roofCol: PRACA_ROOF, shape: 'mansard', h: 21.5, roofH: 5, floorH: 4.2, groundH: 7.6, bayW: 5.3,
+    variant: 6, wall: PRACA_OCHRE, roofCol: PRACA_ROOF, shape: 'hipped', pitch: 30, h: 21.5, roofH: 5, floorH: 4.2, groundH: 7.6, bayW: 5.3,
     balconyFloors: [1], balconyChance: 1, stone: false, parapet: 0,
   }])),
   // torreões: the two riverside pavilions, a storey taller, under grey lead pavilion roofs
