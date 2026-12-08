@@ -23,11 +23,11 @@ jobs:
     needs: plan
     strategy: { fail-fast: false, matrix: { j: '${{ fromJson(needs.plan.outputs.m) }}' } }
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: tools/video }
-      - run: cd tools/video && npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: cd tools/video && npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium && (sudo apt-get install -y -q ffmpeg >/dev/null || true)
       - run: cd tools/video && OUT=$GITHUB_WORKSPACE/out ${{ matrix.j.env }} node ${{ matrix.j.script }} ${{ matrix.j.args }}
       - if: always()
         run: cd out && ls -la && tar cf ../${{ matrix.j.name }}.tar . 

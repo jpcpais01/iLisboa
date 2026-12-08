@@ -39,7 +39,7 @@ const A = +(process.env.A || 0), B = Math.min(FR, +(process.env.B || FR)), TAG =
       if (i % 30 === 0 || Date.now() - a > 15000) log(id, 'frame', i, '/', FR, (Date.now() - a) + ' ms', s.ms);
     }
     meta.ms = Date.now() - t0;
-    await new Promise((res, rej) => { const f = spawn('ffmpeg', ['-y', '-v', 'error', '-framerate', String(60 / STRIDE), '-start_number', String(Math.ceil(A / STRIDE)), '-i', `${dir}/%05d.jpg`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '10', '-pix_fmt', 'yuv420p', `${OUT}/${TAG}.mp4`], { stdio: 'inherit' }); f.on('exit', (c) => (c ? rej(new Error('ffmpeg ' + c)) : res())); });
+    await new Promise((res, rej) => { const f = spawn('ffmpeg', ['-y', '-v', 'error', '-framerate', String(60 / STRIDE), '-start_number', String(Math.ceil(A / STRIDE)), '-i', `${dir}/%05d.jpg`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '10', '-pix_fmt', 'yuv420p', `${OUT}/${TAG}.mp4`], { stdio: 'inherit' }); f.on('error', rej); f.on('exit', (c) => (c ? rej(new Error('ffmpeg ' + c)) : res())); });
     const fl = fs.readdirSync(dir).sort(); for (const k of [0, fl.length >> 1, fl.length - 1]) fs.copyFileSync(`${dir}/${fl[k]}`, `${OUT}/${TAG}-f${fl[k]}`);
     fs.rmSync(dir, { recursive: true });
   } catch (e) { log('ERR', e.stack); meta.err = e.message; await shot(cdp, `${OUT}/${TAG}-err.jpg`).catch(() => {}); }
