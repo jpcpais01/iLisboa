@@ -1,4 +1,4 @@
-INE check 08:51 200 227903 bytes
+INE check 18:38 200 227903 bytes
 scanned 5 indicators
 sale candidates 0012234
    0012234 Trimestral 4.º Trimestre de 2019 → 2.º Trimestre de 2026 | 2026-10-23 | Período de referência dos dados (Trimestre) / Localização geográfica (NUTS - 2024) / Categoria do alojamento familiar
@@ -44,7 +44,6 @@ nRent candidates 0012599 0012601
 sale 0012234 27 periods, 137 places, 75411 rows
    rent 2.º Semestre de 2020 638 rows
    rent 1.º Semestre de 2021 638 rows
-  retry 503 https://www.ine.pt/ine/json_indicador/pindica.jsp?op=2&varcd=0012598&Dim1=S6A20212&lang=PT
    rent 2.º Semestre de 2021 638 rows
    rent 1.º Semestre de 2022 638 rows
    rent 2.º Semestre de 2022 638 rows
