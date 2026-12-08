@@ -10,7 +10,7 @@ module.exports = {
   frame: (i, warm) => {
     const H = window.__H, S = window.__S;
     const u = H.ease.io(H.seg(i, 0, 299));
-    H.pose(H.lerpPose({ lat: 38.7255, lon: -9.1395, range: 3300, head: 172, tilt: 63, fov: 32 }, { lat: 38.7225, lon: -9.1405, range: 2500, head: 160, tilt: 66, fov: 32 }, u));
+    H.pose(H.lerpPose({ lat: 38.7205, lon: -9.1390, h: 40, range: 3400, head: 172, tilt: 62, fov: 32 }, { lat: 38.7225, lon: -9.1405, range: 2500, head: 160, tilt: 66, fov: 32 }, u));
     if (warm) return;
     const T = ['Vale Escuro', 'Alameda', 'Praça da Figueira', 'São Ciro', 'Arco do Carvalhão', 'Entecampos'];
     const beat = 37.47;   // 0.6245 s
