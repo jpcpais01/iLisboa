@@ -31,7 +31,7 @@ const A = +(process.env.A || 0), B = Math.min(FR, +(process.env.B || FR)), TAG =
     for (let i = 0; i < FR; i++) {
       const a = Date.now(); arm();
       if (i >= B) break;
-      const skip = i < A; if (skip) await page.evaluate(() => { window.__noDraw = true; });
+      const skip = i < A; await page.evaluate((s) => { window.__noDraw = s; }, skip);
       await race(page.evaluate((i) => { window.__F(i, false); window.__vc.step(); if (window.__P) window.__P(i); }, i), 300000, 'step ' + i);
       if (skip) { await settle(page, { max: 60000, quiet: 1, keep: true }); if (i % 30 === 0) log(id, 'skip', i); continue; }
       const s = await settle(page, { max: 60000, quiet: 1 });
