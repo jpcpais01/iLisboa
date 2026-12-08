@@ -1,120 +1,6 @@
 {
- "rev": 100,
+ "rev": 101,
  "jobs": [
-  {
-   "name": "r-g1-globe-0",
-   "script": "rec.cjs",
-   "args": "g1-globe",
-   "env": "A=0 B=98"
-  },
-  {
-   "name": "r-g1-globe-98",
-   "script": "rec.cjs",
-   "args": "g1-globe",
-   "env": "A=98 B=196"
-  },
-  {
-   "name": "r-g1-globe-196",
-   "script": "rec.cjs",
-   "args": "g1-globe",
-   "env": "A=196 B=294"
-  },
-  {
-   "name": "r-g1-globe-294",
-   "script": "rec.cjs",
-   "args": "g1-globe",
-   "env": "A=294 B=392"
-  },
-  {
-   "name": "r-g2-jam-0",
-   "script": "rec.cjs",
-   "args": "g2-jam",
-   "env": "A=0 B=77"
-  },
-  {
-   "name": "r-g2-jam-77",
-   "script": "rec.cjs",
-   "args": "g2-jam",
-   "env": "A=77 B=154"
-  },
-  {
-   "name": "r-g3-gulf-0",
-   "script": "rec.cjs",
-   "args": "g3-gulf",
-   "env": "A=0 B=77"
-  },
-  {
-   "name": "r-g3-gulf-77",
-   "script": "rec.cjs",
-   "args": "g3-gulf",
-   "env": "A=77 B=154"
-  },
-  {
-   "name": "r-g4-dive",
-   "script": "rec.cjs",
-   "args": "g4-dive",
-   "env": "FRAMES=350 A=93 B=350"
-  },
-  {
-   "name": "r-e-cascade-0",
-   "script": "rec.cjs",
-   "args": "e-cascade",
-   "env": "A=0 B=150"
-  },
-  {
-   "name": "r-e-cascade-150",
-   "script": "rec.cjs",
-   "args": "e-cascade",
-   "env": "A=150 B=300"
-  },
-  {
-   "name": "r-f-crowds-0",
-   "script": "rec.cjs",
-   "args": "f-crowds",
-   "env": "FRAMES=154 A=0 B=77"
-  },
-  {
-   "name": "r-f-crowds-77",
-   "script": "rec.cjs",
-   "args": "f-crowds",
-   "env": "FRAMES=154 A=77 B=154"
-  },
-  {
-   "name": "r-c-cams-0",
-   "script": "rec.cjs",
-   "args": "c-cams",
-   "env": "FRAMES=154 A=0 B=77"
-  },
-  {
-   "name": "r-c-cams-77",
-   "script": "rec.cjs",
-   "args": "c-cams",
-   "env": "FRAMES=154 A=77 B=154"
-  },
-  {
-   "name": "r-j-sight-0",
-   "script": "rec.cjs",
-   "args": "j-sight",
-   "env": "FRAMES=154 A=0 B=77"
-  },
-  {
-   "name": "r-j-sight-77",
-   "script": "rec.cjs",
-   "args": "j-sight",
-   "env": "FRAMES=154 A=77 B=154"
-  },
-  {
-   "name": "r-k-analyst-0",
-   "script": "rec.cjs",
-   "args": "k-analyst",
-   "env": "FRAMES=154 A=0 B=77"
-  },
-  {
-   "name": "r-k-analyst-77",
-   "script": "rec.cjs",
-   "args": "k-analyst",
-   "env": "FRAMES=154 A=77 B=154"
-  },
   {
    "name": "r-a-air",
    "script": "rec.cjs",
@@ -122,52 +8,10 @@
    "env": "FRAMES=154"
   },
   {
-   "name": "r-o-space",
-   "script": "rec.cjs",
-   "args": "o-space",
-   "env": "FRAMES=154"
-  },
-  {
-   "name": "r-b-barrage-0",
-   "script": "rec.cjs",
-   "args": "b-barrage",
-   "env": "A=0 B=75"
-  },
-  {
    "name": "r-b-barrage-75",
    "script": "rec.cjs",
    "args": "b-barrage",
    "env": "A=75 B=150"
-  },
-  {
-   "name": "r-b-barrage-150",
-   "script": "rec.cjs",
-   "args": "b-barrage",
-   "env": "A=150 B=225"
-  },
-  {
-   "name": "r-b-barrage-225",
-   "script": "rec.cjs",
-   "args": "b-barrage",
-   "env": "A=225 B=300"
-  },
-  {
-   "name": "r-b-barrage-300",
-   "script": "rec.cjs",
-   "args": "b-barrage",
-   "env": "A=300 B=375"
-  },
-  {
-   "name": "r-b-barrage-375",
-   "script": "rec.cjs",
-   "args": "b-barrage",
-   "env": "A=375 B=450"
-  },
-  {
-   "name": "r-b-barrage-450",
-   "script": "rec.cjs",
-   "args": "b-barrage",
-   "env": "A=450 B=516"
   }
  ]
 }

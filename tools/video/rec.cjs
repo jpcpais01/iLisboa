@@ -26,7 +26,8 @@ const A = +(process.env.A || 0), B = Math.min(FR, +(process.env.B || FR)), TAG =
     // watchdog: a frame stuck for a minute → pause the page and log where its JavaScript is
     await cdp.send('Debugger.enable'); let dog = null;
     cdp.on('Debugger.paused', (e) => { log('STUCK IN', e.callFrames.slice(0, 14).map((f) => `${f.functionName || '?'}@${f.url.split('/').pop()}:${f.location.lineNumber}:${f.location.columnNumber}`).join(' < ')); cdp.send('Debugger.resume').catch(() => {}); });
-    const arm = () => { clearTimeout(dog); dog = setTimeout(() => { log('watchdog: pausing'); cdp.send('Debugger.pause').catch((e) => log('pause err', e.message)); }, 60000); };
+    const arm = () => { clearTimeout(dog); dog = setTimeout(() => { log('watchdog: slow frame (no pause: pausing seemed to kill the page)'); }, 60000); };
+    page.on('crash', () => log('PAGE CRASHED')); page.on('framenavigated', (f) => { if (f === page.mainFrame()) log('NAVIGATED', f.url()); });
     const dir = `${OUT}/${TAG}`; fs.mkdirSync(dir, { recursive: true });
     for (let i = 0; i < FR; i++) {
       const a = Date.now(); arm();
