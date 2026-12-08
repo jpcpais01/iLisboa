@@ -1,41 +1,23 @@
 {
- "rev": 4,
+ "rev": 5,
  "jobs": [
   {
-   "name": "t-c-cams",
+   "name": "t2-o-space",
    "script": "rec.cjs",
-   "args": "c-cams",
+   "args": "o-space",
    "env": "VW=1080 VH=720 DPR=1 STRIDE=3"
   },
   {
-   "name": "t-a-air",
+   "name": "t2-b-barrage",
    "script": "rec.cjs",
-   "args": "a-air",
+   "args": "b-barrage",
    "env": "VW=1080 VH=720 DPR=1 STRIDE=3"
   },
   {
-   "name": "t-o-orbits",
+   "name": "t2-g4-dive",
    "script": "rec.cjs",
-   "args": "o-orbits",
-   "env": "VW=1080 VH=720 DPR=1 STRIDE=3"
-  },
-  {
-   "name": "t-k-analyst",
-   "script": "rec.cjs",
-   "args": "k-analyst",
-   "env": "VW=1080 VH=720 DPR=1 STRIDE=3"
-  },
-  {
-   "name": "t-j-sight",
-   "script": "rec.cjs",
-   "args": "j-sight",
-   "env": "VW=1080 VH=720 DPR=1 STRIDE=3"
-  },
-  {
-   "name": "t-f-crowds",
-   "script": "rec.cjs",
-   "args": "f-crowds",
-   "env": "VW=1080 VH=720 DPR=1 STRIDE=3"
+   "args": "g4-dive",
+   "env": "VW=1080 VH=720 DPR=1 STRIDE=3 FRAMES=420"
   }
  ]
 }
