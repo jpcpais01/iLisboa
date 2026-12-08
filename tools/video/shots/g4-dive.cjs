@@ -21,5 +21,5 @@ module.exports = {
     }
     if (!S.in) { S.in = true; G.toCity({ ...L }); }
   },
-  post: (i) => { const G = window.__globe, S = window.__S; if (G.mode === 'globe') { G.bench(); G.intel.layout(true); } if (S.in && i >= 0 && G.mode !== S.m) { S.m = G.mode; console.log('MODE', i, G.mode); } },
+  post: (i) => { const G = window.__globe, S = window.__S; if (G.mode === 'globe') { G.bench(); G.intel.layout(true); } if (S.in && i >= 0 && G.mode !== S.m) { S.m = G.mode; console.warn('MODE', i, G.mode); } },
 };
