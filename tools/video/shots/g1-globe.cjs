@@ -7,7 +7,7 @@ const goGlobe = async (page, { sleep, settle, log }) => {
 module.exports = {
   frames: 480,
   goGlobe,
-  async setup(page, h) { await goGlobe(page, h); await page.evaluate(() => { const p = document.querySelector('.gx-panel'); if (p) p.classList.add('folded'); }); },
+  async setup(page, h) { await goGlobe(page, h); await page.evaluate(() => { const p = document.querySelector('.gx-panel'); if (p) p.classList.add('closed'); }); },
   frame: (i, warm) => {
     const H = window.__H, G = window.__globe, u = H.ease.io(H.seg(i, 0, 479)), D = Math.PI / 180;
     Object.assign(G.pose, { lat: 31 + 6 * u, lon: -14 + 10 * u, range: 2.3e7 * Math.pow(0.9e7 / 2.3e7, u), head: (-8 + 6 * u) * D, tilt: 0, h: 0 });

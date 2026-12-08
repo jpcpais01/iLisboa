@@ -9,6 +9,7 @@ module.exports = {
     await page.evaluate((L) => { window.__ops.close(); window.__H.pose({ lat: L.lat, lon: L.lon, h: L.h, range: L.range, head: L.head * 180 / Math.PI, tilt: L.tilt * 180 / Math.PI, fov: 32 }); }, LAND);
     await h.sleep(2000); await h.settle(page, { max: 180000 });
     await goGlobe(page, h);
+    await page.evaluate(() => { const p = document.querySelector('.gx-panel'); if (p) p.classList.add('closed'); });
   },
   frame: (i, warm) => {
     const H = window.__H, G = window.__globe, D = Math.PI / 180, S = window.__S;
