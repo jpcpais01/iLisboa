@@ -9,23 +9,24 @@ const res = {};
   try {
     await S('00-home', 3000);
     // frame cost on the virtual clock
-    const t = await page.evaluate(async () => { window.__vc.freeze(); for (let k = 0; k < 50 && !window.__vc.pending(); k++) await new Promise((r) => setTimeout(r, 0)); const o = []; for (let i = 0; i < 6; i++) { const a = performance.now(); window.__vc.step(); o.push(0); } window.__vc.thaw(); return o; });
-    const t0 = Date.now(); await page.evaluate(() => { window.__vc.freeze(); }); await sleep(500);
+    await page.evaluate(() => window.__vc.freeze()); await sleep(800);
     const ts = []; for (let i = 0; i < 6; i++) { const a = Date.now(); await page.evaluate(() => window.__vc.step()); const b = Date.now(); await shot(cdp, `${OUT}/vf${i}.jpg`); ts.push([b - a, Date.now() - b]); }
     await page.evaluate(() => window.__vc.thaw());
     res.frameMs = ts; log('frame ms [step, shot]', JSON.stringify(ts));
-    for (const st of ['watch', 'alerts', 'analysis', 'brief', 'dossier']) { await ev((s) => window.__ops.open(s), st); await S('10-stage-' + st, 2500); }
+    const PART = process.env.PART || 'ABC';
+    if (PART.includes('A')) {
+    for (const st of ['alerts', 'brief']) { await ev((s) => window.__ops.open(s), st); await S('10-stage-' + st, 2500); }
     await ev(() => window.__ops.open('watch'));
-    const L = ['pessoas', 'traffic', 'planes', 'padroes', 'engano', 'intencao', 'atividade', 'cascata', 'apagoes', 'solo', 'horizonte', 'orbitas', 'gnss'];
+    const L = ['planes', 'traffic', 'transit', 'engano', 'intencao', 'atividade', 'apagoes', 'horizonte', 'orbitas', 'gnss', 'padroes', 'events', 'sismos'];
     for (const id of L) {
       await ev(() => window.__ops.open('watch'));
       const ok = await ev((id) => { const b = document.querySelector(`[data-l="${id}"]`); if (!b) return false; b.click(); return true; }, id);
       if (!ok) { log('no chip', id); continue; }
-      await S('20-layer-' + id, 15000);
+      await S('20-layer-' + id, 10000);
       await ev((id) => document.querySelector(`[data-l="${id}"]`)?.click(), id);
     }
     await ev(() => window.__ops.open('analysis'));
-    for (const id of ['infra', 'resiliencia', 'linha-vista', 'replay', 'alcance', 'cenario', 'emergencia']) {
+    for (const id of ['resiliencia', 'replay', 'alcance', 'emergencia']) {
       await ev(() => window.__ops.open('analysis'));
       const ok = await ev((id) => { const b = document.querySelector(`[data-l="${id}"]`); if (!b) return false; b.click(); return true; }, id);
       if (!ok) { log('no tool', id); continue; }
@@ -33,6 +34,8 @@ const res = {};
       if (id === 'infra') { await ev(() => { const s = window.__infra; return s && s.sim && s.sim.askTools && 1; }); }
       await ev((id) => { document.querySelector(`[data-l="${id}"]`)?.click(); }, id);
     }
+    }
+    if (PART.includes('B')) {
     // a strike (test alert)
     await ev(() => window.__ops.strike()); await S('40-strike', 1500); await S('41-strike-after', 4000);
     // cameras
@@ -42,12 +45,14 @@ const res = {};
     res.cam = await ev(() => ({ status: window.__cams.live3d?.status }));
     // analyst
     await ev(() => window.__alf?.ask?.('What is the most important thing happening in the city right now?')); await S('60-analyst', 45000);
-    // globe
+    }
+    if (PART.includes('C')) {
     await ev(() => window.__globe.toGlobe()); await S('70-globe-out', 20000);
     for (const k of ['1', '2', '3', '4', '5']) { await page.keyboard.press(k); await S('71-globe-stage' + k, 12000); }
     res.globe = await ev(() => window.__globe.stats());
+    }
   } catch (e) { log('ERR', e.message); }
   res.logs = logs.slice(0, 80);
-  fs.writeFileSync(`${OUT}/explore.json`, JSON.stringify(res, null, 1));
+  fs.writeFileSync(`${OUT}/explore-${process.env.PART || 'ABC'}.json`, JSON.stringify(res, null, 1));
   await browser.close();
 })();

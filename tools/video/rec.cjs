@@ -1,7 +1,7 @@
 // Record one shot frame by frame on the virtual clock: node rec.cjs <shot id>  → $OUT/<id>.mp4 (+ first/mid/last stills)
 const { open, settle, shot, sleep, log } = require('./lib.cjs'); const fs = require('fs'); const path = require('path'); const { spawn } = require('child_process');
 const OUT = process.env.OUT || 'out'; fs.mkdirSync(OUT, { recursive: true });
-const id = process.argv[2]; const S = require('./shots/' + id + '.js');
+const id = process.argv[2]; const S = require('./shots/' + id + '.cjs');
 const FR = +(process.env.FRAMES || S.frames), STRIDE = +(process.env.STRIDE || 1);
 (async () => {
   const t0 = Date.now(); const { browser, page, cdp, logs } = await open({ query: S.query || '' });
@@ -24,7 +24,7 @@ const FR = +(process.env.FRAMES || S.frames), STRIDE = +(process.env.STRIDE || 1
       const a = Date.now();
       await page.evaluate((i) => { window.__F(i, false); window.__vc.step(); }, i);
       const s = await settle(page, { max: 60000, quiet: 1 });
-      if (s.ms > 500) meta.waits.push([i, s.ms, s.ok]);
+      if (s.ms > 500) meta.waits.push([i, s.ms, s.ok]); if (s.ms > 3000) log('wait', i, JSON.stringify(s).slice(0, 300));
       if (i % STRIDE === 0) await shot(cdp, `${dir}/${String(i / STRIDE | 0).padStart(5, '0')}.jpg`);
       if (i % 30 === 0) log(id, 'frame', i, '/', FR, (Date.now() - a) + ' ms');
     }

@@ -18,6 +18,8 @@ async function open({ query = '', hash = '' } = {}) {
   await page.addStyleTag({ content: '#stats{display:none!important}' }).catch(() => {});
   await page.waitForFunction(() => window.__ready && window.__dbg, null, { timeout: 900000, polling: 1000 });
   log('ready');
+  // a frame drawn only to stream/upload tiles is wasted in swiftshader: while settling, the city's draw can be skipped
+  await page.evaluate(() => { const R = window.__dbg.renderer, r0 = R.render.bind(R); R.render = (s, c) => { if (window.__noDraw && !(window.__globe && window.__globe.mode !== 'city')) return; r0(s, c); }; });
   await page.waitForFunction(() => window.__settle, null, { timeout: 120000, polling: 1000 }).catch(() => log('no settle'));
   await page.evaluate(() => { const l = document.getElementById('loading'); if (l) l.remove(); });
   await page.setViewportSize({ width: W, height: H }); await sleep(3000);
@@ -27,15 +29,19 @@ async function open({ query = '', hash = '' } = {}) {
 }
 // wait (real time) until the visible tiles are in; extra zero-time frames pump GPU uploads
 async function settle(page, { max = 120000, quiet = 3 } = {}) {
-  const t0 = Date.now(); let ok = 0, last = null;
+  const t0 = Date.now(); let ok = 0, last = null, waited = false;
   while (Date.now() - t0 < max) {
-    const st = await page.evaluate(() => { const p = window.__photoPending?.(); const g = window.__globe; return { n: p ? p.n : 0, list: p ? p.list.slice(0, 4) : [], gl: g && g.mode !== 'city' && !g.earth.settled() ? 1 : 0 }; });
+    const st = await page.evaluate(() => { const p = window.__photoPending?.(); const bz = window.__busy ? !!window.__busy() : false; const g = window.__globe; return { bz, n: p ? p.n : 0, list: p ? p.list.slice(0, 4) : [], gl: g && g.mode !== 'city' && !g.earth.settled() ? 1 : 0 }; });
     last = st;
-    if (st.n === 0 && !st.gl) { if (++ok >= quiet) return { ok: true, ms: Date.now() - t0 }; } else ok = 0;
-    await page.evaluate(() => window.__vc.virtual ? window.__vc.step(0) : 0);
-    await sleep(400);
+    if (st.n === 0 && !st.gl && !st.bz) { if (++ok >= quiet) break; } else { ok = 0; waited = true; }
+    if (!waited && ok) { await sleep(300); continue; }
+    // undrawn frames keep the streaming going (virtual mode: zero-time steps, the clock does not move)
+    await page.evaluate(async () => { window.__noDraw = true; if (window.__vc.virtual) { for (let k = 0; k < 6; k++) { if (window.__busy && window.__busy()) window.__vc.flushShort(5000); window.__vc.step(0); await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } } });
+    await sleep(st.n || st.bz || st.gl ? 150 : 60);
   }
-  return { ok: false, ms: Date.now() - t0, last };
+  // the frame on screen was drawn before the wait: draw it again at the same instant
+  await page.evaluate((w) => { window.__noDraw = false; if (w && window.__vc.virtual) window.__vc.step(0); }, waited);
+  return { ok: ok >= quiet, ms: Date.now() - t0, last };
 }
 async function shot(cdp, file) {
   const r = await cdp.send('Page.captureScreenshot', { format: file.endsWith('.png') ? 'png' : 'jpeg', quality: 95, optimizeForSpeed: true });

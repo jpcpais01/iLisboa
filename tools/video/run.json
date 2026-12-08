@@ -1,1 +1,5 @@
-{ "rev": 2, "jobs": [ { "name": "explore", "script": "explore.cjs", "args": "", "env": "" } ] }
+{ "rev": 3, "jobs": [
+  { "name": "explore-A", "script": "explore.cjs", "args": "", "env": "PART=A" },
+  { "name": "explore-B", "script": "explore.cjs", "args": "", "env": "PART=B" },
+  { "name": "explore-C", "script": "explore.cjs", "args": "", "env": "PART=C" }
+] }

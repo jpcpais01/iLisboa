@@ -15,10 +15,11 @@
   window.Date = VDate;
   // timers: one queue on the active clock
   let seq = 1; const T = new Map();
-  const run = () => {
+  // lim: only timers created before this pass (a callback that re-arms a 0 ms timer runs again next pass, not forever)
+  const run = (lim = Infinity) => {
     for (let guard = 0; guard < 10000; guard++) {
       let best = null; const now = clock();
-      for (const t of T.values()) if (t.due <= now && (!best || t.due < best.due || (t.due === best.due && t.id < best.id))) best = t;
+      for (const t of T.values()) if (t.id < lim && t.due <= now && (!best || t.due < best.due || (t.due === best.due && t.id < best.id))) best = t;
       if (!best) return;
       if (best.iv != null) best.due += Math.max(best.iv, 1); else T.delete(best.id);
       try { typeof best.fn === 'function' ? best.fn(...best.args) : (0, eval)(best.fn); } catch (e) { console.error(e); }
@@ -50,13 +51,17 @@
     thaw() { if (!virtual) return; epochOff = epochOff + vt - pnow(); virtual = false; for (const a of document.getAnimations()) { try { a.play(); } catch { } } for (const t of T.values()) arm(t); const q = rq; rq = []; for (const [id, f] of q) nRAF(() => !cancelled.has(id) && f(pnow())); },
     // advance by ms: timers due in between fire in order, then one animation frame runs at the new time
     step(ms = 1000 / 60) {
-      const end = vt + ms;
-      for (;;) { let m = Infinity; for (const t of T.values()) m = Math.min(m, t.due); if (m > end) break; vt = Math.max(vt, m); run(); }
-      vt = end; run();
+      const end = vt + ms, lim = seq;
+      for (let g = 0; g < 2000; g++) { let m = Infinity; for (const t of T.values()) if (t.id < lim) m = Math.min(m, t.due); if (m > end) break; vt = Math.max(vt, m); run(lim); }
+      vt = end; run(lim);
       const q = rq; rq = [];
       for (const [id, f] of q) { if (cancelled.has(id)) continue; try { f(vt); } catch (e) { console.error(e); } }
       anim();
       return q.length;
+    },
+    // while the recorder waits on async app work (no clock movement), short one-shot timers it awaits fire early
+    flushShort(max = 400) {
+      for (let g = 0; g < 50; g++) { const lim = seq; const due = [...T.values()].filter((t) => t.iv == null && t.id < lim && t.due <= vt + max).sort((a, b) => a.due - b.due || a.id - b.id); if (!due.length) return; for (const t of due) { T.delete(t.id); try { typeof t.fn === 'function' ? t.fn(...t.args) : (0, eval)(t.fn); } catch (e) { console.error(e); } } }
     },
     pending: () => rq.length,
     timers: () => T.size,
