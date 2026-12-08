@@ -28,7 +28,7 @@ async function open({ query = '', hash = '' } = {}) {
   return { browser, ctx, page, cdp, logs };
 }
 // wait (real time) until the visible tiles are in; extra zero-time frames pump GPU uploads
-async function settle(page, { max = 120000, quiet = 3 } = {}) {
+async function settle(page, { max = 120000, quiet = 3, keep = false } = {}) {
   const t0 = Date.now(); let ok = 0, last = null, waited = false;
   while (Date.now() - t0 < max) {
     const st = await page.evaluate(() => { const p = window.__photoPending?.(); const bz = window.__busy ? !!window.__busy() : false; const g = window.__globe; return { bz, n: p ? p.n : 0, list: p ? p.list.slice(0, 4) : [], gl: g && g.mode !== 'city' && !g.earth.settled() ? 1 : 0 }; });
@@ -40,11 +40,18 @@ async function settle(page, { max = 120000, quiet = 3 } = {}) {
     await sleep(st.n || st.bz || st.gl ? 150 : 60);
   }
   // the frame on screen was drawn before the wait: draw it again at the same instant
-  await page.evaluate((w) => { window.__noDraw = false; if (w && window.__vc.virtual) window.__vc.step(0); }, waited);
+  if (keep) return { ok: ok >= quiet, ms: Date.now() - t0, last };
+  await page.evaluate((w) => { window.__noDraw = false; if (w && window.__vc.virtual) { window.__vc.step(0); if (window.__P) window.__P(-1); } }, waited);
   return { ok: ok >= quiet, ms: Date.now() - t0, last };
 }
-async function shot(cdp, file) {
-  const r = await cdp.send('Page.captureScreenshot', { format: file.endsWith('.png') ? 'png' : 'jpeg', quality: 95, optimizeForSpeed: true });
-  fs.writeFileSync(file, Buffer.from(r.data, 'base64'));
+const race = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout ' + what)), ms))]);
+async function shot(cdp, file, page) {
+  for (let k = 0; k < 3; k++) {
+    try {
+      const r = await race(cdp.send('Page.captureScreenshot', { format: file.endsWith('.png') ? 'png' : 'jpeg', quality: 95, optimizeForSpeed: true }), 90000, 'shot');
+      fs.writeFileSync(file, Buffer.from(r.data, 'base64')); return;
+    } catch (e) { log('shot retry', k, e.message); if (page) await page.evaluate(() => 0).catch(() => {}); }
+  }
+  throw new Error('screenshot failed: ' + file);
 }
-module.exports = { open, settle, shot, sleep, log, W, H, DPR, SITE };
+module.exports = { open, settle, shot, race, sleep, log, W, H, DPR, SITE };

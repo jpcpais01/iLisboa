@@ -1,5 +1,41 @@
-{ "rev": 3, "jobs": [
-  { "name": "explore-A", "script": "explore.cjs", "args": "", "env": "PART=A" },
-  { "name": "explore-B", "script": "explore.cjs", "args": "", "env": "PART=B" },
-  { "name": "explore-C", "script": "explore.cjs", "args": "", "env": "PART=C" }
-] }
+{
+ "rev": 4,
+ "jobs": [
+  {
+   "name": "t-c-cams",
+   "script": "rec.cjs",
+   "args": "c-cams",
+   "env": "VW=1080 VH=720 DPR=1 STRIDE=3"
+  },
+  {
+   "name": "t-a-air",
+   "script": "rec.cjs",
+   "args": "a-air",
+   "env": "VW=1080 VH=720 DPR=1 STRIDE=3"
+  },
+  {
+   "name": "t-o-orbits",
+   "script": "rec.cjs",
+   "args": "o-orbits",
+   "env": "VW=1080 VH=720 DPR=1 STRIDE=3"
+  },
+  {
+   "name": "t-k-analyst",
+   "script": "rec.cjs",
+   "args": "k-analyst",
+   "env": "VW=1080 VH=720 DPR=1 STRIDE=3"
+  },
+  {
+   "name": "t-j-sight",
+   "script": "rec.cjs",
+   "args": "j-sight",
+   "env": "VW=1080 VH=720 DPR=1 STRIDE=3"
+  },
+  {
+   "name": "t-f-crowds",
+   "script": "rec.cjs",
+   "args": "f-crowds",
+   "env": "VW=1080 VH=720 DPR=1 STRIDE=3"
+  }
+ ]
+}

@@ -20,6 +20,15 @@
     seg: (i, a, b) => Math.max(0, Math.min(1, (i - a) / (b - a))),
     click(sel) { const e = document.querySelector(sel); if (e) e.click(); return !!e; },
     css(txt) { const s = document.createElement('style'); s.textContent = txt; document.head.appendChild(s); return s; },
+    // a layer on/off through the console itself (the chip in Watch, or the instrument in Analysis); the panel closes after
+    layer(id, on = true, keep = false) {
+      for (const st of ['watch', 'analysis']) {
+        window.__ops.open(st);
+        const b = document.querySelector(`[data-l="${id}"]`);
+        if (b) { const is = b.classList.contains('on') || b.getAttribute('aria-pressed') === 'true'; if (is !== on) b.click(); if (!keep) window.__ops.close(); return true; }
+      }
+      if (!keep) window.__ops.close(); return false;
+    },
     once: new Set(),
     at(i, f, key) { if (!H.once.has(key)) { H.once.add(key); try { f(); } catch (e) { console.error('at', key, e); } } },
   };
