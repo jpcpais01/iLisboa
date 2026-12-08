@@ -9,11 +9,12 @@ module.exports = {
       const f0 = window.fetch.bind(window);
       const SSE = (o) => `data: ${JSON.stringify(o)}\n\n`;
       const ANSWER = [
-        '**BLUF:** the city grid holds N-1 tonight, but six central 60 kV substations carry **148,400 residents** between them. Lose them together and the centre goes dark in one step.\n\n',
-        '- **Hospitals:** on generators within minutes; fuel for roughly 24 h.\n',
-        '- **Mobile network:** masts on battery, coverage fails after about 3 h.\n',
-        '- **Traffic:** 272 signals out around Alameda and Saldanha.\n\n',
-        '**Watch:** Vale Escuro and Alameda first. Together they are 77,300 people.',
+        '**BLUF:** the grid rides through any single substation loss, but six central substations carry **170,282 residents**. Lose them together and the centre goes dark at once.\n\n',
+        '- **Hospitals:** 8 switch to generators; São José holds 72 h of fuel.\n',
+        '- **Mobile:** 64 masts fall back to battery.\n',
+        '- **Water:** 7 reservoirs lose pumping power.\n',
+        '- **Traffic:** 704 signals out.\n\n',
+        '**Watch:** Vale Escuro and Alameda first. Together they are 77,310 people.',
       ].join('');
       window.fetch = (url, opt) => {
         if (!String(url).includes('/api/assistant')) return f0(url, opt);
@@ -37,6 +38,6 @@ module.exports = {
     const H = window.__H, u = H.ease.io(H.seg(i, 0, 239));
     H.pose(H.lerpPose({ lat: 38.7300, lon: -9.1450, range: 4200, head: 175, tilt: 55, fov: 32 }, { lat: 38.7270, lon: -9.1440, range: 3600, head: 168, tilt: 58, fov: 32 }, u));
     if (warm) return;
-    if (i === 1) window.__alf.ask('Where is the city most fragile tonight?');
+    if (i === 1) window.__alf.ask('Where is the city most fragile right now?');
   },
 };
