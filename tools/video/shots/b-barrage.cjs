@@ -1,6 +1,6 @@
 // B · the barrage: one layer per beat (0.625 s at 95.7 BPM) over one slow, wide orbit of the city — every sensor and
 // engine, swift. Each layer's data is fetched in setup, so a beat only switches what is drawn.
-const L = ['traffic', 'transit', 'planes', 'cams', 'sismos', 'padroes', 'gnss', 'atividade', 'apagoes', 'horizonte', 'events', 'temperatura', 'vento'];
+const L = ['traffic', 'transit', 'planes', 'cams', 'events', 'padroes', 'sismos', 'gnss', 'engano', 'apagoes', 'orbitas', 'temperatura', 'vento'];
 const BEAT = 37.5;   // frames
 module.exports = {
   frames: 516, prewarm: [0, 0.5, 1], L,

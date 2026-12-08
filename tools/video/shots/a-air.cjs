@@ -3,7 +3,7 @@
 module.exports = {
   frames: 150, prewarm: [0, 0.5, 1],
   async setup(page, { sleep }) {
-    await page.evaluate(() => { window.__ops.close(); window.__H.layer('planes', true); window.__H.layer('intencao', true); window.__H.layer('engano', true); window.__ops.close(); });
+    await page.evaluate(() => { window.__ops.close(); window.__H.layer('planes', true); window.__H.layer('intencao', true); window.__ops.close(); });
     await sleep(15000);
   },
   frame: (i) => {
