@@ -30,7 +30,7 @@
     9958.470691318207,
     4746.132409592789
    ],
-   "bytes": 12224,
+   "bytes": 20112,
    "balconies": null,
    "detail": null
   },
@@ -725,6 +725,7 @@
   "sailboats": 7,
   "miradouros": 0,
   "ponte": 0,
+  "ponteVG": 407,
   "bridges": {
    "decks": 0,
    "ramps": 0,
@@ -738,14 +739,14 @@
   "lamps": 0,
   "cars": 0,
   "water": 1,
-  "bytes": 727951,
+  "bytes": 738927,
   "detailTris": 0,
-  "triangles": 16255
+  "triangles": 16662
  },
  "attribution": "© OpenStreetMap contributors (ODbL) · Copernicus DEM GLO-30 © ESA/DLR/Airbus",
- "built": "2026-11-29T08:13:40.322Z",
+ "built": "2026-12-08T17:25:57.178Z",
  "far": {
-  "bytes": 64376,
-  "tris": 1692
+  "bytes": 67464,
+  "tris": 2099
  }
 }
