@@ -1,3 +1,3 @@
 # Areas the build-tiles workflow rebuilds when this file changes on main (one per line, or 'all').
-# 2026-11-29 07:40: restore the Earth-calibrated wall palettes under the façade genome
-all
+# 2026-12-08: Vasco da Gama deck missing mid-river (area crossed by a VG_LINE segment with no vertex inside)
+tejo-este

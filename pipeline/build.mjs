@@ -1866,12 +1866,20 @@ function distribute(T, far = true) {
   ponte25Abril(T, { fwd: proj.fwd, ground: (x, y) => Math.max(LAND_MIN, dem.ground(x, y)), lin, srgb });
   stats.ponte = distribute(T);
 }
-if (AQUEDUTO_LINE.some(([la, lo]) => { const [x, y] = proj.fwd(la, lo); return x >= minX - 50 && x < maxX + 50 && y >= minY - 50 && y < maxY + 50; })) {
+// does an authored line pass through this area (±50 m)? Test every segment, not just the vertices: the Vasco da Gama
+// line has 1.5 km straights over the river, and an area crossed by one with no vertex inside lost its stretch of deck.
+const lineHits = (line) => line.some(([la, lo], i) => {
+  const [x1, y1] = proj.fwd(la, lo), [x0, y0] = i ? proj.fwd(...line[i - 1]) : [x1, y1];
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 25));
+  for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; if (x >= minX - 50 && x < maxX + 50 && y >= minY - 50 && y < maxY + 50) return true; }
+  return false;
+});
+if (lineHits(AQUEDUTO_LINE)) {
   const T = makeSink();
   aqueduto(T, { fwd: proj.fwd, groundAt: (x, y) => Math.max(LAND_MIN, dem.ground(x, y)), lin, srgb, log });
   stats.aqueduto = distribute(T);
 }
-if (VG_LINE.some(([la, lo]) => { const [x, y] = proj.fwd(la, lo); return x >= minX - 50 && x < maxX + 50 && y >= minY - 50 && y < maxY + 50; })) {
+if (lineHits(VG_LINE)) {
   const T = makeSink();
   ponteVascoGama(T, { fwd: proj.fwd, ground: (x, y) => dem.ground(x, y), lin, srgb });
   stats.ponteVG = distribute(T);
