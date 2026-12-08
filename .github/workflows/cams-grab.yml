@@ -1,0 +1,28 @@
+name: cams-grab
+# Collects the I love Lx frames for 30 min (one a minute, keeps the distinct ones) → release cams-grab, for pose solving.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/cams-grab.yml]
+permissions:
+  contents: write
+jobs:
+  grab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - run: |
+          mkdir out
+          for i in $(seq 1 32); do
+            f=out/$(date -u +%H%M%S).jpg
+            curl -s -A "Mozilla/5.0" "https://i-lisboa.vercel.app/api/cameras?frame=yt-ilovelx&n=$i" -o $f
+            if ls out/*.jpg | grep -v "$f" | xargs -r cmp -s "$f" 2>/dev/null; then rm -f $f; fi
+            sleep 60
+          done
+          for f in out/*.jpg; do for g in out/*.jpg; do [ "$f" \< "$g" ] && cmp -s "$f" "$g" && rm -f "$g"; done; done 2>/dev/null; ls -la out
+          tar czf cams-grab.tgz out
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view cams-grab -R ${{ github.repository }} >/dev/null 2>&1 || gh release create cams-grab -R ${{ github.repository }} -t "camera frames (scratch)" -n scratch --prerelease
+          gh release upload cams-grab cams-grab.tgz --clobber -R ${{ github.repository }}
