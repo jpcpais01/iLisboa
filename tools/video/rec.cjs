@@ -21,6 +21,8 @@ const A = +(process.env.A || 0), B = Math.min(FR, +(process.env.B || FR)), TAG =
     await sleep(1000); await settle(page, { max: 60000 });
     await page.evaluate(() => window.__vc.freeze());
     for (let k = 0; k < 100 && !(await page.evaluate(() => window.__vc.pending())); k++) await sleep(50);
+    // draw frame 0's pose once before the loop (the first capture otherwise shows the last prewarm frame)
+    for (let k = 0; k < 2; k++) { await page.evaluate(() => { window.__F(0, false); window.__vc.step(0); if (window.__P) window.__P(-1); }); await settle(page, { max: 60000, quiet: 1 }); }
     // watchdog: a frame stuck for a minute → pause the page and log where its JavaScript is
     await cdp.send('Debugger.enable'); let dog = null;
     cdp.on('Debugger.paused', (e) => { log('STUCK IN', e.callFrames.slice(0, 14).map((f) => `${f.functionName || '?'}@${f.url.split('/').pop()}:${f.location.lineNumber}:${f.location.columnNumber}`).join(' < ')); cdp.send('Debugger.resume').catch(() => {}); });
