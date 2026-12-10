@@ -1,4 +1,4 @@
-INE check 21:12 200 146943 bytes
+INE check 22:55 200 146943 bytes
 scanned 5 indicators
 sale candidates 0012234
    0012234 Trimestral 4.º Trimestre de 2019 → 2.º Trimestre de 2026 | 2026-10-23 | Período de referência dos dados (Trimestre) / Localização geográfica (NUTS - 2024) / Categoria do alojamento familiar
