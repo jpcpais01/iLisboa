@@ -1,4 +1,4 @@
-Sun Nov 29 00:20:03 UTC 2026
-aisstream https 000 connect 1.225207s tls 1.465172s total 20.002271s
-aisstream ws-upgrade 000 20.002317s
+Mon Dec 14 21:31:53 UTC 2026
+aisstream https 400 connect 0.132379s tls 0.301586s total 11.353688s
+aisstream ws-upgrade 000 20.002404s
 136.243.173.177 stream.aisstream.io

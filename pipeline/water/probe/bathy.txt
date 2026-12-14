@@ -12,3 +12,5 @@ emodnet__mean 200 6291888 TIFF image data, big-endian, direntries=16, width=1056
 ok emodnet__mean
 emodnet__mean 200 6291888 TIFF image data, big-endian, direntries=16, width=1200, height=720, bps=32, compression=none, PhotometricInterpretation=BlackIsZero
 ok emodnet__mean
+emodnet__mean 200 6291888 TIFF image data, big-endian, direntries=16, width=1200, height=720, bps=32, compression=none, PhotometricInterpretation=BlackIsZero
+ok emodnet__mean
