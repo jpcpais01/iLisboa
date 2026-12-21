@@ -1,4 +1,4 @@
-200 application/json; charset=utf-8 2 bytes @ 2026-12-14T20:56:15.781Z
+200 application/json; charset=utf-8 2 bytes @ 2026-12-21T11:51:56.770Z
 https://api.carrismetropolitana.pt/stops/060001/realtime
 
 []

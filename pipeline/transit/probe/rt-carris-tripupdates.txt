@@ -1,4 +1,4 @@
-404 text/plain 34 bytes @ 2026-12-14T20:56:11.848Z
+404 text/plain 34 bytes @ 2026-12-21T11:51:53.926Z
 https://gateway.carris.pt/gateway/gtfs/api/v2.11/GTFS/realtime/tripupdates
 
 Status code page, status code: 404

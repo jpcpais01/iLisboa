@@ -23,7 +23,7 @@ bikes_allowed,block_id,cars_allowed,direction_id,pattern_id,route_id,service_id,
 0,[A2L1N]20261210-64010106-121650234560,0,0,[A2L1N]4001_0_3,[A2L1N]4001_0,[4MRT5][A2L1N]1000,[4MRT5][A2L1N]4001_0_3,Alcochete | Circular,[4MRT5][A2L1N]4001_0_3|1000|0830,,0
 0,[A2L1N]20261210-64010106-121650234560,0,0,[A2L1N]4001_0_3,[A2L1N]4001_0,[4MRT5][A2L1N]1000,[4MRT5][A2L1N]4001_0_3,Alcochete | Circular,[4MRT5][A2L1N]4001_0_3|1000|0930,,0
 0,[A2L1N]20261210-64010106-121650234560,0,0,[A2L1N]4001_0_3,[A2L1N]4001_0,[4MRT5][A2L1N]1000,[4MRT5][A2L1N]4001_0_3,Alcochete | Circular,[4MRT5][A2L1N]4001_0_3|1000|1030,,0
-(37.3 MB)
+(33.0 MB)
 
 ## stops
 level_id,location_type,parent_station,platform_code,stop_code,stop_desc,stop_id,stop_lat,stop_lon,stop_name,stop_timezone,stop_url,tts_stop_name,wheelchair_boarding,zone_id,district_id,district_name,flags,legacy_ids,lifecycle_status,locality_id,locality_name,municipality_id,municipality_name,parish_id,parish_name
@@ -41,7 +41,7 @@ arrival_time,continuous_drop_off,continuous_pickup,departure_time,drop_off_type,
 07:20:00,0,0,07:20:00,0,0,4.059,,310002,11,1,[4MRT5][A2L1N]4001_0_3|1000|0710
 07:22:00,0,0,07:22:00,0,0,4.517,,310161,12,1,[4MRT5][A2L1N]4001_0_3|1000|0710
 07:22:00,0,0,07:22:00,0,0,4.804,,310001,13,1,[4MRT5][A2L1N]4001_0_3|1000|0710
-(619.9 MB)
+(562.7 MB)
 
 ## shapes
 shape_dist_traveled,shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence
@@ -65,7 +65,7 @@ date,exception_type,service_id
 
 ## feed_info
 default_lang,feed_contact_email,feed_contact_url,feed_end_date,feed_lang,feed_publisher_name,feed_publisher_url,feed_start_date,feed_version
-pt,go@tmlmobilidade.pt,https://go.tmlmobilidade.pt,20270630,pt,TML - Transportes Metropolitanos de Lisboa,https://tmlmobilidade.pt,20261202,20261202-0400-00
+pt,go@tmlmobilidade.pt,https://go.tmlmobilidade.pt,20270103,pt,TML - Transportes Metropolitanos de Lisboa,https://tmlmobilidade.pt,20261221,20261221-1057-01
 
 (0.0 MB)
 

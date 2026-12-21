@@ -1,4 +1,4 @@
-404 application/json; charset=utf-8 2 bytes @ 2026-12-14T20:56:17.723Z
-https://api.carrismetropolitana.pt/v2/arrivals/by_pattern/[0YAF4][LA77N]1124_0_3
+404 application/json; charset=utf-8 2 bytes @ 2026-12-21T11:51:58.141Z
+https://api.carrismetropolitana.pt/v2/arrivals/by_pattern/[0YAF4][LA77N]1638_0_1
 
 []
