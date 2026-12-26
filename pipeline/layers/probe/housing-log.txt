@@ -1,28 +1,66 @@
-  retry ERR fetch failed
-  retry ERR fetch failed
-INE check 13:57 0 0 bytes
-  retry ERR fetch failed
-  retry ERR fetch failed
-INE check 14:05 0 0 bytes
-  retry ERR fetch failed
-  retry ERR fetch failed
-INE check 14:12 0 0 bytes
-  retry ERR fetch failed
-  retry ERR fetch failed
-INE check 14:20 0 0 bytes
-  retry ERR fetch failed
-  retry ERR fetch failed
-INE check 14:27 0 0 bytes
-  retry ERR fetch failed
-  retry ERR fetch failed
-INE check 14:35 0 0 bytes
-  retry ERR fetch failed
-  retry ERR fetch failed
-INE check 14:42 0 0 bytes
-  retry ERR fetch failed
-  retry ERR fetch failed
-INE check 14:50 0 0 bytes
-  retry ERR fetch failed
-  retry ERR fetch failed
-INE check 14:58 0 0 bytes
-INE API answers empty: keeping the current housing.json
+INE check 13:16 200 146943 bytes
+scanned 5 indicators
+sale candidates 0012234
+   0012234 Trimestral 4.º Trimestre de 2019 → 2.º Trimestre de 2026 | 2026-10-23 | Período de referência dos dados (Trimestre) / Localização geográfica (NUTS - 2024) / Categoria do alojamento familiar
+     geo 931 dims 3 last 2.º Trimestre de 2026
+rent candidates 0012598 0012600
+   0012598 Semestral 2.º Semestre de 2020 → 2.º Semestre de 2024 | 2025-06-27 | Período de referência dos dados (Semestre) / Localização geográfica (NUTS - 2024)
+     geo 638 dims 2 last 2.º Semestre de 2024
+   0012600 Anual 2020 → 2024 | 2025-06-27 | Período de referência dos dados / Localização geográfica (NUTS - 2024)
+     geo 638 dims 2 last 2024
+nSale candidates none
+nRent candidates 0012599 0012601
+   0012599 Semestral 2.º Semestre de 2020 → 2.º Semestre de 2024 | 2025-06-27 | Período de referência dos dados (Semestre) / Localização geográfica (NUTS - 2024)
+     geo 638 dims 2 last 2.º Semestre de 2024
+   0012601 Anual 2020 → 2024 | 2025-06-27 | Período de referência dos dados / Localização geográfica (NUTS - 2024)
+     geo 638 dims 2 last 2024
+   sale 4.º Trimestre de 2019 2793 rows
+   sale 1.º Trimestre de 2020 2793 rows
+   sale 2.º Trimestre de 2020 2793 rows
+   sale 3.º Trimestre de 2020 2793 rows
+   sale 4.º Trimestre de 2020 2793 rows
+   sale 1.º Trimestre de 2021 2793 rows
+   sale 2.º Trimestre de 2021 2793 rows
+   sale 3.º Trimestre de 2021 2793 rows
+   sale 4.º Trimestre de 2021 2793 rows
+   sale 1.º Trimestre de 2022 2793 rows
+   sale 2.º Trimestre de 2022 2793 rows
+   sale 3.º Trimestre de 2022 2793 rows
+   sale 4.º Trimestre de 2022 2793 rows
+   sale 1.º Trimestre de 2023 2793 rows
+   sale 2.º Trimestre de 2023 2793 rows
+   sale 3.º Trimestre de 2023 2793 rows
+   sale 4.º Trimestre de 2023 2793 rows
+   sale 1.º Trimestre de 2024 2793 rows
+   sale 2.º Trimestre de 2024 2793 rows
+   sale 3.º Trimestre de 2024 2793 rows
+   sale 4.º Trimestre de 2024 2793 rows
+   sale 1.º Trimestre de 2025 2793 rows
+   sale 2.º Trimestre de 2025 2793 rows
+   sale 3.º Trimestre de 2025 2793 rows
+   sale 4.º Trimestre de 2025 2793 rows
+   sale 1.º Trimestre de 2026 2793 rows
+   sale 2.º Trimestre de 2026 2793 rows
+sale 0012234 27 periods, 137 places, 75411 rows
+   rent 2.º Semestre de 2020 638 rows
+   rent 1.º Semestre de 2021 638 rows
+   rent 2.º Semestre de 2021 638 rows
+   rent 1.º Semestre de 2022 638 rows
+   rent 2.º Semestre de 2022 638 rows
+   rent 1.º Semestre de 2023 638 rows
+   rent 2.º Semestre de 2023 638 rows
+   rent 1.º Semestre de 2024 638 rows
+   rent 2.º Semestre de 2024 638 rows
+rent 0012598 9 periods, 137 places, 5742 rows
+   nRent 2.º Semestre de 2020 638 rows
+   nRent 1.º Semestre de 2021 638 rows
+   nRent 2.º Semestre de 2021 638 rows
+   nRent 1.º Semestre de 2022 638 rows
+   nRent 2.º Semestre de 2022 638 rows
+   nRent 1.º Semestre de 2023 638 rows
+   nRent 2.º Semestre de 2023 638 rows
+   nRent 1.º Semestre de 2024 638 rows
+   nRent 2.º Semestre de 2024 638 rows
+nRent 0012599 9 periods, 137 places, 5742 rows
+matched 73 of 74 ; missing 1
+wrote public/layers/housing.json
