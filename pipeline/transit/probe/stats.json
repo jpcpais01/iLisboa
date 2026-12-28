@@ -2,17 +2,17 @@
  "c": {
   "stops": 2352,
   "routes": 177,
-  "patterns": 314,
-  "trips": 86676,
+  "patterns": 313,
+  "trips": 92647,
   "droppedTrips": 0,
-  "routeBytes": 5037606
+  "routeBytes": 5301523
  },
  "m": {
-  "stops": 3565,
-  "routes": 501,
-  "patterns": 883,
-  "trips": 135107,
-  "droppedTrips": 72902,
-  "routeBytes": 10225763
+  "stops": 3580,
+  "routes": 503,
+  "patterns": 901,
+  "trips": 324987,
+  "droppedTrips": 312211,
+  "routeBytes": 20019213
  }
 }
